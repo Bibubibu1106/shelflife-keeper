@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="物期管家" />
+  <title>物期管家 · 全屋保质期与储物收纳</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <!-- BUILD_CSS_INJECT -->
+</head>
+<body>
+  <!-- 顶部 Toast（支持一键撤销删除） -->
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite">
+    <span id="toastText">已保存</span>
+    <button id="toastActionBtn" class="toast-action-btn hidden" type="button">撤销</button>
+  </div>
+
+  <div class="app-shell">
+    <!-- 顶部品牌栏 -->
+    <header class="top-header">
+      <div class="brand-wrap">
+        <img src="icon.svg" alt="物期管家" class="brand-logo" id="headerBrandLogo" />
+        <div>
+          <div class="brand-title">
+            <span>物期管家</span>
+            <span class="brand-badge" id="syncBadgeText">双端云存储</span>
+          </div>
+          <div class="brand-subtitle">开门即拍抠中心贴纸 · 未开封/开封后双期追踪</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" onclick="window.ShelfLifeApp.quickCloudSync()" title="立即云同步">
+          <span>☁️</span><span id="quickSyncBtnLabel">同步</span>
+        </button>
+        <button class="icon-btn" type="button" onclick="window.ShelfLifeApp.toggleTheme()" title="切换深浅色">
+          <span id="themeBtnIcon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 视图 1：打开直接进相机 · 拍新物品 ==================== -->
+    <main id="view-camera">
+      <!-- 步骤 1：相机取景 & 中心智能抠图贴纸提取 -->
+      <section class="glass-card">
+        <div class="section-title">
+          <div class="title-left">
+            <span class="step-pill">1</span>
+            <span>拍下新东西 · 提取中心物品贴纸</span>
+          </div>
+          <span style="font-size:11.5px;color:var(--primary);font-weight:700;" id="camStatusHint">中心智能抠图已开启</span>
+        </div>
+
+        <!-- 实时相机取景舞台 -->
+        <div id="liveCameraStage" class="camera-stage">
+          <video id="cameraVideo" class="camera-video" autoplay playsinline muted></video>
+          <div class="center-focus-overlay">
+            <div class="focus-box">
+              <span class="focus-corner tl"></span>
+              <span class="focus-corner tr"></span>
+              <span class="focus-corner bl"></span>
+              <span class="focus-corner br"></span>
+              <span class="focus-hint-pill">将物品放在中心框内 · 自动抠取主体贴纸</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 拍完后的中心抠图贴纸预览与手指微调舞台 -->
+        <div id="stickerPreviewStage" class="sticker-preview-stage hidden">
+          <canvas id="stickerCanvas" width="320" height="320" class="sticker-canvas"></canvas>
+          <div class="sticker-drag-tip">👆 手指拖动平移主体 · 下方滑块调节缩放与抠图</div>
+        </div>
+
+        <!-- 相机快门与相册选图控制栏 -->
+        <div class="cam-controls">
+          <button id="btnSnapPhoto" class="shutter-btn" type="button" onclick="window.ShelfLifeApp.captureFromVideo()">
+            <span>📸</span><span>拍下物品并提取中心</span>
+          </button>
+          <button id="btnRetakePhoto" class="secondary-btn hidden" type="button" onclick="window.ShelfLifeApp.retakePhoto()">
+            <span>🔄</span><span>重拍 / 重新取景</span>
+          </button>
+          <label class="secondary-btn" style="cursor:pointer;">
+            <span>🖼️</span><span>拍照/相册选图</span>
+            <input id="filePhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="window.ShelfLifeApp.handleFileSelect(event)" />
+          </label>
+        </div>
+
+        <!-- 贴纸抠图微调面板（拍完后显示） -->
+        <div id="cutoutTunePanel" class="cutout-tune-panel hidden">
+          <div class="tune-row">
+            <span style="font-weight:700;">✨ 贴纸模式：</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="btnModeCutout" class="mini-chip active" onclick="window.ShelfLifeApp.setCutoutMode(true)">🪄 智能抠图手账贴纸</button>
+              <button type="button" id="btnModeSquare" class="mini-chip" onclick="window.ShelfLifeApp.setCutoutMode(false)">⬜ 中心圆角实拍图</button>
+            </div>
+          </div>
+          <div class="tune-row">
+            <span>🔍 中心缩放 (<span id="zoomValText">1.15x</span>)</span>
+            <input id="sliderZoom" type="range" min="0.85" max="2.4" step="0.05" value="1.15" oninput="window.ShelfLifeApp.onTuneChange()" />
+          </div>
+          <div class="tune-row" id="toleranceRow">
+            <span>🎯 边缘抠图灵敏度 (<span id="tolValText">38</span>)</span>
+            <input id="sliderTolerance" type="range" min="10" max="85" step="2" value="38" oninput="window.ShelfLifeApp.onTuneChange()" />
+          </div>
+        </div>
+
+        <!-- 一键模拟实拍测试条（方便无实物在手边时1秒体验中心抠图贴纸） -->
+        <div class="demo-snap-bar">
+          <span class="demo-snap-label">⚡ 模拟实拍提取测试：</span>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.simulatePhotoCapture('milk')">🥛 拍纯牛奶盒</button>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.simulatePhotoCapture('sauce')">🫙 拍生抽酱油</button>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.simulatePhotoCapture('serum')">💄 拍护肤精华</button>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.simulatePhotoCapture('berry')">🍓 拍草莓果盒</button>
+        </div>
+      </section>
+
+      <!-- 步骤 2：录入生产日期、保质期、初始存储方式 -->
+      <section class="glass-card">
+        <div class="section-title">
+          <div class="title-left">
+            <span class="step-pill">2</span>
+            <span>添加生产日期 · 保质期 · 存储方式</span>
+          </div>
+          <span style="font-size:11.5px;color:var(--text-sub);">后续点开可加开封期</span>
+        </div>
+
+        <!-- 物品名称 -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>🏷️ 物品名称（选填，不填自动按位置命名）</span>
+          </label>
+          <input id="newNameInput" type="text" class="text-input" placeholder="例如：明治纯牛奶 / 零添加生抽 / 修护面霜..." />
+          <div class="quick-chips">
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.fillQuickName('鲜牛奶 1L', 'fridge_cold', 15, 'days')">🥛 鲜牛奶</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.fillQuickName('常温纯牛奶', 'cabinet_room', 6, 'months')">📦 常温奶</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.fillQuickName('生抽酱油', 'cabinet_kitchen', 12, 'months')">🫙 酱油调料</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.fillQuickName('修护精华液', 'care_vanity', 3, 'years')">💄 护肤精华</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.fillQuickName('布洛芬/常备药', 'care_med', 24, 'months')">💊 家庭常备药</button>
+          </div>
+        </div>
+
+        <!-- 生产日期 -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>📅 1. 生产日期 (Production Date)</span>
+            <span style="font-size:11px;color:var(--primary);" id="newProdDateHint">自动联动推算到期日</span>
+          </label>
+          <input id="newProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('prod')" />
+          <div class="quick-chips">
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(0)">今天生产</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(1)">昨天</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(3)">3天前</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(7)">1周前</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(30)">1个月前</button>
+          </div>
+        </div>
+
+        <!-- 保质期（支持填时长自动算到期日，或直接改到期日） -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>🛡️ 2. 保质期 (Shelf Life & 到期日)</span>
+            <span style="font-size:11px;color:var(--primary);font-weight:800;" id="newRemainDaysPreview"></span>
+          </label>
+          <div class="shelf-duration-row">
+            <input id="newShelfValueInput" type="number" min="1" max="3650" value="6" class="num-input" placeholder="时长" oninput="window.ShelfLifeApp.onNewDateOrShelfChange('duration')" />
+            <select id="newShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('duration')">
+              <option value="days">天 (Days)</option>
+              <option value="months" selected>个月 (Months)</option>
+              <option value="years">年 (Years)</option>
+            </select>
+            <div class="expiry-preview-box">
+              <span style="font-size:10px;opacity:0.85;">推算到期日 (也可直接改下框)</span>
+              <span id="newExpiryTextSummary" style="font-size:13px;font-weight:900;">--</span>
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <input id="newExpiryDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('expiry')" title="直接指定保质期截止日期" />
+          </div>
+          <div class="quick-chips">
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(7, 'days')">7天(鲜食)</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(15, 'days')">15天</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(30, 'days')">30天</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(3, 'months')">3个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(6, 'months')">6个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(12, 'months')">12个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(18, 'months')">18个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(3, 'years')">3年(美妆)</button>
+          </div>
+        </div>
+
+        <!-- 存储方式（9宫格矢量图标选择） -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>❄️ 3. 初始存储方式（冰箱 / 储物柜 / 美妆药箱）</span>
+          </label>
+          <div id="newStorageGrid" class="storage-grid"></div>
+        </div>
+
+        <button type="button" class="primary-submit-btn" onclick="window.ShelfLifeApp.saveNewItem()">
+          <span>✨</span><span>存入物期管家（后续点开可加开封期）</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ==================== 视图 2：全屋储物看板 & 临期预警 ==================== -->
+    <main id="view-board" class="hidden">
+      <!-- 顶部统计四宫格 -->
+      <div class="stats-banner">
+        <div class="stat-box" id="statBoxAll" onclick="window.ShelfLifeApp.setZoneFilter('all')">
+          <div class="stat-num" id="statCountAll" style="color:var(--primary);">0</div>
+          <div class="stat-label">全屋在库</div>
+        </div>
+        <div class="stat-box" id="statBoxFridge" onclick="window.ShelfLifeApp.setZoneFilter('fridge')">
+          <div class="stat-num" id="statCountFridge" style="color:#0284C7;">0</div>
+          <div class="stat-label">❄️ 冰箱区</div>
+        </div>
+        <div class="stat-box" id="statBoxCabinet" onclick="window.ShelfLifeApp.setZoneFilter('cabinet')">
+          <div class="stat-num" id="statCountCabinet" style="color:#D97706;">0</div>
+          <div class="stat-label">🗄️ 储物柜</div>
+        </div>
+        <div class="stat-box" id="statBoxAlert" onclick="window.ShelfLifeApp.setZoneFilter('alert')">
+          <div class="stat-num" id="statCountAlert" style="color:#EA580C;">0</div>
+          <div class="stat-label">⚠️ 临期/超期</div>
+        </div>
+      </div>
+
+      <!-- 分区胶囊过滤栏 -->
+      <div class="zone-tabs" id="boardZoneTabs">
+        <button type="button" class="zone-tab active" data-zone="all" onclick="window.ShelfLifeApp.setZoneFilter('all')">📦 全部在库</button>
+        <button type="button" class="zone-tab" data-zone="fridge" onclick="window.ShelfLifeApp.setZoneFilter('fridge')">❄️ 冰箱区</button>
+        <button type="button" class="zone-tab" data-zone="cabinet" onclick="window.ShelfLifeApp.setZoneFilter('cabinet')">🗄️ 储物柜区</button>
+        <button type="button" class="zone-tab" data-zone="care" onclick="window.ShelfLifeApp.setZoneFilter('care')">💄 美妆药箱</button>
+        <button type="button" class="zone-tab" data-zone="opened" onclick="window.ShelfLifeApp.setZoneFilter('opened')">✂️ 已开封追踪</button>
+        <button type="button" class="zone-tab" data-zone="alert" onclick="window.ShelfLifeApp.setZoneFilter('alert')">⚠️ 临期/超期</button>
+        <button type="button" class="zone-tab" data-zone="consumed" onclick="window.ShelfLifeApp.setZoneFilter('consumed')">✓ 已用完归档</button>
+      </div>
+
+      <!-- 搜索与排序 -->
+      <div class="search-bar-row">
+        <input id="boardSearchInput" type="search" class="text-input" placeholder="🔍 搜索物品名称、存储位置或备注..." oninput="window.ShelfLifeApp.renderBoard()" />
+        <select id="boardSortSelect" class="select-input" style="width:148px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
+          <option value="expiry">按剩余天数排序</option>
+          <option value="recent">按最新更新排序</option>
+          <option value="storage">按存储分区排序</option>
+        </select>
+      </div>
+
+      <!-- 引导提示条 -->
+      <div style="background:var(--primary-light);color:var(--primary-dark);padding:9px 13px;border-radius:14px;font-size:12px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;">
+        <span>💡 点开任意物品卡片，即可添加【开封日期】、【开封后限期】与【开封后储存方式】</span>
+      </div>
+
+      <!-- 物品卡片容器 -->
+      <div id="boardItemsList" class="items-list"></div>
+    </main>
+
+    <!-- ==================== 视图 3：云端存储同步 & 专属图标库 ==================== -->
+    <main id="view-settings" class="hidden">
+      <!-- 安卓 + 苹果双端云同步卡片 -->
+      <section class="glass-card">
+        <div class="section-title">
+          <div class="title-left">
+            <span>☁️ 安卓 + 苹果 iPhone 双端云存储同步</span>
+          </div>
+          <span style="font-size:11px;color:var(--primary);font-weight:700;" id="lastSyncTimeLabel">未同步</span>
+        </div>
+        <p style="font-size:12px;color:var(--text-sub);margin:0 0 12px;line-height:1.5;">
+          支持将**物品抠图贴纸照片 + 生产日期/保质期 + 开封后限期与储存位置**完整加密同步至云端。在一台手机配置后，复制 **`SL1-...` 配对码** 粘贴到另一台手机即可秒级互通（亦兼容复用时光待办的 Gitee 令牌）。
+        </p>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span>🔑 一键配对码（安卓 ⇄ 苹果互传）</span>
+          </label>
+          <div style="display:flex;gap:8px;">
+            <input id="pairCodeInput" type="text" class="text-input" placeholder="粘贴 SL1-... 或 TT1-... 配对码" />
+            <button type="button" class="secondary-btn" style="flex-shrink:0;" onclick="window.ShelfLifeApp.applyPairCode()">导入配对</button>
+            <button type="button" class="secondary-btn" style="flex-shrink:0;" onclick="window.ShelfLifeApp.copyPairCode()">复制本机码</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span>Gitee 私人令牌 (Personal Access Token，需勾选 gists)</span>
+          </label>
+          <input id="giteeTokenInput" type="password" class="text-input" placeholder="输入 Gitee 私人令牌" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span>云端同步库 ID (Gist ID，首次留空点「一键创建云端库」)</span>
+          </label>
+          <div style="display:flex;gap:8px;">
+            <input id="gistIdInput" type="text" class="text-input" placeholder="自动生成或填入已有 Gist ID" />
+            <button type="button" class="secondary-btn" style="flex-shrink:0;" onclick="window.ShelfLifeApp.createCloudVault()">一键创建云端库</button>
+          </div>
+        </div>
+
+        <button type="button" class="primary-submit-btn" onclick="window.ShelfLifeApp.syncNowFromSettings()">
+          <span>🔄</span><span>立即双向合并云同步（含物品贴纸图片）</span>
+        </button>
+
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button type="button" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.exportJsonBackup()">
+            <span>📤 导出本地备份 (.json)</span>
+          </button>
+          <label class="secondary-btn" style="flex:1;justify-content:center;cursor:pointer;">
+            <span>📥 导入备份恢复</span>
+            <input type="file" accept=".json,application/json" class="hidden" onchange="window.ShelfLifeApp.importJsonBackup(event)" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 启动默认页与抠图偏好设置 -->
+      <section class="glass-card">
+        <div class="section-title">
+          <div class="title-left">
+            <span>⚙️ 启动偏好与贴纸设置</span>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label"><span>打开 App 默认进入界面</span></label>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="btnLaunchCam" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.setLaunchTab('camera')">📷 直接打开相机 (推荐)</button>
+            <button type="button" id="btnLaunchBoard" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.setLaunchTab('board')">🗄️ 进入储物看板</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 专属「冰箱 / 保质期 / 储物柜」矢量图标设计馆 -->
+      <section class="glass-card">
+        <div class="section-title">
+          <div class="title-left">
+            <span>🎨 专属「冰箱 · 保质护盾 · 储物柜」图标体系</span>
+          </div>
+        </div>
+        <p style="font-size:12px;color:var(--text-sub);margin:0 0 12px;">
+          为你量身绘制的「物期管家」桌面主图标及全屋三大储物分区矢量图标：
+        </p>
+        <div id="iconShowcaseGrid" class="icon-showcase-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 底部三栏悬浮导航 -->
+  <nav class="bottom-nav">
+    <button type="button" id="navBtnCamera" class="nav-item active" onclick="window.ShelfLifeApp.switchTab('camera')">
+      <span>📷</span><span>拍新物品</span>
+    </button>
+    <button type="button" id="navBtnBoard" class="nav-item" onclick="window.ShelfLifeApp.switchTab('board')">
+      <span>🗄️</span><span>储物看板</span>
+    </button>
+    <button type="button" id="navBtnSettings" class="nav-item" onclick="window.ShelfLifeApp.switchTab('settings')">
+      <span>☁️</span><span>云端与图标</span>
+    </button>
+  </nav>
+
+  <!-- ==================== 弹窗：后续点开物品 · 添加开封日期 / 开封后限期 / 开封后储存方式 ==================== -->
+  <div id="itemDetailModal" class="modal-backdrop" onclick="if(event.target===this)window.ShelfLifeApp.closeDetailModal()">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="detailModalTitle">物品保质期与开封管理</div>
+        <button type="button" class="close-btn" onclick="window.ShelfLifeApp.closeDetailModal()">✕</button>
+      </div>
+
+      <!-- 顶部贴纸与当前倒计时概览 -->
+      <div class="detail-hero">
+        <div class="detail-sticker-preview">
+          <img id="detailStickerImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="物品贴纸" />
+        </div>
+        <div style="flex:1;min-width:0;">
+          <input id="detailNameInput" type="text" class="text-input" style="height:36px;font-size:15px;font-weight:800;margin-bottom:6px;" />
+          <div id="detailHeroBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          <div id="detailEffectiveSummary" style="font-size:12px;color:var(--text-sub);margin-top:5px;font-weight:700;"></div>
+        </div>
+      </div>
+
+      <!-- 核心高亮区：后续点开物品 -> 添加开封日期、开封后限期、开封后储存方式 -->
+      <div class="open-stage-box">
+        <div style="font-size:13.5px;font-weight:900;color:#C2410C;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;">
+          <span>✂️ 二阶段追踪：开封日期 · 开封后限期 · 开封后储存方式</span>
+        </div>
+
+        <!-- 切换：未开封 vs 已开封 -->
+        <div class="open-toggle-bar">
+          <button type="button" id="btnToggleUnopened" class="open-toggle-btn unopened-mode" onclick="window.ShelfLifeApp.setModalOpenState(false)">
+            🔒 尚未开封 (按原保质期)
+          </button>
+          <button type="button" id="btnToggleOpened" class="open-toggle-btn opened-mode" onclick="window.ShelfLifeApp.setModalOpenState(true)">
+            ✂️ 标记已开封 (启用开封限期)
+          </button>
+        </div>
+
+        <!-- 开封后专属表单（已开封时展开） -->
+        <div id="openedDetailFields">
+          <div id="storageTransferBanner" class="transfer-banner hidden"></div>
+
+          <!-- 1. 开封日期 -->
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">
+              <span>📅 1. 开封日期 (Opened Date)</span>
+            </label>
+            <input id="detailOpenedDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('date')" />
+            <div class="quick-chips">
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(0)">今天刚开封</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(1)">昨天开封</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(3)">3天前开封</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(7)">1周前开封</button>
+            </div>
+          </div>
+
+          <!-- 2. 开封后限期 (PAO) -->
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">
+              <span>⏳ 2. 开封后限期 (开封后多久内需用完)</span>
+              <span id="detailOpenedExpiryHint" style="font-size:11px;color:#C2410C;font-weight:800;"></span>
+            </label>
+            <div class="shelf-duration-row">
+              <input id="detailOpenedLimitVal" type="number" min="1" max="3650" class="num-input" placeholder="开封后时长" oninput="window.ShelfLifeApp.onDetailOpenedChange('duration')" />
+              <select id="detailOpenedLimitUnit" class="select-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('duration')">
+                <option value="days">天内用完</option>
+                <option value="months">个月内(PAO)</option>
+                <option value="years">年内</option>
+              </select>
+              <input id="detailOpenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('expiry')" title="开封后截止日期" />
+            </div>
+            <div class="quick-chips">
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'days')">3天(鲜奶/熟食)</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(7, 'days')">7天内</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(15, 'days')">15天</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(30, 'days')">1个月(酱料)</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'months')">3M (3个月)</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(6, 'months')">6M (护肤6个月)</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(12, 'months')">12M (12个月)</button>
+            </div>
+          </div>
+
+          <!-- 3. 开封后储存方式 -->
+          <div class="form-group" style="margin-bottom:4px;">
+            <label class="form-label">
+              <span>❄️ 3. 开封后储存方式（如：常温奶开封后移入❄️冰箱冷藏室）</span>
+            </label>
+            <div id="detailOpenedStorageGrid" class="storage-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 一阶段基础信息折叠/微调区（生产日期、原保质期、未开封初始存储方式、备注） -->
+      <details class="glass-card" style="padding:12px;margin-bottom:14px;">
+        <summary style="font-size:13px;font-weight:800;cursor:pointer;color:var(--text-sub);">
+          📦 查看 / 修改初始入库信息（生产日期 · 原保质期 · 初始存储位置）
+        </summary>
+        <div style="margin-top:12px;">
+          <div class="form-group">
+            <label class="form-label"><span>生产日期</span></label>
+            <input id="detailProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span>未开封原保质期与到期日</span></label>
+            <div class="shelf-duration-row">
+              <input id="detailShelfValInput" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailBaseChange('duration')" />
+              <select id="detailShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onDetailBaseChange('duration')">
+                <option value="days">天</option>
+                <option value="months">个月</option>
+                <option value="years">年</option>
+              </select>
+              <input id="detailUnopenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('expiry')" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span>未开封初始存储方式</span></label>
+            <div id="detailInitialStorageGrid" class="storage-grid"></div>
+          </div>
+        </div>
+      </details>
+
+      <div class="form-group">
+        <label class="form-label"><span>📝 物品存放备注（选填）</span></label>
+        <input id="detailNoteInput" type="text" class="text-input" placeholder="例如：放在冰箱门第二格、开封后需密封夹..." />
+      </div>
+
+      <!-- 底部保存与操作按钮 -->
+      <button type="button" class="primary-submit-btn" onclick="window.ShelfLifeApp.saveDetailModal()">
+        <span>💾</span><span>保存物品信息（自动同步云端）</span>
+      </button>
+
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button type="button" id="btnToggleConsumed" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.toggleConsumeCurrentItem()">
+          ✓ 标记已用完 / 归档
+        </button>
+        <button type="button" class="secondary-btn" style="color:#EF4444;border-color:rgba(239,68,68,0.3);" onclick="window.ShelfLifeApp.deleteCurrentItem()">
+          🗑️ 删除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUILD_JS_INJECT -->
+</body>
+</html>

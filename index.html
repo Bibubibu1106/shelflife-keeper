@@ -1,0 +1,3733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0D9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="物期管家" />
+  <title>物期管家 · 全屋保质期与储物收纳</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <style>
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+  --bg-main: #F0FDFA;
+  --bg-grad-1: #E6FFFA;
+  --bg-grad-2: #E0F2FE;
+  --card-bg: rgba(255, 255, 255, 0.88);
+  --card-border: rgba(20, 184, 166, 0.16);
+  --text-main: #0F172A;
+  --text-sub: #475569;
+  --text-muted: #94A3B8;
+  --primary: #0D9488;
+  --primary-dark: #0F766E;
+  --primary-light: #CCFBF1;
+  --accent-blue: #0284C7;
+  --accent-amber: #F59E0B;
+  --accent-danger: #EF4444;
+  --accent-purple: #8B5CF6;
+  --shadow-soft: 0 10px 28px -6px rgba(13, 148, 136, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.05);
+  --radius-xl: 22px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+}
+
+[data-theme="dark"] {
+  --bg-main: #07191E;
+  --bg-grad-1: #0B2228;
+  --bg-grad-2: #0F172A;
+  --card-bg: rgba(17, 34, 42, 0.88);
+  --card-border: rgba(45, 212, 191, 0.18);
+  --text-main: #F1F5F9;
+  --text-sub: #94A3B8;
+  --text-muted: #64748B;
+  --primary: #14B8A6;
+  --primary-dark: #2DD4BF;
+  --primary-light: rgba(20, 184, 166, 0.18);
+  --shadow-soft: 0 10px 30px -6px rgba(0, 0, 0, 0.45);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(145deg, var(--bg-grad-1) 0%, var(--bg-main) 50%, var(--bg-grad-2) 100%);
+  background-attachment: fixed;
+  color: var(--text-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.app-shell {
+  max-width: 520px;
+  margin: 0 auto;
+  padding-top: calc(var(--safe-top) + 10px);
+  padding-bottom: calc(var(--safe-bot) + 92px);
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+/* 顶部品牌栏 */
+.top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 4px 12px;
+}
+
+.brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+  flex-shrink: 0;
+}
+
+.brand-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+}
+
+.brand-subtitle {
+  font-size: 11.5px;
+  color: var(--text-sub);
+  margin-top: 1px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(12px);
+}
+
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+/* 通用卡片 */
+.glass-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-xl);
+  padding: 16px;
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(16px);
+  margin-bottom: 14px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.section-title .title-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* 相机取景与贴纸提取区 */
+.camera-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 290px;
+  background: radial-gradient(circle at center, #1E293B 0%, #0F172A 100%);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(20, 184, 166, 0.35);
+}
+
+.camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 中心物品聚焦框 */
+.center-focus-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.focus-box {
+  width: 66%;
+  height: 72%;
+  border-radius: 22px;
+  border: 2px dashed rgba(45, 212, 191, 0.85);
+  box-shadow: 0 0 0 999px rgba(15, 23, 42, 0.38);
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8px;
+}
+
+.focus-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: #2DD4BF;
+  border-style: solid;
+}
+.focus-corner.tl { top: -2px; left: -2px; border-width: 4px 0 0 4px; border-top-left-radius: 12px; }
+.focus-corner.tr { top: -2px; right: -2px; border-width: 4px 4px 0 0; border-top-right-radius: 12px; }
+.focus-corner.bl { bottom: -2px; left: -2px; border-width: 0 0 4px 4px; border-bottom-left-radius: 12px; }
+.focus-corner.br { bottom: -2px; right: -2px; border-width: 0 4px 4px 0; border-bottom-right-radius: 12px; }
+
+.focus-hint-pill {
+  background: rgba(15, 23, 42, 0.78);
+  color: #CCFBF1;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+/* 贴纸结果画布舞台 */
+.sticker-preview-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 270px;
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 透明棋盘格衬底，凸显抠图贴纸效果 */
+  background-color: #F8FAFC;
+  background-image:
+    linear-gradient(45deg, #E2E8F0 25%, transparent 25%),
+    linear-gradient(-45deg, #E2E8F0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #E2E8F0 75%),
+    linear-gradient(-45deg, transparent 75%, #E2E8F0 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  border: 2px solid var(--primary);
+  touch-action: none;
+  cursor: grab;
+}
+
+[data-theme="dark"] .sticker-preview-stage {
+  background-color: #0F172A;
+  background-image:
+    linear-gradient(45deg, #1E293B 25%, transparent 25%),
+    linear-gradient(-45deg, #1E293B 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1E293B 75%),
+    linear-gradient(-45deg, transparent 75%, #1E293B 75%);
+}
+
+.sticker-canvas {
+  max-width: 92%;
+  max-height: 92%;
+  object-fit: contain;
+  transition: transform 0.08s ease;
+}
+
+.sticker-drag-tip {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* 相机控制按钮行 */
+.cam-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.shutter-btn {
+  background: linear-gradient(135deg, #0D9488 0%, #0284C7 100%);
+  color: #fff;
+  border: none;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(13, 148, 136, 0.35);
+}
+
+.shutter-btn:active {
+  transform: scale(0.96);
+}
+
+.secondary-btn {
+  background: var(--bg-main);
+  color: var(--text-main);
+  border: 1px solid var(--card-border);
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+/* 模拟实拍测试快捷条 */
+.demo-snap-bar {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--card-border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.demo-snap-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-sub);
+}
+
+.mini-chip {
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.mini-chip:hover, .mini-chip.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+/* 贴纸微调工具面板 */
+.cutout-tune-panel {
+  margin-top: 10px;
+  background: rgba(20, 184, 166, 0.07);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.tune-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.tune-row:last-child {
+  margin-bottom: 0;
+}
+
+.tune-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--primary);
+}
+
+/* 表单输入项 */
+.form-group {
+  margin-bottom: 14px;
+}
+
+.form-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.text-input, .date-input, .num-input, .select-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--card-border);
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+}
+
+.text-input:focus, .date-input:focus, .num-input:focus, .select-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+}
+
+.quick-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 7px;
+}
+
+.shelf-duration-row {
+  display: grid;
+  grid-template-columns: 1fr 110px 1.2fr;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 400px) {
+  .shelf-duration-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .shelf-duration-row .expiry-preview-box {
+    grid-column: 1 / -1;
+  }
+}
+
+.expiry-preview-box {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* 存储方式 9 宫格选择器（带冰箱/储物柜/药箱矢量图标） */
+.storage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.storage-option {
+  border: 1.5px solid var(--card-border);
+  background: var(--bg-main);
+  border-radius: 14px;
+  padding: 9px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.storage-option .st-icon-wrap {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.storage-option .st-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+
+.storage-option .st-hint {
+  font-size: 10px;
+  color: var(--text-sub);
+}
+
+.storage-option.selected {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.18);
+  transform: translateY(-1px);
+}
+
+.storage-option.selected::after {
+  content: "✓";
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.primary-submit-btn {
+  width: 100%;
+  height: 50px;
+  border: none;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0D9488 0%, #0284C7 100%);
+  color: #fff;
+  font-size: 15.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(13, 148, 136, 0.32);
+  margin-top: 6px;
+}
+
+.primary-submit-btn:active {
+  transform: scale(0.98);
+}
+
+/* 储物看板顶部统计与分区过滤 */
+.stats-banner {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stat-box {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 10px 6px;
+  text-align: center;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+}
+
+.stat-box.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.stat-num {
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin-top: 3px;
+}
+
+.zone-tabs {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+  scrollbar-width: none;
+}
+.zone-tabs::-webkit-scrollbar { display: none; }
+
+.zone-tab {
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  box-shadow: var(--shadow-soft);
+}
+
+.zone-tab.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.search-bar-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* 物品贴纸卡片列表 */
+.items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.item-card {
+  background: var(--card-bg);
+  border: 1.5px solid var(--card-border);
+  border-radius: 20px;
+  padding: 12px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+  position: relative;
+}
+
+.item-card:active {
+  transform: scale(0.985);
+}
+
+.item-card.urgency-expired {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+.item-card.urgency-critical {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+/* 左侧物品贴纸缩略图容器 */
+.item-sticker-box {
+  width: 84px;
+  height: 84px;
+  border-radius: 16px;
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #F0FDFA 100%);
+  border: 1px solid rgba(20, 184, 166, 0.22);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .item-sticker-box {
+  background: radial-gradient(circle at 50% 35%, #1E293B 0%, #0F172A 100%);
+}
+
+.item-sticker-img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+}
+
+.open-state-tag {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  right: 4px;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 4px;
+  border-radius: 6px;
+  line-height: 1.1;
+}
+
+.open-state-tag.unopened {
+  background: rgba(15, 23, 42, 0.68);
+  color: #E2E8F0;
+}
+
+.open-state-tag.opened {
+  background: rgba(234, 88, 12, 0.92);
+  color: #FFFFFF;
+}
+
+.item-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.item-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.item-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.urgency-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.urgency-pill.good { background: #D1FAE5; color: #065F46; }
+.urgency-pill.warning { background: #FEF3C7; color: #92400E; }
+.urgency-pill.critical { background: #FFEDD5; color: #C2410C; }
+.urgency-pill.expired { background: #FEE2E2; color: #991B1B; }
+
+/* 存储方式徽章（含开封前后流转显示） */
+.item-storage-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+
+.storage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 8px;
+}
+
+.storage-transfer-hint {
+  font-size: 10.5px;
+  color: var(--text-sub);
+  font-weight: 600;
+}
+
+/* 保质期与开封后限期双行信息 */
+.item-dates-meta {
+  font-size: 11.5px;
+  color: var(--text-sub);
+  margin-top: 5px;
+  line-height: 1.4;
+}
+
+.item-dates-meta strong {
+  color: var(--text-main);
+}
+
+.life-bar-track {
+  width: 100%;
+  height: 6px;
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.life-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+.life-bar-fill.good { background: linear-gradient(90deg, #10B981, #0D9488); }
+.life-bar-fill.warning { background: linear-gradient(90deg, #F59E0B, #FBBF24); }
+.life-bar-fill.critical { background: linear-gradient(90deg, #EA580C, #F97316); }
+.life-bar-fill.expired { background: #EF4444; width: 100% !important; }
+
+.card-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  gap: 6px;
+}
+
+.open-Quick-btn {
+  border: 1px solid rgba(234, 88, 12, 0.35);
+  background: #FFF7ED;
+  color: #C2410C;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+[data-theme="dark"] .open-Quick-btn {
+  background: rgba(234, 88, 12, 0.18);
+  color: #FDBA74;
+}
+
+.consume-btn {
+  border: 1px solid var(--card-border);
+  background: var(--bg-main);
+  color: var(--primary-dark);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* 底部悬浮导航栏 */
+.bottom-nav {
+  position: fixed;
+  bottom: calc(var(--safe-bot) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 28px);
+  max-width: 460px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  padding: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+  backdrop-filter: blur(20px);
+  z-index: 90;
+}
+
+.nav-item {
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  height: 44px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.nav-item.active {
+  background: linear-gradient(135deg, #0D9488 0%, #0284C7 100%);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.35);
+}
+
+/* 物品详情与「后续点开添加开封信息」弹窗 */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 200;
+}
+
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  background: var(--bg-main);
+  border-top-left-radius: 26px;
+  border-top-right-radius: 26px;
+  padding: 18px 16px calc(var(--safe-bot) + 22px);
+  overflow-y: auto;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+  animation: slideUp 0.22s ease-out;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(40px); opacity: 0.5; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.modal-title {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.close-btn {
+  border: none;
+  background: var(--card-bg);
+  color: var(--text-main);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* 详情页顶部贴纸与一阶段摘要 */
+.detail-hero {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.detail-sticker-preview {
+  width: 88px;
+  height: 88px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.detail-sticker-preview img {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+}
+
+/* 开封专用高亮卡片 */
+.open-stage-box {
+  background: linear-gradient(145deg, rgba(255, 247, 237, 0.92), rgba(254, 243, 199, 0.65));
+  border: 2px solid rgba(245, 158, 11, 0.42);
+  border-radius: 20px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+
+[data-theme="dark"] .open-stage-box {
+  background: linear-gradient(145deg, rgba(67, 20, 7, 0.45), rgba(30, 41, 59, 0.85));
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.open-toggle-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.07);
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.open-toggle-btn {
+  border: none;
+  background: transparent;
+  padding: 9px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-sub);
+  cursor: pointer;
+}
+
+.open-toggle-btn.active.unopened-mode {
+  background: #fff;
+  color: #0F172A;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.open-toggle-btn.active.opened-mode {
+  background: linear-gradient(135deg, #EA580C, #F59E0B);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+}
+
+.transfer-banner {
+  background: rgba(13, 148, 136, 0.12);
+  color: var(--primary-dark);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 顶部 Toast 提示（支持一键撤销删除） */
+.toast-bar {
+  position: fixed;
+  top: calc(var(--safe-top) + 14px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-120px);
+  background: rgba(15, 23, 42, 0.94);
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  z-index: 400;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toast-bar.show {
+  transform: translateX(-50%) translateY(0);
+}
+
+.toast-action-btn {
+  background: #14B8A6;
+  color: #fff;
+  border: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* 图标陈列馆 */
+.icon-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.icon-showcase-card {
+  background: var(--bg-main);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+</style>
+</head>
+<body>
+  <!-- 顶部 Toast（支持一键撤销删除） -->
+  <div id="toastBar" class="toast-bar" role="status" aria-live="polite">
+    <span id="toastText">已保存</span>
+    <button id="toastActionBtn" class="toast-action-btn hidden" type="button">撤销</button>
+  </div>
+
+  <div class="app-shell">
+    <!-- 顶部品牌栏 -->
+    <header class="top-header">
+      <div class="brand-wrap">
+        <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20256%20256%22%20width%3D%22256%22%20height%3D%22256%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22bgGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230F766E%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2252%25%22%20stop-color%3D%22%230D9488%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%230284C7%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22cabGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%220%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23FFFFFF%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ECFEFF%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22shieldGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2310B981%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23059669%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22amberGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23FBBF24%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F59E0B%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3Cfilter%20id%3D%22softShadow%22%20x%3D%22-12%25%22%20y%3D%22-12%25%22%20width%3D%22124%25%22%20height%3D%22128%25%22%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%228%22%20stdDeviation%3D%2210%22%20flood-color%3D%22%23042F2E%22%20flood-opacity%3D%220.32%22/%3E%0A%20%20%20%20%3C/filter%3E%0A%20%20%3C/defs%3E%0A%0A%20%20%3C%21--%20%E5%9C%86%E8%A7%92%E8%83%8C%E6%99%AF%20--%3E%0A%20%20%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%22240%22%20height%3D%22240%22%20rx%3D%2256%22%20fill%3D%22url%28%23bgGrad%29%22/%3E%0A%0A%20%20%3C%21--%20%E9%A1%B6%E9%83%A8%E6%9F%94%E5%92%8C%E5%8F%8D%E5%85%89%20--%3E%0A%20%20%3Cellipse%20cx%3D%22128%22%20cy%3D%2242%22%20rx%3D%2292%22%20ry%3D%2228%22%20fill%3D%22%23FFFFFF%22%20opacity%3D%220.12%22/%3E%0A%0A%20%20%3C%21--%20%E4%B8%BB%E4%BD%93%EF%BC%9A%E5%8F%8C%E5%B1%82%E5%88%86%E6%A0%BC%E5%82%A8%E7%89%A9%E6%9F%9C%20/%20%E4%BF%9D%E9%B2%9C%E6%9F%9C%20--%3E%0A%20%20%3Cg%20filter%3D%22url%28%23softShadow%29%22%3E%0A%20%20%20%20%3C%21--%20%E6%9F%9C%E4%BD%93%E5%A4%96%E5%A3%B3%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2246%22%20y%3D%2236%22%20width%3D%22144%22%20height%3D%22176%22%20rx%3D%2226%22%20fill%3D%22url%28%23cabGrad%29%22%20stroke%3D%22%23CCFBF1%22%20stroke-width%3D%223%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E4%B8%8A%E5%B1%82%EF%BC%9A%E5%86%B0%E6%99%B6%E4%BF%9D%E9%B2%9C%E5%8F%8C%E6%A0%BC%EF%BC%88%E5%B7%A6%EF%BC%9A%E7%89%9B%E5%A5%B6%E7%93%B6%E8%B4%B4%E7%BA%B8%EF%BC%8C%E5%8F%B3%EF%BC%9A%E4%BF%9D%E9%B2%9C%E6%9E%9C%E8%94%AC/%E6%8A%A4%E8%82%A4%E7%93%B6%EF%BC%89%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2258%22%20y%3D%2248%22%20width%3D%2256%22%20height%3D%2268%22%20rx%3D%2212%22%20fill%3D%22%23E0F2FE%22/%3E%0A%20%20%20%20%3Crect%20x%3D%22122%22%20y%3D%2248%22%20width%3D%2256%22%20height%3D%2268%22%20rx%3D%2212%22%20fill%3D%22%23CCFBF1%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E5%B7%A6%E4%B8%8A%E6%A0%BC%E5%86%85%EF%BC%9A%E8%BF%B7%E4%BD%A0%E7%89%9B%E5%A5%B6%E7%9B%92%E8%B4%B4%E7%BA%B8%20--%3E%0A%20%20%20%20%3Cpath%20d%3D%22M77%2068%20L86%2058%20L95%2068%20L95%20104%20L77%20104%20Z%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230284C7%22%20stroke-width%3D%222.5%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%20%20%3Crect%20x%3D%2280%22%20y%3D%2277%22%20width%3D%2212%22%20height%3D%2214%22%20rx%3D%223%22%20fill%3D%22%2338BDF8%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E5%8F%B3%E4%B8%8A%E6%A0%BC%E5%86%85%EF%BC%9A%E7%B2%BE%E8%87%B4%E7%B2%BE%E5%8D%8E%E6%BB%B4%E7%AE%A1%E7%93%B6%E8%B4%B4%E7%BA%B8%20--%3E%0A%20%20%20%20%3Crect%20x%3D%22145%22%20y%3D%2257%22%20width%3D%2210%22%20height%3D%228%22%20rx%3D%222%22%20fill%3D%22%230F766E%22/%3E%0A%20%20%20%20%3Crect%20x%3D%22140%22%20y%3D%2265%22%20width%3D%2220%22%20height%3D%2239%22%20rx%3D%226%22%20fill%3D%22%23FFFFFF%22%20stroke%3D%22%230D9488%22%20stroke-width%3D%222.5%22/%3E%0A%20%20%20%20%3Ccircle%20cx%3D%22150%22%20cy%3D%2284%22%20r%3D%225%22%20fill%3D%22%2334D399%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E5%88%86%E9%9A%94%E8%85%B0%E7%BA%BF%E4%B8%8E%E6%9F%9C%E9%97%A8%E6%8A%8A%E6%89%8B%20--%3E%0A%20%20%20%20%3Cline%20x1%3D%2254%22%20y1%3D%22126%22%20x2%3D%22182%22%20y2%3D%22126%22%20stroke%3D%22%2399F6E4%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E4%B8%8B%E5%B1%82%EF%BC%9A%E5%88%86%E6%A0%BC%E5%82%A8%E7%89%A9%E6%9F%9C%E6%8A%BD%E5%B1%89%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2258%22%20y%3D%22136%22%20width%3D%22120%22%20height%3D%2262%22%20rx%3D%2214%22%20fill%3D%22%23F0FDFA%22%20stroke%3D%22%2399F6E4%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%3C%21--%20%E6%8A%BD%E5%B1%89%E6%8B%89%E6%89%8B%20--%3E%0A%20%20%20%20%3Crect%20x%3D%22100%22%20y%3D%22150%22%20width%3D%2236%22%20height%3D%228%22%20rx%3D%224%22%20fill%3D%22%230D9488%22/%3E%0A%20%20%20%20%3C%21--%20%E6%8A%BD%E5%B1%89%E5%86%85%E4%BF%9D%E8%B4%A8%E6%9C%9F%E8%BF%9B%E5%BA%A6%E6%9D%A1%E7%A4%BA%E6%84%8F%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2274%22%20y%3D%22172%22%20width%3D%2288%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%23CCFBF1%22/%3E%0A%20%20%20%20%3Crect%20x%3D%2274%22%20y%3D%22172%22%20width%3D%2260%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22url%28%23amberGrad%29%22/%3E%0A%20%20%3C/g%3E%0A%0A%20%20%3C%21--%20%E5%8F%B3%E4%B8%8B%E8%A7%92%EF%BC%9A%E4%BF%9D%E8%B4%A8%E6%9C%9F%E6%8A%A4%E7%9B%BE%20%2B%20%E5%80%92%E8%AE%A1%E6%97%B6%E6%97%B6%E9%92%9F%E4%B8%8E%E9%B2%9C%E5%8F%B6%E5%BE%BD%E7%AB%A0%20--%3E%0A%20%20%3Cg%20filter%3D%22url%28%23softShadow%29%22%20transform%3D%22translate%28138%2C%20134%29%22%3E%0A%20%20%20%20%3Cpath%20d%3D%22M44%208%20L80%2022%20V52%20C80%2076%2064%2094%2044%20102%20C24%2094%208%2076%208%2052%20V22%20Z%22%20fill%3D%22url%28%23shieldGrad%29%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%20%20%3C%21--%20%E6%8A%A4%E7%9B%BE%E5%86%85%E6%97%B6%E9%92%9F%E5%9C%86%E7%8E%AF%E4%B8%8E%E6%8C%87%E9%92%88%20--%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2244%22%20cy%3D%2253%22%20r%3D%2220%22%20fill%3D%22none%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%224.5%22%20opacity%3D%220.95%22/%3E%0A%20%20%20%20%3Cpath%20d%3D%22M44%2042%20V53%20L52%2058%22%20fill%3D%22none%22%20stroke%3D%22%23FEF08A%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%20%20%3C%21--%20%E5%8F%B3%E4%B8%8A%E4%BF%9D%E9%B2%9C%E5%B0%8F%E5%AB%A9%E5%8F%B6%20--%3E%0A%20%20%20%20%3Cpath%20d%3D%22M58%2026%20C68%2020%2076%2026%2072%2036%20C68%2044%2058%2040%2058%2026%20Z%22%20fill%3D%22%23A7F3D0%22/%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E" alt="物期管家" class="brand-logo" id="headerBrandLogo" />
+        <div>
+          <div class="brand-title">
+            <span>物期管家</span>
+            <span class="brand-badge" id="syncBadgeText">双端云存储</span>
+          </div>
+          <div class="brand-subtitle">开门即拍抠中心贴纸 · 未开封/开封后双期追踪</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" type="button" onclick="window.ShelfLifeApp.quickCloudSync()" title="立即云同步">
+          <span>☁️</span><span id="quickSyncBtnLabel">同步</span>
+        </button>
+        <button class="icon-btn" type="button" onclick="window.ShelfLifeApp.toggleTheme()" title="切换深浅色">
+          <span id="themeBtnIcon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 视图 1：打开直接进相机 · 拍新物品 ==================== -->
+    <main id="view-camera">
+      <!-- 步骤 1：相机取景 & 中心智能抠图贴纸提取 -->
+      <section class="glass-card">
+        <div class="section-title">
+          <div class="title-left">
+            <span class="step-pill">1</span>
+            <span>拍下新东西 · 提取中心物品贴纸</span>
+          </div>
+          <span style="font-size:11.5px;color:var(--primary);font-weight:700;" id="camStatusHint">中心智能抠图已开启</span>
+        </div>
+
+        <!-- 实时相机取景舞台 -->
+        <div id="liveCameraStage" class="camera-stage">
+          <video id="cameraVideo" class="camera-video" autoplay playsinline muted></video>
+          <div class="center-focus-overlay">
+            <div class="focus-box">
+              <span class="focus-corner tl"></span>
+              <span class="focus-corner tr"></span>
+              <span class="focus-corner bl"></span>
+              <span class="focus-corner br"></span>
+              <span class="focus-hint-pill">将物品放在中心框内 · 自动抠取主体贴纸</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 拍完后的中心抠图贴纸预览与手指微调舞台 -->
+        <div id="stickerPreviewStage" class="sticker-preview-stage hidden">
+          <canvas id="stickerCanvas" width="320" height="320" class="sticker-canvas"></canvas>
+          <div class="sticker-drag-tip">👆 手指拖动平移主体 · 下方滑块调节缩放与抠图</div>
+        </div>
+
+        <!-- 相机快门与相册选图控制栏 -->
+        <div class="cam-controls">
+          <button id="btnSnapPhoto" class="shutter-btn" type="button" onclick="window.ShelfLifeApp.captureFromVideo()">
+            <span>📸</span><span>拍下物品并提取中心</span>
+          </button>
+          <button id="btnRetakePhoto" class="secondary-btn hidden" type="button" onclick="window.ShelfLifeApp.retakePhoto()">
+            <span>🔄</span><span>重拍 / 重新取景</span>
+          </button>
+          <label class="secondary-btn" style="cursor:pointer;">
+            <span>🖼️</span><span>拍照/相册选图</span>
+            <input id="filePhotoInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="window.ShelfLifeApp.handleFileSelect(event)" />
+          </label>
+        </div>
+
+        <!-- 贴纸抠图微调面板（拍完后显示） -->
+        <div id="cutoutTunePanel" class="cutout-tune-panel hidden">
+          <div class="tune-row">
+            <span style="font-weight:700;">✨ 贴纸模式：</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" id="btnModeCutout" class="mini-chip active" onclick="window.ShelfLifeApp.setCutoutMode(true)">🪄 智能抠图手账贴纸</button>
+              <button type="button" id="btnModeSquare" class="mini-chip" onclick="window.ShelfLifeApp.setCutoutMode(false)">⬜ 中心圆角实拍图</button>
+            </div>
+          </div>
+          <div class="tune-row">
+            <span>🔍 中心缩放 (<span id="zoomValText">1.15x</span>)</span>
+            <input id="sliderZoom" type="range" min="0.85" max="2.4" step="0.05" value="1.15" oninput="window.ShelfLifeApp.onTuneChange()" />
+          </div>
+          <div class="tune-row" id="toleranceRow">
+            <span>🎯 边缘抠图灵敏度 (<span id="tolValText">38</span>)</span>
+            <input id="sliderTolerance" type="range" min="10" max="85" step="2" value="38" oninput="window.ShelfLifeApp.onTuneChange()" />
+          </div>
+        </div>
+
+        <!-- 一键模拟实拍测试条（方便无实物在手边时1秒体验中心抠图贴纸） -->
+        <div class="demo-snap-bar">
+          <span class="demo-snap-label">⚡ 模拟实拍提取测试：</span>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.simulatePhotoCapture('milk')">🥛 拍纯牛奶盒</button>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.simulatePhotoCapture('sauce')">🫙 拍生抽酱油</button>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.simulatePhotoCapture('serum')">💄 拍护肤精华</button>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.simulatePhotoCapture('berry')">🍓 拍草莓果盒</button>
+        </div>
+      </section>
+
+      <!-- 步骤 2：录入生产日期、保质期、初始存储方式 -->
+      <section class="glass-card">
+        <div class="section-title">
+          <div class="title-left">
+            <span class="step-pill">2</span>
+            <span>添加生产日期 · 保质期 · 存储方式</span>
+          </div>
+          <span style="font-size:11.5px;color:var(--text-sub);">后续点开可加开封期</span>
+        </div>
+
+        <!-- 物品名称 -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>🏷️ 物品名称（选填，不填自动按位置命名）</span>
+          </label>
+          <input id="newNameInput" type="text" class="text-input" placeholder="例如：明治纯牛奶 / 零添加生抽 / 修护面霜..." />
+          <div class="quick-chips">
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.fillQuickName('鲜牛奶 1L', 'fridge_cold', 15, 'days')">🥛 鲜牛奶</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.fillQuickName('常温纯牛奶', 'cabinet_room', 6, 'months')">📦 常温奶</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.fillQuickName('生抽酱油', 'cabinet_kitchen', 12, 'months')">🫙 酱油调料</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.fillQuickName('修护精华液', 'care_vanity', 3, 'years')">💄 护肤精华</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.fillQuickName('布洛芬/常备药', 'care_med', 24, 'months')">💊 家庭常备药</button>
+          </div>
+        </div>
+
+        <!-- 生产日期 -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>📅 1. 生产日期 (Production Date)</span>
+            <span style="font-size:11px;color:var(--primary);" id="newProdDateHint">自动联动推算到期日</span>
+          </label>
+          <input id="newProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('prod')" />
+          <div class="quick-chips">
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(0)">今天生产</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(1)">昨天</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(3)">3天前</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(7)">1周前</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(30)">1个月前</button>
+          </div>
+        </div>
+
+        <!-- 保质期（支持填时长自动算到期日，或直接改到期日） -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>🛡️ 2. 保质期 (Shelf Life & 到期日)</span>
+            <span style="font-size:11px;color:var(--primary);font-weight:800;" id="newRemainDaysPreview"></span>
+          </label>
+          <div class="shelf-duration-row">
+            <input id="newShelfValueInput" type="number" min="1" max="3650" value="6" class="num-input" placeholder="时长" oninput="window.ShelfLifeApp.onNewDateOrShelfChange('duration')" />
+            <select id="newShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('duration')">
+              <option value="days">天 (Days)</option>
+              <option value="months" selected>个月 (Months)</option>
+              <option value="years">年 (Years)</option>
+            </select>
+            <div class="expiry-preview-box">
+              <span style="font-size:10px;opacity:0.85;">推算到期日 (也可直接改下框)</span>
+              <span id="newExpiryTextSummary" style="font-size:13px;font-weight:900;">--</span>
+            </div>
+          </div>
+          <div style="margin-top:8px;">
+            <input id="newExpiryDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('expiry')" title="直接指定保质期截止日期" />
+          </div>
+          <div class="quick-chips">
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(7, 'days')">7天(鲜食)</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(15, 'days')">15天</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(30, 'days')">30天</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(3, 'months')">3个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(6, 'months')">6个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(12, 'months')">12个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(18, 'months')">18个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(3, 'years')">3年(美妆)</button>
+          </div>
+        </div>
+
+        <!-- 存储方式（9宫格矢量图标选择） -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>❄️ 3. 初始存储方式（冰箱 / 储物柜 / 美妆药箱）</span>
+          </label>
+          <div id="newStorageGrid" class="storage-grid"></div>
+        </div>
+
+        <button type="button" class="primary-submit-btn" onclick="window.ShelfLifeApp.saveNewItem()">
+          <span>✨</span><span>存入物期管家（后续点开可加开封期）</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ==================== 视图 2：全屋储物看板 & 临期预警 ==================== -->
+    <main id="view-board" class="hidden">
+      <!-- 顶部统计四宫格 -->
+      <div class="stats-banner">
+        <div class="stat-box" id="statBoxAll" onclick="window.ShelfLifeApp.setZoneFilter('all')">
+          <div class="stat-num" id="statCountAll" style="color:var(--primary);">0</div>
+          <div class="stat-label">全屋在库</div>
+        </div>
+        <div class="stat-box" id="statBoxFridge" onclick="window.ShelfLifeApp.setZoneFilter('fridge')">
+          <div class="stat-num" id="statCountFridge" style="color:#0284C7;">0</div>
+          <div class="stat-label">❄️ 冰箱区</div>
+        </div>
+        <div class="stat-box" id="statBoxCabinet" onclick="window.ShelfLifeApp.setZoneFilter('cabinet')">
+          <div class="stat-num" id="statCountCabinet" style="color:#D97706;">0</div>
+          <div class="stat-label">🗄️ 储物柜</div>
+        </div>
+        <div class="stat-box" id="statBoxAlert" onclick="window.ShelfLifeApp.setZoneFilter('alert')">
+          <div class="stat-num" id="statCountAlert" style="color:#EA580C;">0</div>
+          <div class="stat-label">⚠️ 临期/超期</div>
+        </div>
+      </div>
+
+      <!-- 分区胶囊过滤栏 -->
+      <div class="zone-tabs" id="boardZoneTabs">
+        <button type="button" class="zone-tab active" data-zone="all" onclick="window.ShelfLifeApp.setZoneFilter('all')">📦 全部在库</button>
+        <button type="button" class="zone-tab" data-zone="fridge" onclick="window.ShelfLifeApp.setZoneFilter('fridge')">❄️ 冰箱区</button>
+        <button type="button" class="zone-tab" data-zone="cabinet" onclick="window.ShelfLifeApp.setZoneFilter('cabinet')">🗄️ 储物柜区</button>
+        <button type="button" class="zone-tab" data-zone="care" onclick="window.ShelfLifeApp.setZoneFilter('care')">💄 美妆药箱</button>
+        <button type="button" class="zone-tab" data-zone="opened" onclick="window.ShelfLifeApp.setZoneFilter('opened')">✂️ 已开封追踪</button>
+        <button type="button" class="zone-tab" data-zone="alert" onclick="window.ShelfLifeApp.setZoneFilter('alert')">⚠️ 临期/超期</button>
+        <button type="button" class="zone-tab" data-zone="consumed" onclick="window.ShelfLifeApp.setZoneFilter('consumed')">✓ 已用完归档</button>
+      </div>
+
+      <!-- 搜索与排序 -->
+      <div class="search-bar-row">
+        <input id="boardSearchInput" type="search" class="text-input" placeholder="🔍 搜索物品名称、存储位置或备注..." oninput="window.ShelfLifeApp.renderBoard()" />
+        <select id="boardSortSelect" class="select-input" style="width:148px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
+          <option value="expiry">按剩余天数排序</option>
+          <option value="recent">按最新更新排序</option>
+          <option value="storage">按存储分区排序</option>
+        </select>
+      </div>
+
+      <!-- 引导提示条 -->
+      <div style="background:var(--primary-light);color:var(--primary-dark);padding:9px 13px;border-radius:14px;font-size:12px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;">
+        <span>💡 点开任意物品卡片，即可添加【开封日期】、【开封后限期】与【开封后储存方式】</span>
+      </div>
+
+      <!-- 物品卡片容器 -->
+      <div id="boardItemsList" class="items-list"></div>
+    </main>
+
+    <!-- ==================== 视图 3：云端存储同步 & 专属图标库 ==================== -->
+    <main id="view-settings" class="hidden">
+      <!-- 安卓 + 苹果双端云同步卡片 -->
+      <section class="glass-card">
+        <div class="section-title">
+          <div class="title-left">
+            <span>☁️ 安卓 + 苹果 iPhone 双端云存储同步</span>
+          </div>
+          <span style="font-size:11px;color:var(--primary);font-weight:700;" id="lastSyncTimeLabel">未同步</span>
+        </div>
+        <p style="font-size:12px;color:var(--text-sub);margin:0 0 12px;line-height:1.5;">
+          支持将**物品抠图贴纸照片 + 生产日期/保质期 + 开封后限期与储存位置**完整加密同步至云端。在一台手机配置后，复制 **`SL1-...` 配对码** 粘贴到另一台手机即可秒级互通（亦兼容复用时光待办的 Gitee 令牌）。
+        </p>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span>🔑 一键配对码（安卓 ⇄ 苹果互传）</span>
+          </label>
+          <div style="display:flex;gap:8px;">
+            <input id="pairCodeInput" type="text" class="text-input" placeholder="粘贴 SL1-... 或 TT1-... 配对码" />
+            <button type="button" class="secondary-btn" style="flex-shrink:0;" onclick="window.ShelfLifeApp.applyPairCode()">导入配对</button>
+            <button type="button" class="secondary-btn" style="flex-shrink:0;" onclick="window.ShelfLifeApp.copyPairCode()">复制本机码</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span>Gitee 私人令牌 (Personal Access Token，需勾选 gists)</span>
+          </label>
+          <input id="giteeTokenInput" type="password" class="text-input" placeholder="输入 Gitee 私人令牌" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">
+            <span>云端同步库 ID (Gist ID，首次留空点「一键创建云端库」)</span>
+          </label>
+          <div style="display:flex;gap:8px;">
+            <input id="gistIdInput" type="text" class="text-input" placeholder="自动生成或填入已有 Gist ID" />
+            <button type="button" class="secondary-btn" style="flex-shrink:0;" onclick="window.ShelfLifeApp.createCloudVault()">一键创建云端库</button>
+          </div>
+        </div>
+
+        <button type="button" class="primary-submit-btn" onclick="window.ShelfLifeApp.syncNowFromSettings()">
+          <span>🔄</span><span>立即双向合并云同步（含物品贴纸图片）</span>
+        </button>
+
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button type="button" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.exportJsonBackup()">
+            <span>📤 导出本地备份 (.json)</span>
+          </button>
+          <label class="secondary-btn" style="flex:1;justify-content:center;cursor:pointer;">
+            <span>📥 导入备份恢复</span>
+            <input type="file" accept=".json,application/json" class="hidden" onchange="window.ShelfLifeApp.importJsonBackup(event)" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 启动默认页与抠图偏好设置 -->
+      <section class="glass-card">
+        <div class="section-title">
+          <div class="title-left">
+            <span>⚙️ 启动偏好与贴纸设置</span>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label"><span>打开 App 默认进入界面</span></label>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="btnLaunchCam" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.setLaunchTab('camera')">📷 直接打开相机 (推荐)</button>
+            <button type="button" id="btnLaunchBoard" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.setLaunchTab('board')">🗄️ 进入储物看板</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 专属「冰箱 / 保质期 / 储物柜」矢量图标设计馆 -->
+      <section class="glass-card">
+        <div class="section-title">
+          <div class="title-left">
+            <span>🎨 专属「冰箱 · 保质护盾 · 储物柜」图标体系</span>
+          </div>
+        </div>
+        <p style="font-size:12px;color:var(--text-sub);margin:0 0 12px;">
+          为你量身绘制的「物期管家」桌面主图标及全屋三大储物分区矢量图标：
+        </p>
+        <div id="iconShowcaseGrid" class="icon-showcase-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 底部三栏悬浮导航 -->
+  <nav class="bottom-nav">
+    <button type="button" id="navBtnCamera" class="nav-item active" onclick="window.ShelfLifeApp.switchTab('camera')">
+      <span>📷</span><span>拍新物品</span>
+    </button>
+    <button type="button" id="navBtnBoard" class="nav-item" onclick="window.ShelfLifeApp.switchTab('board')">
+      <span>🗄️</span><span>储物看板</span>
+    </button>
+    <button type="button" id="navBtnSettings" class="nav-item" onclick="window.ShelfLifeApp.switchTab('settings')">
+      <span>☁️</span><span>云端与图标</span>
+    </button>
+  </nav>
+
+  <!-- ==================== 弹窗：后续点开物品 · 添加开封日期 / 开封后限期 / 开封后储存方式 ==================== -->
+  <div id="itemDetailModal" class="modal-backdrop" onclick="if(event.target===this)window.ShelfLifeApp.closeDetailModal()">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="detailModalTitle">物品保质期与开封管理</div>
+        <button type="button" class="close-btn" onclick="window.ShelfLifeApp.closeDetailModal()">✕</button>
+      </div>
+
+      <!-- 顶部贴纸与当前倒计时概览 -->
+      <div class="detail-hero">
+        <div class="detail-sticker-preview">
+          <img id="detailStickerImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="物品贴纸" />
+        </div>
+        <div style="flex:1;min-width:0;">
+          <input id="detailNameInput" type="text" class="text-input" style="height:36px;font-size:15px;font-weight:800;margin-bottom:6px;" />
+          <div id="detailHeroBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+          <div id="detailEffectiveSummary" style="font-size:12px;color:var(--text-sub);margin-top:5px;font-weight:700;"></div>
+        </div>
+      </div>
+
+      <!-- 核心高亮区：后续点开物品 -> 添加开封日期、开封后限期、开封后储存方式 -->
+      <div class="open-stage-box">
+        <div style="font-size:13.5px;font-weight:900;color:#C2410C;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;">
+          <span>✂️ 二阶段追踪：开封日期 · 开封后限期 · 开封后储存方式</span>
+        </div>
+
+        <!-- 切换：未开封 vs 已开封 -->
+        <div class="open-toggle-bar">
+          <button type="button" id="btnToggleUnopened" class="open-toggle-btn unopened-mode" onclick="window.ShelfLifeApp.setModalOpenState(false)">
+            🔒 尚未开封 (按原保质期)
+          </button>
+          <button type="button" id="btnToggleOpened" class="open-toggle-btn opened-mode" onclick="window.ShelfLifeApp.setModalOpenState(true)">
+            ✂️ 标记已开封 (启用开封限期)
+          </button>
+        </div>
+
+        <!-- 开封后专属表单（已开封时展开） -->
+        <div id="openedDetailFields">
+          <div id="storageTransferBanner" class="transfer-banner hidden"></div>
+
+          <!-- 1. 开封日期 -->
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">
+              <span>📅 1. 开封日期 (Opened Date)</span>
+            </label>
+            <input id="detailOpenedDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('date')" />
+            <div class="quick-chips">
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(0)">今天刚开封</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(1)">昨天开封</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(3)">3天前开封</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(7)">1周前开封</button>
+            </div>
+          </div>
+
+          <!-- 2. 开封后限期 (PAO) -->
+          <div class="form-group" style="margin-bottom:10px;">
+            <label class="form-label">
+              <span>⏳ 2. 开封后限期 (开封后多久内需用完)</span>
+              <span id="detailOpenedExpiryHint" style="font-size:11px;color:#C2410C;font-weight:800;"></span>
+            </label>
+            <div class="shelf-duration-row">
+              <input id="detailOpenedLimitVal" type="number" min="1" max="3650" class="num-input" placeholder="开封后时长" oninput="window.ShelfLifeApp.onDetailOpenedChange('duration')" />
+              <select id="detailOpenedLimitUnit" class="select-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('duration')">
+                <option value="days">天内用完</option>
+                <option value="months">个月内(PAO)</option>
+                <option value="years">年内</option>
+              </select>
+              <input id="detailOpenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('expiry')" title="开封后截止日期" />
+            </div>
+            <div class="quick-chips">
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'days')">3天(鲜奶/熟食)</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(7, 'days')">7天内</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(15, 'days')">15天</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(30, 'days')">1个月(酱料)</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'months')">3M (3个月)</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(6, 'months')">6M (护肤6个月)</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(12, 'months')">12M (12个月)</button>
+            </div>
+          </div>
+
+          <!-- 3. 开封后储存方式 -->
+          <div class="form-group" style="margin-bottom:4px;">
+            <label class="form-label">
+              <span>❄️ 3. 开封后储存方式（如：常温奶开封后移入❄️冰箱冷藏室）</span>
+            </label>
+            <div id="detailOpenedStorageGrid" class="storage-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 一阶段基础信息折叠/微调区（生产日期、原保质期、未开封初始存储方式、备注） -->
+      <details class="glass-card" style="padding:12px;margin-bottom:14px;">
+        <summary style="font-size:13px;font-weight:800;cursor:pointer;color:var(--text-sub);">
+          📦 查看 / 修改初始入库信息（生产日期 · 原保质期 · 初始存储位置）
+        </summary>
+        <div style="margin-top:12px;">
+          <div class="form-group">
+            <label class="form-label"><span>生产日期</span></label>
+            <input id="detailProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span>未开封原保质期与到期日</span></label>
+            <div class="shelf-duration-row">
+              <input id="detailShelfValInput" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailBaseChange('duration')" />
+              <select id="detailShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onDetailBaseChange('duration')">
+                <option value="days">天</option>
+                <option value="months">个月</option>
+                <option value="years">年</option>
+              </select>
+              <input id="detailUnopenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('expiry')" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label"><span>未开封初始存储方式</span></label>
+            <div id="detailInitialStorageGrid" class="storage-grid"></div>
+          </div>
+        </div>
+      </details>
+
+      <div class="form-group">
+        <label class="form-label"><span>📝 物品存放备注（选填）</span></label>
+        <input id="detailNoteInput" type="text" class="text-input" placeholder="例如：放在冰箱门第二格、开封后需密封夹..." />
+      </div>
+
+      <!-- 底部保存与操作按钮 -->
+      <button type="button" class="primary-submit-btn" onclick="window.ShelfLifeApp.saveDetailModal()">
+        <span>💾</span><span>保存物品信息（自动同步云端）</span>
+      </button>
+
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button type="button" id="btnToggleConsumed" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.toggleConsumeCurrentItem()">
+          ✓ 标记已用完 / 归档
+        </button>
+        <button type="button" class="secondary-btn" style="color:#EF4444;border-color:rgba(239,68,68,0.3);" onclick="window.ShelfLifeApp.deleteCurrentItem()">
+          🗑️ 删除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+// 物期管家 (ShelfLife Keeper) · 双阶段保质期与全屋储物数据引擎
+window.ShelfLifeStore = (function () {
+  const STORAGE_KEY = 'shelflife_keeper_store_v1';
+  const SETTINGS_KEY = 'shelflife_keeper_settings_v1';
+
+  // 三大储物分区 · 9种预设存储方式（带专属矢量图标标识）
+  const STORAGE_LOCATIONS = [
+    {
+      id: 'fridge_cold',
+      zone: 'fridge',
+      zoneName: '冰箱区',
+      name: '冰箱冷藏室',
+      shortName: '冷藏室',
+      tempHint: '2°C ~ 6°C 保鲜',
+      emoji: '❄️',
+      color: '#0284C7',
+      bgLight: '#E0F2FE',
+      iconType: 'fridge_cold'
+    },
+    {
+      id: 'fridge_freeze',
+      zone: 'fridge',
+      zoneName: '冰箱区',
+      name: '冰箱冷冻室',
+      shortName: '冷冻室',
+      tempHint: '-18°C 深冷速冻',
+      emoji: '🧊',
+      color: '#2563EB',
+      bgLight: '#DBEAFE',
+      iconType: 'fridge_freeze'
+    },
+    {
+      id: 'fridge_fresh',
+      zone: 'fridge',
+      zoneName: '冰箱区',
+      name: '变温室/果蔬盒',
+      shortName: '果蔬变温',
+      tempHint: '0°C ~ 4°C 高湿果蔬',
+      emoji: '🥬',
+      color: '#0D9488',
+      bgLight: '#CCFBF1',
+      iconType: 'fridge_fresh'
+    },
+    {
+      id: 'cabinet_room',
+      zone: 'cabinet',
+      zoneName: '储物柜区',
+      name: '常温储物柜',
+      shortName: '常温柜',
+      tempHint: '干燥通风储物格',
+      emoji: '🗄️',
+      color: '#D97706',
+      bgLight: '#FEF3C7',
+      iconType: 'cabinet_room'
+    },
+    {
+      id: 'cabinet_kitchen',
+      zone: 'cabinet',
+      zoneName: '储物柜区',
+      name: '厨房调料架',
+      shortName: '调料架',
+      tempHint: '厨房随手取用区',
+      emoji: '🫙',
+      color: '#EA580C',
+      bgLight: '#FFEDD5',
+      iconType: 'cabinet_kitchen'
+    },
+    {
+      id: 'cabinet_dark',
+      zone: 'cabinet',
+      zoneName: '储物柜区',
+      name: '阴凉避光处',
+      shortName: '阴凉避光',
+      tempHint: '< 20°C 避光防潮柜',
+      emoji: '☀️',
+      color: '#65A30D',
+      bgLight: '#ECFCCB',
+      iconType: 'cabinet_dark'
+    },
+    {
+      id: 'care_vanity',
+      zone: 'care',
+      zoneName: '美妆医药区',
+      name: '梳妆台/护肤柜',
+      shortName: '梳妆台',
+      tempHint: '护肤/彩妆 PAO 限期',
+      emoji: '💄',
+      color: '#DB2777',
+      bgLight: '#FCE7F3',
+      iconType: 'care_vanity'
+    },
+    {
+      id: 'care_med',
+      zone: 'care',
+      zoneName: '美妆医药区',
+      name: '家庭药箱/保健品',
+      shortName: '家庭药箱',
+      tempHint: '药品/维生素密封格',
+      emoji: '💊',
+      color: '#059669',
+      bgLight: '#D1FAE5',
+      iconType: 'care_med'
+    },
+    {
+      id: 'care_bath',
+      zone: 'care',
+      zoneName: '美妆医药区',
+      name: '洗漱台/浴室柜',
+      shortName: '洗漱台',
+      tempHint: '个护洗漱日用区',
+      emoji: '🧴',
+      color: '#7C3AED',
+      bgLight: '#EDE9FE',
+      iconType: 'care_bath'
+    }
+  ];
+
+  function pad2(n) {
+    return n < 10 ? '0' + n : '' + n;
+  }
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function parseDateLocal(ymd) {
+    if (!ymd || typeof ymd !== 'string') return null;
+    const parts = ymd.split('-');
+    if (parts.length !== 3) return null;
+    const y = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10) - 1;
+    const d = parseInt(parts[2], 10);
+    if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+    return new Date(y, m, d, 0, 0, 0, 0);
+  }
+
+  function formatDateLocal(dt) {
+    if (!dt || isNaN(dt.getTime())) return '';
+    return dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate());
+  }
+
+  function addDurationToDate(baseYmd, value, unit) {
+    const dt = parseDateLocal(baseYmd);
+    const num = parseInt(value, 10);
+    if (!dt || isNaN(num) || num <= 0) return '';
+    const res = new Date(dt.getTime());
+    if (unit === 'days') {
+      res.setDate(res.getDate() + num);
+    } else if (unit === 'months') {
+      res.setMonth(res.getMonth() + num);
+    } else if (unit === 'years') {
+      res.setFullYear(res.getFullYear() + num);
+    }
+    return formatDateLocal(res);
+  }
+
+  function diffDaysFromToday(targetYmd) {
+    const target = parseDateLocal(targetYmd);
+    if (!target) return null;
+    const now = parseDateLocal(todayStr());
+    return Math.round((target.getTime() - now.getTime()) / 86400000);
+  }
+
+  function diffDaysBetween(startYmd, endYmd) {
+    const s = parseDateLocal(startYmd);
+    const e = parseDateLocal(endYmd);
+    if (!s || !e) return null;
+    return Math.round((e.getTime() - s.getTime()) / 86400000);
+  }
+
+  function getStorageInfo(storageId) {
+    return STORAGE_LOCATIONS.find((s) => s.id === storageId) || STORAGE_LOCATIONS[0];
+  }
+
+  // 计算物品当前生效的存储位置、到期日、剩余天数与预警等级
+  function computeItemStatus(item) {
+    const isOpened = Boolean(item.isOpened);
+    const activeStorageId = (isOpened && item.openedStorage) ? item.openedStorage : (item.initialStorage || 'fridge_cold');
+    const activeStorage = getStorageInfo(activeStorageId);
+    const initialStorage = getStorageInfo(item.initialStorage || 'fridge_cold');
+    const openedStorage = item.openedStorage ? getStorageInfo(item.openedStorage) : null;
+
+    // 1. 未开封原保质期到期日
+    let unopenedExpiry = item.unopenedExpiryDate || '';
+    if (!unopenedExpiry && item.prodDate && item.shelfLifeValue) {
+      unopenedExpiry = addDurationToDate(item.prodDate, item.shelfLifeValue, item.shelfLifeUnit || 'months');
+    }
+
+    // 2. 开封后限期到期日
+    let openedExpiry = item.openedExpiryDate || '';
+    if (isOpened && !openedExpiry && item.openedDate && item.openedLimitValue) {
+      openedExpiry = addDurationToDate(item.openedDate, item.openedLimitValue, item.openedLimitUnit || 'days');
+    }
+
+    // 3. 当前生效的到期日：已开封且设了开封后限期时，取 min(开封后到期日, 原保质期到期日)
+    let effectiveExpiry = unopenedExpiry;
+    let activeStage = 'unopened'; // 'unopened' | 'opened_limit' | 'opened_original_cap'
+    if (isOpened && openedExpiry) {
+      if (unopenedExpiry && unopenedExpiry < openedExpiry) {
+        effectiveExpiry = unopenedExpiry;
+        activeStage = 'opened_original_cap';
+      } else {
+        effectiveExpiry = openedExpiry;
+        activeStage = 'opened_limit';
+      }
+    } else if (isOpened) {
+      activeStage = 'opened_no_limit';
+    }
+
+    const daysLeft = effectiveExpiry ? diffDaysFromToday(effectiveExpiry) : null;
+    const unopenedDaysLeft = unopenedExpiry ? diffDaysFromToday(unopenedExpiry) : null;
+    const openedDaysLeft = openedExpiry ? diffDaysFromToday(openedExpiry) : null;
+
+    // 计算进度条百分比（剩余生命比例）
+    let startBase = item.prodDate || (item.createdAt ? formatDateLocal(new Date(item.createdAt)) : todayStr());
+    if (isOpened && item.openedDate && (activeStage === 'opened_limit' || activeStage === 'opened_original_cap')) {
+      startBase = item.openedDate;
+    }
+    let totalSpan = effectiveExpiry ? diffDaysBetween(startBase, effectiveExpiry) : 30;
+    if (!totalSpan || totalSpan <= 0) totalSpan = 30;
+    let remainPct = 100;
+    if (daysLeft !== null) {
+      remainPct = Math.max(0, Math.min(100, Math.round((daysLeft / totalSpan) * 100)));
+    }
+
+    let urgency = 'good'; // 'expired' | 'critical' | 'warning' | 'good'
+    let statusText = '保鲜期充裕';
+    if (daysLeft !== null) {
+      if (daysLeft < 0) {
+        urgency = 'expired';
+        statusText = '已超期 ' + Math.abs(daysLeft) + ' 天';
+      } else if (daysLeft === 0) {
+        urgency = 'critical';
+        statusText = '今天到期！';
+      } else if (daysLeft <= 3) {
+        urgency = 'critical';
+        statusText = '紧急 · 剩 ' + daysLeft + ' 天';
+      } else if (daysLeft <= 10) {
+        urgency = 'warning';
+        statusText = '临期 · 剩 ' + daysLeft + ' 天';
+      } else {
+        urgency = 'good';
+        statusText = '剩 ' + daysLeft + ' 天';
+      }
+    } else {
+      statusText = '长期保存';
+    }
+
+    const storageChangedAfterOpen = Boolean(isOpened && item.openedStorage && item.openedStorage !== item.initialStorage);
+
+    return {
+      isOpened,
+      activeStorageId,
+      activeStorage,
+      initialStorage,
+      openedStorage,
+      storageChangedAfterOpen,
+      unopenedExpiry,
+      openedExpiry,
+      effectiveExpiry,
+      activeStage,
+      daysLeft,
+      unopenedDaysLeft,
+      openedDaysLeft,
+      remainPct,
+      urgency,
+      statusText
+    };
+  }
+
+  // 生成内置手账贴纸风示例 SVG DataURL（带白色贴纸描边与投影）
+  function makeSampleStickerSvg(type) {
+    let inner = '';
+    if (type === 'milk') {
+      inner = `
+        <g filter="url(#stShadow)">
+          <path d="M58 46 L80 24 L112 24 L124 46 L124 142 C124 147 120 150 115 150 L67 150 C62 150 58 147 58 142 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
+          <path d="M58 46 L80 24 L112 24 L124 46 L124 142 C124 147 120 150 115 150 L67 150 C62 150 58 147 58 142 Z" fill="#F8FAFC" stroke="#0284C7" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M58 46 L124 46 L112 24 L80 24 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="64" y="62" width="54" height="52" rx="8" fill="#0284C7"/>
+          <circle cx="91" cy="84" r="13" fill="#FFFFFF"/>
+          <text x="91" y="88" text-anchor="middle" font-size="11" font-weight="800" fill="#0284C7">鲜奶</text>
+          <text x="91" y="107" text-anchor="middle" font-size="9" font-weight="700" fill="#E0F2FE">1000ml</text>
+          <rect x="72" y="124" width="38" height="8" rx="4" fill="#BAE6FD"/>
+        </g>`;
+    } else if (type === 'sauce') {
+      inner = `
+        <g filter="url(#stShadow)">
+          <path d="M76 22 L104 22 L106 36 L118 58 L118 142 C118 148 113 152 108 152 L72 152 C67 152 62 148 62 142 L62 58 L74 36 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
+          <rect x="75" y="20" width="30" height="14" rx="5" fill="#DC2626"/>
+          <path d="M74 34 L106 34 L118 58 L118 142 C118 147 114 151 108 151 L72 151 C66 151 62 147 62 142 L62 58 Z" fill="#451A03" stroke="#78350F" stroke-width="3"/>
+          <rect x="68" y="68" width="44" height="54" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
+          <text x="90" y="92" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">特级生抽</text>
+          <text x="90" y="109" text-anchor="middle" font-size="8.5" font-weight="700" fill="#B45309">零添加酿造</text>
+        </g>`;
+    } else {
+      inner = `
+        <g filter="url(#stShadow)">
+          <path d="M82 22 L98 22 L98 38 L106 38 L106 50 L116 62 L116 142 C116 148 111 152 105 152 L75 152 C69 152 64 148 64 142 L64 62 L74 50 L74 38 L82 38 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
+          <rect x="82" y="20" width="16" height="18" rx="7" fill="#F472B6"/>
+          <rect x="74" y="36" width="32" height="12" rx="4" fill="#FBBF24"/>
+          <path d="M64 60 C64 52 72 48 90 48 C108 48 116 52 116 60 L116 142 C116 147 111 151 105 151 L75 151 C69 151 64 147 64 142 Z" fill="#FDF2F8" stroke="#DB2777" stroke-width="3"/>
+          <rect x="71" y="72" width="38" height="50" rx="7" fill="#FCE7F3" stroke="#F472B6" stroke-width="1.5"/>
+          <text x="90" y="95" text-anchor="middle" font-size="10" font-weight="800" fill="#9D174D">修护精华</text>
+          <text x="90" y="110" text-anchor="middle" font-size="8.5" font-weight="700" fill="#BE185D">PAO · 6M</text>
+        </g>`;
+    }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 176" width="180" height="176">
+      <defs>
+        <filter id="stShadow" x="-15%" y="-15%" width="130%" height="135%">
+          <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.18"/>
+        </filter>
+      </defs>
+      ${inner}
+    </svg>`;
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
+  }
+
+  function createSampleItems() {
+    const today = todayStr();
+    const fiveDaysAgo = addDurationToDate(today, -5, 'days') || today;
+    const parseMinus = function (daysBack) {
+      const dt = parseDateLocal(today);
+      dt.setDate(dt.getDate() - daysBack);
+      return formatDateLocal(dt);
+    };
+    const prod1 = parseMinus(12);
+    const exp1 = addDurationToDate(prod1, 6, 'months');
+
+    const prod2 = parseMinus(40);
+    const exp2 = addDurationToDate(prod2, 12, 'months');
+    const open2 = parseMinus(3);
+    const openExp2 = addDurationToDate(open2, 30, 'days');
+
+    const prod3 = parseMinus(60);
+    const exp3 = addDurationToDate(prod3, 3, 'years');
+    const open3 = parseMinus(15);
+    const openExp3 = addDurationToDate(open3, 6, 'months');
+
+    return [
+      {
+        id: 'item_demo_milk',
+        name: '北海道有机纯牛奶 (示例：点我开封)',
+        stickerDataUrl: makeSampleStickerSvg('milk'),
+        prodDate: prod1,
+        shelfLifeValue: 6,
+        shelfLifeUnit: 'months',
+        unopenedExpiryDate: exp1,
+        initialStorage: 'cabinet_room',
+        isOpened: false,
+        openedDate: '',
+        openedLimitValue: 7,
+        openedLimitUnit: 'days',
+        openedExpiryDate: '',
+        openedStorage: 'fridge_cold',
+        note: '未开封可放常温储物柜；点开卡片可添加【开封日期】、【开封后7天限期】并一键改存【❄️冰箱冷藏室】',
+        status: 'active',
+        createdAt: Date.now() - 3600000 * 5,
+        updatedAt: Date.now() - 3600000 * 5
+      },
+      {
+        id: 'item_demo_sauce',
+        name: '零添加特级生抽酱油',
+        stickerDataUrl: makeSampleStickerSvg('sauce'),
+        prodDate: prod2,
+        shelfLifeValue: 12,
+        shelfLifeUnit: 'months',
+        unopenedExpiryDate: exp2,
+        initialStorage: 'cabinet_room',
+        isOpened: true,
+        openedDate: open2,
+        openedLimitValue: 30,
+        openedLimitUnit: 'days',
+        openedExpiryDate: openExp2,
+        openedStorage: 'fridge_cold',
+        note: '原放常温柜，开封后零添加需放冰箱冷藏并在30天内用完',
+        status: 'active',
+        createdAt: Date.now() - 3600000 * 24,
+        updatedAt: Date.now() - 3600000 * 12
+      },
+      {
+        id: 'item_demo_serum',
+        name: '早C晚A修护精华液 30ml',
+        stickerDataUrl: makeSampleStickerSvg('serum'),
+        prodDate: prod3,
+        shelfLifeValue: 3,
+        shelfLifeUnit: 'years',
+        unopenedExpiryDate: exp3,
+        initialStorage: 'care_vanity',
+        isOpened: true,
+        openedDate: open3,
+        openedLimitValue: 6,
+        openedLimitUnit: 'months',
+        openedExpiryDate: openExp3,
+        openedStorage: 'care_vanity',
+        note: '瓶身印有 6M 开封小罐头图标，开封后6个月内用完活性最佳',
+        status: 'active',
+        createdAt: Date.now() - 3600000 * 48,
+        updatedAt: Date.now() - 3600000 * 20
+      }
+    ];
+  }
+
+  function loadStore() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.items)) {
+          return parsed;
+        }
+      }
+    } catch (e) {}
+    const initial = {
+      schemaVersion: 1,
+      updatedAt: Date.now(),
+      items: createSampleItems()
+    };
+    saveStore(initial);
+    return initial;
+  }
+
+  function saveStore(store) {
+    store.updatedAt = Date.now();
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    } catch (e) {
+      console.error('Save store failed:', e);
+    }
+    return store;
+  }
+
+  function loadSettings() {
+    const defaults = {
+      launchTab: 'camera', // 'camera' (打开直接进相机) | 'board' (储物看板)
+      theme: 'light',
+      autoCutout: true,    // 默认开启中心智能抠图贴纸风
+      cutoutTolerance: 36, // 默认背景容差
+      stickerBorder: true, // 手账白边贴纸风
+      giteeToken: '',
+      gistId: '',
+      serverUrl: '',
+      serverToken: '',
+      syncMode: 'gitee',
+      lastSyncedAt: 0
+    };
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (raw) {
+        return Object.assign({}, defaults, JSON.parse(raw));
+      }
+    } catch (e) {}
+    return defaults;
+  }
+
+  function saveSettings(settings) {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch (e) {}
+    return settings;
+  }
+
+  return {
+    STORAGE_LOCATIONS,
+    todayStr,
+    parseDateLocal,
+    formatDateLocal,
+    addDurationToDate,
+    diffDaysFromToday,
+    getStorageInfo,
+    computeItemStatus,
+    makeSampleStickerSvg,
+    loadStore,
+    saveStore,
+    loadSettings,
+    saveSettings
+  };
+})();
+
+</script>
+<script>
+// 物期管家 (ShelfLife Keeper) · 安卓 + iOS 双端无冲突云同步引擎（含物品贴纸图像跨端同步）
+window.ShelfLifeSync = (function () {
+  const GIST_FILENAME = 'shelflife_keeper_sync_v1.json';
+  const GITEE_GISTS_API = ['https:/', 'gitee.com', 'api', 'v5', 'gists'].join('/');
+
+  function mergeItemsById(listA, listB) {
+    const map = new Map();
+    (listA || []).forEach((it) => {
+      if (it && it.id) map.set(it.id, it);
+    });
+    (listB || []).forEach((it) => {
+      if (!it || !it.id) return;
+      const cur = map.get(it.id);
+      if (!cur || (Number(it.updatedAt) || 0) >= (Number(cur.updatedAt) || 0)) {
+        map.set(it.id, it);
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+  }
+
+  function mergeStores(localStore, remoteStore) {
+    return {
+      schemaVersion: 1,
+      updatedAt: Date.now(),
+      items: mergeItemsById(localStore.items, remoteStore.items)
+    };
+  }
+
+  function encodePairCode(cfg) {
+    const payload = JSON.stringify({
+      m: cfg.syncMode || 'gitee',
+      t: cfg.giteeToken || '',
+      g: cfg.gistId || '',
+      u: cfg.serverUrl || '',
+      k: cfg.serverToken || ''
+    });
+    return 'SL1-' + btoa(unescape(encodeURIComponent(payload)));
+  }
+
+  function decodePairCode(code) {
+    const clean = (code || '').trim();
+    if (!clean.startsWith('SL1-') && !clean.startsWith('TT1-')) {
+      throw new Error('配对码格式不正确（需以 SL1- 或 TT1- 开头）');
+    }
+    const obj = JSON.parse(decodeURIComponent(escape(atob(clean.slice(4)))));
+    return {
+      syncMode: obj.m || 'gitee',
+      giteeToken: obj.t || '',
+      gistId: obj.g || '',
+      serverUrl: obj.u || '',
+      serverToken: obj.k || ''
+    };
+  }
+
+  async function createGiteeVault(token, initialStore) {
+    const cleanToken = (token || '').trim();
+    if (!cleanToken) throw new Error('请先填写 Gitee 私人令牌');
+    const res = await fetch(GITEE_GISTS_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      body: JSON.stringify({
+        access_token: cleanToken,
+        description: '物期管家 (ShelfLife Keeper) 安卓+iOS双端云同步库 (请勿手动删除)',
+        public: false,
+        files: { [GIST_FILENAME]: { content: JSON.stringify(initialStore, null, 2) } }
+      })
+    });
+    if (!res.ok) {
+      throw new Error('创建云端同步库失败 (' + res.status + ')，请检查令牌是否勾选 gists 权限');
+    }
+    const data = await res.json();
+    return data.id;
+  }
+
+  async function syncGitee(cfg, localStore) {
+    const token = (cfg.giteeToken || '').trim();
+    const gistId = (cfg.gistId || '').trim();
+    if (!token || !gistId) {
+      throw new Error('请先填写 Gitee 令牌与同步库 ID，或点击「一键创建云端库」');
+    }
+
+    const getUrl = GITEE_GISTS_API + '/' + encodeURIComponent(gistId) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now();
+    const getRes = await fetch(getUrl);
+    if (!getRes.ok) {
+      throw new Error('读取云端失败 (' + getRes.status + ')，请检查网络或令牌');
+    }
+    const gistObj = await getRes.json();
+    let remoteStore = { items: [] };
+    if (gistObj.files && gistObj.files[GIST_FILENAME] && gistObj.files[GIST_FILENAME].content) {
+      try {
+        remoteStore = JSON.parse(gistObj.files[GIST_FILENAME].content);
+      } catch (e) {}
+    }
+
+    const merged = mergeStores(localStore, remoteStore);
+    const patchRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(gistId), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      body: JSON.stringify({
+        access_token: token,
+        files: { [GIST_FILENAME]: { content: JSON.stringify(merged) } }
+      })
+    });
+    if (!patchRes.ok) {
+      throw new Error('回写云端失败 (' + patchRes.status + ')');
+    }
+    return merged;
+  }
+
+  async function syncCustomServer(cfg, localStore) {
+    let base = (cfg.serverUrl || '').trim().replace(/\/+$/, '');
+    if (!base) throw new Error('请填写私有云服务器地址');
+    const endpoint = base.endsWith('/api/sync') ? base : base + '/api/sync';
+    const headers = { 'Content-Type': 'application/json' };
+    if (cfg.serverToken) headers['Authorization'] = 'Bearer ' + cfg.serverToken.trim();
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(localStore)
+    });
+    if (!res.ok) throw new Error('私有云同步失败 (' + res.status + ')');
+    const remoteStore = await res.json();
+    return mergeStores(localStore, remoteStore);
+  }
+
+  return {
+    mergeStores,
+    encodePairCode,
+    decodePairCode,
+    createGiteeVault,
+    syncGitee,
+    syncCustomServer
+  };
+})();
+
+</script>
+<script>
+// 物期管家 (ShelfLife Keeper) · 核心交互、相机中心抠图贴纸引擎与双阶段保质期控制器
+window.ShelfLifeApp = (function () {
+  const Store = window.ShelfLifeStore;
+  const Sync = window.ShelfLifeSync;
+
+  let store = Store.loadStore();
+  let settings = Store.loadSettings();
+
+  let currentTab = settings.launchTab || 'camera';
+  let currentZoneFilter = 'all';
+  let videoStream = null;
+
+  // 当前拍摄/待录入的图像状态
+  let rawCapturedCanvas = null; // 原始拍摄帧
+  let currentStickerDataUrl = '';
+  let cutoutEnabled = settings.autoCutout !== false;
+  let zoomScale = 1.15;
+  let cutoutTolerance = Number(settings.cutoutTolerance) || 38;
+  let panX = 0; // -100 ~ 100 px
+  let panY = 0;
+  let isDraggingSticker = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+
+  // 新建表单状态
+  let newSelectedStorage = 'fridge_cold';
+
+  // 详情弹窗编辑状态
+  let editingItemId = null;
+  let modalIsOpened = false;
+  let modalInitialStorage = 'fridge_cold';
+  let modalOpenedStorage = 'fridge_cold';
+
+  // 删除撤销栈
+  let lastDeletedItem = null;
+  let toastTimer = null;
+
+  // ==================== 专属矢量 SVG 图标集（冰箱 / 保质护盾 / 储物柜 / PAO开封罐头） ====================
+  function getVectorIconSvg(type, size = 24) {
+    const s = size;
+    switch (type) {
+      case 'fridge_cold':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <rect x="5" y="3" width="18" height="22" rx="4" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+          <line x1="5" y1="12" x2="23" y2="12" stroke="#0284C7" stroke-width="2"/>
+          <line x1="8.5" y1="6.5" x2="8.5" y2="9.5" stroke="#0284C7" stroke-width="2" stroke-linecap="round"/>
+          <line x1="8.5" y1="15" x2="8.5" y2="20" stroke="#0284C7" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="16.5" cy="18.5" r="3" fill="#38BDF8"/>
+        </svg>`;
+      case 'fridge_freeze':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <rect x="4" y="4" width="20" height="20" rx="5" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+          <path d="M14 7V21M7 14H21M9.5 9.5L18.5 18.5M18.5 9.5L9.5 18.5" stroke="#2563EB" stroke-width="2" stroke-linecap="round"/>
+        </svg>`;
+      case 'fridge_fresh':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <rect x="4" y="7" width="20" height="16" rx="4" fill="#CCFBF1" stroke="#0D9488" stroke-width="2"/>
+          <path d="M14 20C14 14 19 10 21 10C21 15 18 19 14 20Z" fill="#10B981"/>
+          <path d="M14 20C14 15 10 12 8 12C8 16 10.5 19 14 20Z" fill="#0D9488"/>
+        </svg>`;
+      case 'cabinet_room':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <rect x="4" y="4" width="20" height="20" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+          <line x1="4" y1="14" x2="24" y2="14" stroke="#D97706" stroke-width="2"/>
+          <line x1="14" y1="4" x2="14" y2="14" stroke="#D97706" stroke-width="1.8"/>
+          <rect x="11" y="17.5" width="6" height="2.5" rx="1.2" fill="#D97706"/>
+        </svg>`;
+      case 'cabinet_kitchen':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <rect x="8" y="4" width="12" height="3.5" rx="1.5" fill="#EA580C"/>
+          <rect x="6" y="8" width="16" height="16" rx="4" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+          <rect x="9.5" y="12.5" width="9" height="7" rx="2" fill="#FDBA74"/>
+        </svg>`;
+      case 'cabinet_dark':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <rect x="4" y="6" width="20" height="17" rx="4" fill="#ECFCCB" stroke="#65A30D" stroke-width="2"/>
+          <path d="M16.5 10.5C14.2 11.2 13 13.8 14 16.2C15 18.2 17.4 19 19.5 18.2C17.8 19.8 15 19.8 13.2 18C11.4 16.2 11.4 13.2 13.2 11.4C14.1 10.5 15.3 10.2 16.5 10.5Z" fill="#65A30D"/>
+        </svg>`;
+      case 'care_vanity':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <rect x="11.5" y="3.5" width="5" height="4" rx="1.5" fill="#DB2777"/>
+          <rect x="9.5" y="7.5" width="9" height="3" rx="1" fill="#F472B6"/>
+          <rect x="7.5" y="10.5" width="13" height="14" rx="4" fill="#FCE7F3" stroke="#DB2777" stroke-width="2"/>
+          <circle cx="14" cy="17.5" r="3" fill="#F472B6"/>
+        </svg>`;
+      case 'care_med':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <rect x="10" y="4" width="8" height="3.5" rx="1.5" stroke="#059669" stroke-width="1.8"/>
+          <rect x="4" y="7.5" width="20" height="16.5" rx="4" fill="#D1FAE5" stroke="#059669" stroke-width="2"/>
+          <path d="M14 11.5V19.5M10 15.5H18" stroke="#059669" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`;
+      case 'care_bath':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <path d="M11 5H17M14 5V9" stroke="#7C3AED" stroke-width="2" stroke-linecap="round"/>
+          <rect x="7.5" y="9" width="13" height="15" rx="4.5" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+          <circle cx="14" cy="16.5" r="3" fill="#A78BFA"/>
+        </svg>`;
+      case 'shield_shelf':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <path d="M14 3L23 6.5V13.5C23 19.2 19 23.4 14 25.5C9 23.4 5 19.2 5 13.5V6.5L14 3Z" fill="#D1FAE5" stroke="#059669" stroke-width="2"/>
+          <circle cx="14" cy="14" r="5.2" stroke="#059669" stroke-width="1.8"/>
+          <path d="M14 11.2V14L16.2 15.4" stroke="#059669" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>`;
+      case 'pao_jar':
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <path d="M7 11L19 6.5L20 9L8 13.5Z" fill="#FB923C"/>
+          <rect x="6" y="13" width="16" height="11" rx="3" fill="#FFEDD5" stroke="#EA580C" stroke-width="2"/>
+          <text x="14" y="20.5" text-anchor="middle" font-size="6.8" font-weight="900" fill="#C2410C">6M</text>
+        </svg>`;
+      default:
+        return `<svg width="${s}" height="${s}" viewBox="0 0 28 28" fill="none">
+          <rect x="4" y="4" width="20" height="20" rx="5" fill="#CCFBF1" stroke="#0D9488" stroke-width="2"/>
+        </svg>`;
+    }
+  }
+
+  // ==================== Toast 提示与撤销 ====================
+  function showToast(msg, actionLabel, actionCallback) {
+    const bar = document.getElementById('toastBar');
+    const txt = document.getElementById('toastText');
+    const btn = document.getElementById('toastActionBtn');
+    if (!bar || !txt || !btn) return;
+    txt.textContent = msg;
+    if (actionLabel && typeof actionCallback === 'function') {
+      btn.textContent = actionLabel;
+      btn.classList.remove('hidden');
+      btn.onclick = function () {
+        bar.classList.remove('show');
+        actionCallback();
+      };
+    } else {
+      btn.classList.add('hidden');
+      btn.onclick = null;
+    }
+    bar.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      bar.classList.remove('show');
+    }, 4200);
+  }
+
+  // ==================== 相机启动与中心物品智能抠图引擎 ====================
+  async function startCamera() {
+    const video = document.getElementById('cameraVideo');
+    const hint = document.getElementById('camStatusHint');
+    if (!video) return;
+
+    if (videoStream) {
+      video.srcObject = videoStream;
+      return;
+    }
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (hint) hint.textContent = '支持点击下方「拍照/相册」或「模拟实拍」';
+      drawLivePlaceholderOnStage();
+      return;
+    }
+
+    try {
+      videoStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1080 },
+          height: { ideal: 810 }
+        },
+        audio: false
+      });
+      video.srcObject = videoStream;
+      await video.play().catch(() => {});
+      if (hint) hint.textContent = '🟢 相机已就绪 · 对准中心取景框即拍';
+    } catch (err) {
+      if (hint) hint.textContent = '可点「拍照/相册选图」或下方模拟实拍';
+      drawLivePlaceholderOnStage();
+    }
+  }
+
+  function stopCamera() {
+    if (videoStream) {
+      videoStream.getTracks().forEach((t) => t.stop());
+      videoStream = null;
+    }
+  }
+
+  function drawLivePlaceholderOnStage() {
+    // 当桌面无摄像头或未授权时，自动准备一张待拍引导画布，点击「拍下物品并提取中心」也能立即体验提取中心贴纸！
+    if (!rawCapturedCanvas) {
+      rawCapturedCanvas = buildSimulatedSceneCanvas('milk');
+    }
+  }
+
+  // 生成一张带真实桌面/厨房背景 + 中心物品的模拟实拍照片，用于检验「中心智能抠图贴纸」算法
+  function buildSimulatedSceneCanvas(kind) {
+    const c = document.createElement('canvas');
+    c.width = 480;
+    c.height = 360;
+    const ctx = c.getContext('2d');
+
+    // 1. 绘制厨房木纹/大理石台面背景（将被智能抠图算法自动剥离！）
+    const bgGrad = ctx.createLinearGradient(0, 0, 480, 360);
+    bgGrad.addColorStop(0, '#CBD5E1');
+    bgGrad.addColorStop(1, '#94A3B8');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 480, 360);
+
+    // 台面细微纹理
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    for (let i = 0; i < 6; i++) {
+      ctx.fillRect(0, i * 60, 480, 2);
+    }
+
+    // 2. 在画面正中心绘制高饱和度立体实物主体
+    ctx.save();
+    ctx.translate(240, 180);
+
+    if (kind === 'milk') {
+      // 屋脊包鲜牛奶盒
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#0284C7';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-58, -55);
+      ctx.lineTo(-28, -98);
+      ctx.lineTo(28, -98);
+      ctx.lineTo(58, -55);
+      ctx.lineTo(58, 96);
+      ctx.lineTo(-58, 96);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0284C7';
+      ctx.beginPath();
+      ctx.moveTo(-58, -55);
+      ctx.lineTo(-28, -98);
+      ctx.lineTo(28, -98);
+      ctx.lineTo(58, -55);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#0EA5E9';
+      ctx.fillRect(-46, -28, 92, 74);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('鲜牛奶', 0, 8);
+      ctx.font = '700 13px sans-serif';
+      ctx.fillText('FRESH MILK 1L', 0, 32);
+    } else if (kind === 'sauce') {
+      // 酿造生抽玻璃瓶
+      ctx.fillStyle = '#DC2626';
+      ctx.fillRect(-24, -106, 48, 22);
+      ctx.fillStyle = '#451A03';
+      ctx.strokeStyle = '#78350F';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-22, -84);
+      ctx.lineTo(22, -84);
+      ctx.lineTo(50, -35);
+      ctx.lineTo(50, 96);
+      ctx.lineTo(-50, 96);
+      ctx.lineTo(-50, -35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FEF3C7';
+      ctx.fillRect(-38, -16, 76, 76);
+      ctx.fillStyle = '#92400E';
+      ctx.font = '900 19px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('特级生抽', 0, 18);
+      ctx.font = '700 12px sans-serif';
+      ctx.fillText('零添加头道', 0, 42);
+    } else if (kind === 'serum') {
+      // 护肤精华滴管瓶
+      ctx.fillStyle = '#F472B6';
+      ctx.fillRect(-16, -104, 32, 26);
+      ctx.fillStyle = '#FBBF24';
+      ctx.fillRect(-26, -78, 52, 18);
+      ctx.fillStyle = '#BE185D';
+      ctx.strokeStyle = '#831843';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-48, -60, 96, 154, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#FCE7F3';
+      ctx.fillRect(-34, -22, 68, 86);
+      ctx.fillStyle = '#9D174D';
+      ctx.font = '900 17px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('修护精华', 0, 14);
+      ctx.font = '700 12px sans-serif';
+      ctx.fillText('PAO · 6M', 0, 38);
+    } else {
+      // 鲜草莓保鲜盒
+      ctx.fillStyle = '#ECFDF5';
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(-72, -68, 144, 136, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      // 三颗红润草莓
+      const drawBerry = (bx, by) => {
+        ctx.fillStyle = '#EF4444';
+        ctx.beginPath();
+        ctx.arc(bx, by, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#10B981';
+        ctx.fillRect(bx - 10, by - 28, 20, 8);
+      };
+      drawBerry(-28, -8);
+      drawBerry(28, -8);
+      drawBerry(0, 26);
+    }
+
+    ctx.restore();
+    return c;
+  }
+
+  // 从摄像头捕获当前帧，若摄像头未打开则使用模拟场景帧
+  function captureFromVideo() {
+    const video = document.getElementById('cameraVideo');
+    const c = document.createElement('canvas');
+    if (video && video.videoWidth > 0 && video.videoHeight > 0) {
+      c.width = video.videoWidth;
+      c.height = video.videoHeight;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(video, 0, 0, c.width, c.height);
+      rawCapturedCanvas = c;
+    } else {
+      rawCapturedCanvas = buildSimulatedSceneCanvas('milk');
+    }
+    panX = 0;
+    panY = 0;
+    zoomScale = 1.15;
+    const zoomSlider = document.getElementById('sliderZoom');
+    if (zoomSlider) zoomSlider.value = '1.15';
+    showStickerPreviewStage();
+    renderCutoutSticker();
+    showToast('✨ 已提取中心物品贴纸！可拖动微调或直接填日期入库');
+  }
+
+  // 一键模拟实拍特定物品并提取中心贴纸
+  function simulatePhotoCapture(kind) {
+    rawCapturedCanvas = buildSimulatedSceneCanvas(kind);
+    panX = 0;
+    panY = 0;
+    zoomScale = 1.15;
+    const zoomSlider = document.getElementById('sliderZoom');
+    if (zoomSlider) zoomSlider.value = '1.15';
+
+    if (kind === 'milk') fillQuickName('北海道纯牛奶 1L', 'cabinet_room', 6, 'months');
+    if (kind === 'sauce') fillQuickName('零添加特级生抽', 'cabinet_kitchen', 12, 'months');
+    if (kind === 'serum') fillQuickName('早C晚A修护精华', 'care_vanity', 3, 'years');
+    if (kind === 'berry') fillQuickName('红颜鲜草莓果盒', 'fridge_fresh', 5, 'days');
+
+    showStickerPreviewStage();
+    renderCutoutSticker();
+    showToast('📸 已模拟实拍并自动抠出中心物品贴纸！');
+  }
+
+  // 从手机相册或系统相机选图
+  function handleFileSelect(ev) {
+    const file = ev.target && ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const img = new Image();
+      img.onload = function () {
+        const c = document.createElement('canvas');
+        const maxDim = 960;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        c.width = w;
+        c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        rawCapturedCanvas = c;
+        panX = 0;
+        panY = 0;
+        showStickerPreviewStage();
+        renderCutoutSticker();
+        showToast('🖼️ 已载入照片并提取中心物品贴纸');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function showStickerPreviewStage() {
+    document.getElementById('liveCameraStage').classList.add('hidden');
+    document.getElementById('stickerPreviewStage').classList.remove('hidden');
+    document.getElementById('cutoutTunePanel').classList.remove('hidden');
+    document.getElementById('btnSnapPhoto').classList.add('hidden');
+    document.getElementById('btnRetakePhoto').classList.remove('hidden');
+  }
+
+  function retakePhoto() {
+    document.getElementById('liveCameraStage').classList.remove('hidden');
+    document.getElementById('stickerPreviewStage').classList.add('hidden');
+    document.getElementById('cutoutTunePanel').classList.add('hidden');
+    document.getElementById('btnSnapPhoto').classList.remove('hidden');
+    document.getElementById('btnRetakePhoto').classList.add('hidden');
+    startCamera();
+  }
+
+  function setCutoutMode(enableCutout) {
+    cutoutEnabled = Boolean(enableCutout);
+    document.getElementById('btnModeCutout').classList.toggle('active', cutoutEnabled);
+    document.getElementById('btnModeSquare').classList.toggle('active', !cutoutEnabled);
+    document.getElementById('toleranceRow').classList.toggle('hidden', !cutoutEnabled);
+    renderCutoutSticker();
+  }
+
+  function onTuneChange() {
+    const z = parseFloat(document.getElementById('sliderZoom').value) || 1.15;
+    const t = parseInt(document.getElementById('sliderTolerance').value, 10) || 38;
+    zoomScale = z;
+    cutoutTolerance = t;
+    document.getElementById('zoomValText').textContent = z.toFixed(2) + 'x';
+    document.getElementById('tolValText').textContent = '' + t;
+    renderCutoutSticker();
+  }
+
+  // ==================== 核心算法：中心主体提取 + 智能边缘洪泛抠图 + 手账白边贴纸渲染 ====================
+  function renderCutoutSticker() {
+    if (!rawCapturedCanvas) return;
+    const outCanvas = document.getElementById('stickerCanvas');
+    if (!outCanvas) return;
+    const SIZE = 260;
+    outCanvas.width = SIZE;
+    outCanvas.height = SIZE;
+    const outCtx = outCanvas.getContext('2d');
+    outCtx.clearRect(0, 0, SIZE, SIZE);
+
+    // 1. 将源图中心区域按 zoomScale 和 panX/panY 裁切到工作画布
+    const work = document.createElement('canvas');
+    work.width = SIZE;
+    work.height = SIZE;
+    const wCtx = work.getContext('2d');
+
+    const srcW = rawCapturedCanvas.width;
+    const srcH = rawCapturedCanvas.height;
+    const baseCrop = Math.min(srcW, srcH) * 0.78;
+    const cropSize = Math.max(60, baseCrop / zoomScale);
+
+    const cx = srcW / 2 - (panX / 120) * (srcW * 0.35);
+    const cy = srcH / 2 - (panY / 120) * (srcH * 0.35);
+    const sx = Math.max(0, Math.min(srcW - cropSize, cx - cropSize / 2));
+    const sy = Math.max(0, Math.min(srcH - cropSize, cy - cropSize / 2));
+
+    // 留出 14px 边距给白色手账贴纸描边与投影
+    const pad = 16;
+    const innerSize = SIZE - pad * 2;
+    wCtx.drawImage(rawCapturedCanvas, sx, sy, cropSize, cropSize, pad, pad, innerSize, innerSize);
+
+    if (!cutoutEnabled) {
+      // 圆角方形中心实拍贴纸模式（带白色贴纸框与柔和阴影）
+      outCtx.save();
+      outCtx.shadowColor = 'rgba(15, 23, 42, 0.22)';
+      outCtx.shadowBlur = 12;
+      outCtx.shadowOffsetY = 5;
+      outCtx.fillStyle = '#FFFFFF';
+      outCtx.beginPath();
+      outCtx.roundRect(pad - 6, pad - 6, innerSize + 12, innerSize + 12, 26);
+      outCtx.fill();
+      outCtx.restore();
+
+      outCtx.save();
+      outCtx.beginPath();
+      outCtx.roundRect(pad, pad, innerSize, innerSize, 20);
+      outCtx.clip();
+      outCtx.drawImage(work, 0, 0);
+      outCtx.restore();
+    } else {
+      // 智能中心主体抠图贴纸模式：
+      // (a) 采样四周边缘像素作为背景主色调参考
+      const imgData = wCtx.getImageData(0, 0, SIZE, SIZE);
+      const data = imgData.data;
+      const samples = [];
+      const x0 = pad, x1 = SIZE - pad - 1;
+      const y0 = pad, y1 = SIZE - pad - 1;
+
+      for (let x = x0; x <= x1; x += 6) {
+        let idxTop = (y0 * SIZE + x) * 4;
+        let idxBot = (y1 * SIZE + x) * 4;
+        samples.push([data[idxTop], data[idxTop + 1], data[idxTop + 2]]);
+        samples.push([data[idxBot], data[idxBot + 1], data[idxBot + 2]]);
+      }
+      for (let y = y0; y <= y1; y += 6) {
+        let idxLeft = (y * SIZE + x0) * 4;
+        let idxRight = (y * SIZE + x1) * 4;
+        samples.push([data[idxLeft], data[idxLeft + 1], data[idxLeft + 2]]);
+        samples.push([data[idxRight], data[idxRight + 1], data[idxRight + 2]]);
+      }
+
+      // (b) 从四周边框发起 BFS 洪泛背景剔除（同时保护正中心核心区域不被误穿）
+      const visited = new Uint8Array(SIZE * SIZE);
+      const isBg = new Uint8Array(SIZE * SIZE);
+      const queue = new Int32Array(SIZE * SIZE);
+      let qHead = 0, qTail = 0;
+
+      const pushSeed = (px, py) => {
+        const pos = py * SIZE + px;
+        if (!visited[pos]) {
+          visited[pos] = 1;
+          isBg[pos] = 1;
+          queue[qTail++] = pos;
+        }
+      };
+
+      // 外圈空白区直接标记为背景
+      for (let y = 0; y < SIZE; y++) {
+        for (let x = 0; x < SIZE; x++) {
+          if (x < x0 || x > x1 || y < y0 || y > y1) {
+            const p = y * SIZE + x;
+            visited[p] = 1;
+            isBg[p] = 1;
+          }
+        }
+      }
+
+      for (let x = x0; x <= x1; x++) {
+        pushSeed(x, y0);
+        pushSeed(x, y1);
+      }
+      for (let y = y0; y <= y1; y++) {
+        pushSeed(x0, y);
+        pushSeed(x1, y);
+      }
+
+      const tolSq = cutoutTolerance * cutoutTolerance * 3.2;
+      const centerProtectRadiusSq = Math.pow(innerSize * 0.21, 2);
+      const mid = SIZE / 2;
+
+      const isCloseToBorderSamples = (r, g, b) => {
+        for (let i = 0; i < samples.length; i += 2) {
+          const s = samples[i];
+          const dr = r - s[0], dg = g - s[1], db = b - s[2];
+          if (dr * dr + dg * dg + db * db <= tolSq) return true;
+        }
+        return false;
+      };
+
+      const dirs = [-1, 1, -SIZE, SIZE];
+      while (qHead < qTail) {
+        const curr = queue[qHead++];
+        const cxp = curr % SIZE;
+        const cyp = (curr / SIZE) | 0;
+
+        for (let d = 0; d < 4; d++) {
+          const np = curr + dirs[d];
+          if (np < 0 || np >= SIZE * SIZE || visited[np]) continue;
+          const nx = np % SIZE;
+          const ny = (np / SIZE) | 0;
+          if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
+
+          // 保护正中心主体核心
+          const distCenterSq = (nx - mid) * (nx - mid) + (ny - mid) * (ny - mid);
+          if (distCenterSq < centerProtectRadiusSq) continue;
+
+          const idx = np * 4;
+          const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+          if (isCloseToBorderSamples(r, g, b)) {
+            visited[np] = 1;
+            isBg[np] = 1;
+            queue[qTail++] = np;
+          }
+        }
+      }
+
+      // 将背景像素设为透明
+      for (let i = 0; i < SIZE * SIZE; i++) {
+        if (isBg[i]) {
+          data[i * 4 + 3] = 0;
+        }
+      }
+      wCtx.putImageData(imgData, 0, 0);
+
+      // (c) 绘制手账风白色贴纸外描边 + 柔和阴影
+      outCtx.save();
+      outCtx.shadowColor = 'rgba(15, 23, 42, 0.24)';
+      outCtx.shadowBlur = 10;
+      outCtx.shadowOffsetY = 4;
+
+      const silCanvas = document.createElement('canvas');
+      silCanvas.width = SIZE;
+      silCanvas.height = SIZE;
+      const silCtx = silCanvas.getContext('2d');
+      silCtx.drawImage(work, 0, 0);
+      silCtx.globalCompositeOperation = 'source-in';
+      silCtx.fillStyle = '#FFFFFF';
+      silCtx.fillRect(0, 0, SIZE, SIZE);
+
+      const borderRadius = 6;
+      for (let angle = 0; angle < 360; angle += 30) {
+        const rad = (angle * Math.PI) / 180;
+        const ox = Math.cos(rad) * borderRadius;
+        const oy = Math.sin(rad) * borderRadius;
+        outCtx.drawImage(silCanvas, ox, oy);
+      }
+      outCtx.restore();
+
+      // (d) 叠加上层抠出的中心物品主体
+      outCtx.drawImage(work, 0, 0);
+    }
+
+    // 导出轻量高画质 WebP/PNG DataURL（方便云端同步）
+    try {
+      currentStickerDataUrl = outCanvas.toDataURL('image/webp', 0.85);
+      if (!currentStickerDataUrl.startsWith('data:image/webp')) {
+        currentStickerDataUrl = outCanvas.toDataURL('image/png');
+      }
+    } catch (e) {
+      currentStickerDataUrl = outCanvas.toDataURL('image/png');
+    }
+  }
+
+  // 绑定贴纸预览画布的手指/鼠标拖拽平移微调
+  function bindStickerStageDrag() {
+    const stage = document.getElementById('stickerPreviewStage');
+    if (!stage) return;
+
+    const onStart = (clientX, clientY) => {
+      isDraggingSticker = true;
+      dragStartX = clientX - panX;
+      dragStartY = clientY - panY;
+    };
+    const onMove = (clientX, clientY) => {
+      if (!isDraggingSticker) return;
+      panX = Math.max(-90, Math.min(90, clientX - dragStartX));
+      panY = Math.max(-90, Math.min(90, clientY - dragStartY));
+      renderCutoutSticker();
+    };
+    const onEnd = () => {
+      isDraggingSticker = false;
+    };
+
+    stage.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', onEnd);
+
+    stage.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        onStart(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: true });
+    stage.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1 && isDraggingSticker) {
+        e.preventDefault();
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    stage.addEventListener('touchend', onEnd);
+  }
+
+  // ==================== 新物品录入表单联动（生产日期 + 保质期 + 存储方式） ====================
+  function renderStorageGrid(containerId, selectedId, onSelectCallback) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.innerHTML = Store.STORAGE_LOCATIONS.map((loc) => {
+      const isSel = loc.id === selectedId;
+      return `
+        <div class="storage-option ${isSel ? 'selected' : ''}" onclick="window.ShelfLifeApp._onStorageGridClick('${containerId}', '${loc.id}')">
+          <div class="st-icon-wrap" style="background:${loc.bgLight};">
+            ${getVectorIconSvg(loc.iconType, 24)}
+          </div>
+          <div class="st-name">${loc.name}</div>
+          <div class="st-hint">${loc.tempHint}</div>
+        </div>
+      `;
+    }).join('');
+    el._onSelectCallback = onSelectCallback;
+  }
+
+  function _onStorageGridClick(containerId, locId) {
+    const el = document.getElementById(containerId);
+    if (el && typeof el._onSelectCallback === 'function') {
+      el._onSelectCallback(locId);
+    }
+  }
+
+  function initNewItemForm() {
+    const today = Store.todayStr();
+    const prodInput = document.getElementById('newProdDateInput');
+    if (prodInput && !prodInput.value) prodInput.value = today;
+    onNewDateOrShelfChange('prod');
+    renderStorageGrid('newStorageGrid', newSelectedStorage, (locId) => {
+      newSelectedStorage = locId;
+      renderStorageGrid('newStorageGrid', newSelectedStorage, arguments.callee);
+    });
+  }
+
+  function selectNewStorage(locId) {
+    newSelectedStorage = locId;
+    renderStorageGrid('newStorageGrid', newSelectedStorage, selectNewStorage);
+  }
+
+  function setQuickProdDate(daysAgo) {
+    const dt = Store.parseDateLocal(Store.todayStr());
+    dt.setDate(dt.getDate() - daysAgo);
+    document.getElementById('newProdDateInput').value = Store.formatDateLocal(dt);
+    onNewDateOrShelfChange('prod');
+  }
+
+  function setQuickShelfLife(val, unit) {
+    document.getElementById('newShelfValueInput').value = val;
+    document.getElementById('newShelfUnitSelect').value = unit;
+    onNewDateOrShelfChange('duration');
+  }
+
+  function fillQuickName(name, storageId, shelfVal, shelfUnit) {
+    document.getElementById('newNameInput').value = name;
+    if (storageId) selectNewStorage(storageId);
+    if (shelfVal && shelfUnit) setQuickShelfLife(shelfVal, shelfUnit);
+  }
+
+  function onNewDateOrShelfChange(source) {
+    const prodVal = document.getElementById('newProdDateInput').value || Store.todayStr();
+    const shelfVal = parseInt(document.getElementById('newShelfValueInput').value, 10) || 0;
+    const shelfUnit = document.getElementById('newShelfUnitSelect').value || 'months';
+    const expiryInput = document.getElementById('newExpiryDateInput');
+    const summaryEl = document.getElementById('newExpiryTextSummary');
+    const remainEl = document.getElementById('newRemainDaysPreview');
+
+    if (source === 'prod' || source === 'duration') {
+      if (prodVal && shelfVal > 0) {
+        const calcExp = Store.addDurationToDate(prodVal, shelfVal, shelfUnit);
+        expiryInput.value = calcExp;
+      }
+    }
+
+    const finalExp = expiryInput.value;
+    if (summaryEl) summaryEl.textContent = finalExp || '未设置';
+    if (remainEl && finalExp) {
+      const dLeft = Store.diffDaysFromToday(finalExp);
+      if (dLeft !== null) {
+        remainEl.textContent = dLeft >= 0 ? ('距到期还有 ' + dLeft + ' 天') : ('已过期 ' + Math.abs(dLeft) + ' 天');
+      }
+    }
+  }
+
+  function saveNewItem() {
+    // 若用户还没按快门，自动从当前取景框提取中心贴纸
+    if (!currentStickerDataUrl) {
+      captureFromVideo();
+    }
+
+    const locInfo = Store.getStorageInfo(newSelectedStorage);
+    const rawName = (document.getElementById('newNameInput').value || '').trim();
+    const prodDate = document.getElementById('newProdDateInput').value || Store.todayStr();
+    const shelfLifeValue = parseInt(document.getElementById('newShelfValueInput').value, 10) || 6;
+    const shelfLifeUnit = document.getElementById('newShelfUnitSelect').value || 'months';
+    const unopenedExpiryDate = document.getElementById('newExpiryDateInput').value || Store.addDurationToDate(prodDate, shelfLifeValue, shelfLifeUnit);
+
+    const itemName = rawName || (locInfo.shortName + '新物品 · ' + prodDate.slice(5));
+
+    const newItem = {
+      id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      name: itemName,
+      stickerDataUrl: currentStickerDataUrl || Store.makeSampleStickerSvg('milk'),
+      prodDate,
+      shelfLifeValue,
+      shelfLifeUnit,
+      unopenedExpiryDate,
+      initialStorage: newSelectedStorage,
+      isOpened: false,
+      openedDate: '',
+      openedLimitValue: 7,
+      openedLimitUnit: 'days',
+      openedExpiryDate: '',
+      openedStorage: newSelectedStorage.startsWith('cabinet') ? 'fridge_cold' : newSelectedStorage,
+      note: '',
+      status: 'active',
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+
+    store.items.unshift(newItem);
+    Store.saveStore(store);
+
+    // 重置输入框并跳转到储物看板展示刚录入的物品
+    document.getElementById('newNameInput').value = '';
+    currentStickerDataUrl = '';
+    retakePhoto();
+
+    switchTab('board');
+    showToast('✅ 已存入「' + itemName + '」！后续点开可加开封期');
+    triggerSilentAutoSync();
+  }
+
+  // ==================== 储物看板渲染与筛选 ====================
+  function setZoneFilter(zone) {
+    currentZoneFilter = zone;
+    document.querySelectorAll('#boardZoneTabs .zone-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-zone') === zone);
+    });
+    document.getElementById('statBoxAll').classList.toggle('active', zone === 'all');
+    document.getElementById('statBoxFridge').classList.toggle('active', zone === 'fridge');
+    document.getElementById('statBoxCabinet').classList.toggle('active', zone === 'cabinet');
+    document.getElementById('statBoxAlert').classList.toggle('active', zone === 'alert');
+    renderBoard();
+  }
+
+  function renderBoard() {
+    const activeItems = (store.items || []).filter((it) => it && it.status !== 'consumed');
+    const consumedItems = (store.items || []).filter((it) => it && it.status === 'consumed');
+
+    let fridgeCount = 0;
+    let cabinetCount = 0;
+    let alertCount = 0;
+
+    activeItems.forEach((it) => {
+      const st = Store.computeItemStatus(it);
+      if (st.activeStorage.zone === 'fridge') fridgeCount++;
+      if (st.activeStorage.zone === 'cabinet') cabinetCount++;
+      if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') alertCount++;
+    });
+
+    document.getElementById('statCountAll').textContent = activeItems.length;
+    document.getElementById('statCountFridge').textContent = fridgeCount;
+    document.getElementById('statCountCabinet').textContent = cabinetCount;
+    document.getElementById('statCountAlert').textContent = alertCount;
+
+    const query = ((document.getElementById('boardSearchInput') || {}).value || '').trim().toLowerCase();
+    const sortBy = ((document.getElementById('boardSortSelect') || {}).value) || 'expiry';
+
+    let pool = currentZoneFilter === 'consumed' ? consumedItems : activeItems;
+    pool = pool.filter((it) => {
+      const st = Store.computeItemStatus(it);
+      if (currentZoneFilter === 'fridge' && st.activeStorage.zone !== 'fridge') return false;
+      if (currentZoneFilter === 'cabinet' && st.activeStorage.zone !== 'cabinet') return false;
+      if (currentZoneFilter === 'care' && st.activeStorage.zone !== 'care') return false;
+      if (currentZoneFilter === 'opened' && !st.isOpened) return false;
+      if (currentZoneFilter === 'alert' && st.urgency === 'good') return false;
+
+      if (query) {
+        const hay = [it.name, it.note, st.activeStorage.name, st.initialStorage.name].join(' ').toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+
+    pool.sort((a, b) => {
+      const sa = Store.computeItemStatus(a);
+      const sb = Store.computeItemStatus(b);
+      if (sortBy === 'expiry') {
+        const da = sa.daysLeft === null ? 99999 : sa.daysLeft;
+        const db = sb.daysLeft === null ? 99999 : sb.daysLeft;
+        return da - db;
+      }
+      if (sortBy === 'storage') {
+        return sa.activeStorageId.localeCompare(sb.activeStorageId);
+      }
+      return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
+    });
+
+    const listEl = document.getElementById('boardItemsList');
+    if (!listEl) return;
+
+    if (pool.length === 0) {
+      listEl.innerHTML = `
+        <div class="glass-card" style="text-align:center;padding:32px 16px;">
+          <div style="font-size:36px;margin-bottom:8px;">🗄️</div>
+          <div style="font-size:15px;font-weight:800;margin-bottom:4px;">该分区暂无物品</div>
+          <div style="font-size:12px;color:var(--text-sub);margin-bottom:14px;">拿到新东西时，点下方「📷 拍新物品」提取中心贴纸入库吧</div>
+          <button type="button" class="shutter-btn" onclick="window.ShelfLifeApp.switchTab('camera')">📷 去拍新物品</button>
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = pool.map((it) => {
+      const st = Store.computeItemStatus(it);
+      const unitMap = { days: '天', months: '个月', years: '年' };
+      const initShelfDesc = it.shelfLifeValue ? `${it.shelfLifeValue}${unitMap[it.shelfLifeUnit] || ''}` : '';
+
+      let storageRowHtml = `
+        <span class="storage-badge" style="background:${st.activeStorage.bgLight};color:${st.activeStorage.color};">
+          ${getVectorIconSvg(st.activeStorage.iconType, 15)}
+          <span>${st.activeStorage.name}</span>
+        </span>
+      `;
+      if (st.storageChangedAfterOpen) {
+        storageRowHtml += `
+          <span class="storage-transfer-hint">（开封前：${st.initialStorage.emoji}${st.initialStorage.shortName}）</span>
+        `;
+      }
+
+      let dateMetaHtml = '';
+      if (st.isOpened) {
+        const openLimDesc = it.openedLimitValue ? `${it.openedLimitValue}${unitMap[it.openedLimitUnit] || ''}` : '';
+        dateMetaHtml = `
+          <div>✂️ <strong>已开封</strong>：${it.openedDate || '--'} 开封 · 限期 <strong>${openLimDesc}</strong> (至 ${st.effectiveExpiry || '--'})</div>
+          <div style="font-size:10.5px;opacity:0.82;">📦 原保质期：生产 ${it.prodDate || '--'} · 保质 ${initShelfDesc} (至 ${st.unopenedExpiry || '--'})</div>
+        `;
+      } else {
+        dateMetaHtml = `
+          <div>🔒 <strong>未开封</strong>：生产 ${it.prodDate || '--'} · 保质期 <strong>${initShelfDesc}</strong></div>
+          <div>🛡️ 到期日：<strong>${st.unopenedExpiry || '--'}</strong></div>
+        `;
+      }
+
+      const openActionBtn = st.isOpened
+        ? `<button type="button" class="open-Quick-btn" onclick="event.stopPropagation();window.ShelfLifeApp.openDetailModal('${it.id}', true)">⚙️ 修改开封限期/位置</button>`
+        : `<button type="button" class="open-Quick-btn" onclick="event.stopPropagation();window.ShelfLifeApp.openDetailModal('${it.id}', true)">✂️ 点我添加开封日期/限期</button>`;
+
+      return `
+        <article class="item-card urgency-${st.urgency}" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
+          <div class="item-sticker-box">
+            <img class="item-sticker-img" src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
+            <span class="open-state-tag ${st.isOpened ? 'opened' : 'unopened'}">
+              ${st.isOpened ? '✂️ 已开封' : '🔒 未开封'}
+            </span>
+          </div>
+          <div class="item-body">
+            <div class="item-top-row">
+              <h3 class="item-name">${escapeHtml(it.name)}</h3>
+              <span class="urgency-pill ${st.urgency}">${st.statusText}</span>
+            </div>
+            <div class="item-storage-row">
+              ${storageRowHtml}
+            </div>
+            <div class="item-dates-meta">
+              ${dateMetaHtml}
+            </div>
+            <div class="life-bar-track">
+              <div class="life-bar-fill ${st.urgency}" style="width:${st.remainPct}%;"></div>
+            </div>
+            <div class="card-action-row">
+              ${openActionBtn}
+              <button type="button" class="consume-btn" onclick="event.stopPropagation();window.ShelfLifeApp.quickToggleConsume('${it.id}')">
+                ${it.status === 'consumed' ? '↩ 恢复在库' : '✓ 已用完'}
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ==================== 后续点开物品弹窗（添加开封日期、开封后限期、开封后储存方式） ====================
+  function openDetailModal(itemId, autoActivateOpenStage) {
+    const item = (store.items || []).find((it) => it.id === itemId);
+    if (!item) return;
+    editingItemId = item.id;
+
+    document.getElementById('detailStickerImg').src = item.stickerDataUrl;
+    document.getElementById('detailNameInput').value = item.name || '';
+    document.getElementById('detailNoteInput').value = item.note || '';
+
+    // 一阶段初始字段
+    document.getElementById('detailProdDateInput').value = item.prodDate || Store.todayStr();
+    document.getElementById('detailShelfValInput').value = item.shelfLifeValue || 6;
+    document.getElementById('detailShelfUnitSelect').value = item.shelfLifeUnit || 'months';
+    document.getElementById('detailUnopenedExpiryInput').value = item.unopenedExpiryDate || '';
+    modalInitialStorage = item.initialStorage || 'fridge_cold';
+
+    // 二阶段开封字段
+    modalIsOpened = autoActivateOpenStage ? true : Boolean(item.isOpened);
+    const defaultOpenDate = item.openedDate || Store.todayStr();
+    const defaultOpenLimitVal = item.openedLimitValue || 7;
+    const defaultOpenLimitUnit = item.openedLimitUnit || 'days';
+    const defaultOpenExpiry = item.openedExpiryDate || Store.addDurationToDate(defaultOpenDate, defaultOpenLimitVal, defaultOpenLimitUnit);
+
+    document.getElementById('detailOpenedDateInput').value = defaultOpenDate;
+    document.getElementById('detailOpenedLimitVal').value = defaultOpenLimitVal;
+    document.getElementById('detailOpenedLimitUnit').value = defaultOpenLimitUnit;
+    document.getElementById('detailOpenedExpiryInput').value = defaultOpenExpiry;
+
+    // 若初始是常温柜，默认推荐开封后放入冰箱冷藏室；否则沿用原位置
+    modalOpenedStorage = item.openedStorage || (modalInitialStorage.startsWith('cabinet') ? 'fridge_cold' : modalInitialStorage);
+
+    const consumeBtn = document.getElementById('btnToggleConsumed');
+    if (consumeBtn) {
+      consumeBtn.textContent = item.status === 'consumed' ? '↩ 恢复到在库看板' : '✓ 标记已用完 / 归档';
+    }
+
+    renderDetailStorageGrids();
+    setModalOpenState(modalIsOpened);
+    updateDetailHeroPreview();
+
+    document.getElementById('itemDetailModal').classList.add('open');
+  }
+
+  function closeDetailModal() {
+    document.getElementById('itemDetailModal').classList.remove('open');
+    editingItemId = null;
+  }
+
+  function renderDetailStorageGrids() {
+    renderStorageGrid('detailOpenedStorageGrid', modalOpenedStorage, (locId) => {
+      modalOpenedStorage = locId;
+      renderDetailStorageGrids();
+      updateDetailHeroPreview();
+    });
+    renderStorageGrid('detailInitialStorageGrid', modalInitialStorage, (locId) => {
+      modalInitialStorage = locId;
+      renderDetailStorageGrids();
+      updateDetailHeroPreview();
+    });
+  }
+
+  function setModalOpenState(isOpened) {
+    modalIsOpened = Boolean(isOpened);
+    document.getElementById('btnToggleUnopened').classList.toggle('active', !modalIsOpened);
+    document.getElementById('btnToggleOpened').classList.toggle('active', modalIsOpened);
+    document.getElementById('openedDetailFields').classList.toggle('hidden', !modalIsOpened);
+    onDetailOpenedChange('date');
+    updateDetailHeroPreview();
+  }
+
+  function setDetailOpenedQuickDate(daysAgo) {
+    const dt = Store.parseDateLocal(Store.todayStr());
+    dt.setDate(dt.getDate() - daysAgo);
+    document.getElementById('detailOpenedDateInput').value = Store.formatDateLocal(dt);
+    onDetailOpenedChange('date');
+  }
+
+  function setDetailQuickOpenLimit(val, unit) {
+    document.getElementById('detailOpenedLimitVal').value = val;
+    document.getElementById('detailOpenedLimitUnit').value = unit;
+    onDetailOpenedChange('duration');
+  }
+
+  function onDetailOpenedChange(source) {
+    const oDate = document.getElementById('detailOpenedDateInput').value || Store.todayStr();
+    const oVal = parseInt(document.getElementById('detailOpenedLimitVal').value, 10) || 0;
+    const oUnit = document.getElementById('detailOpenedLimitUnit').value || 'days';
+    const oExpInput = document.getElementById('detailOpenedExpiryInput');
+
+    if ((source === 'date' || source === 'duration') && oDate && oVal > 0) {
+      oExpInput.value = Store.addDurationToDate(oDate, oVal, oUnit);
+    }
+    const hintEl = document.getElementById('detailOpenedExpiryHint');
+    if (hintEl && oExpInput.value) {
+      const dl = Store.diffDaysFromToday(oExpInput.value);
+      hintEl.textContent = dl !== null ? (dl >= 0 ? `开封后还剩 ${dl} 天` : `已超开封限期 ${Math.abs(dl)} 天`) : '';
+    }
+    updateDetailHeroPreview();
+  }
+
+  function onDetailBaseChange(source) {
+    const pDate = document.getElementById('detailProdDateInput').value || Store.todayStr();
+    const sVal = parseInt(document.getElementById('detailShelfValInput').value, 10) || 0;
+    const sUnit = document.getElementById('detailShelfUnitSelect').value || 'months';
+    const uExpInput = document.getElementById('detailUnopenedExpiryInput');
+
+    if ((source === 'prod' || source === 'duration') && pDate && sVal > 0) {
+      uExpInput.value = Store.addDurationToDate(pDate, sVal, sUnit);
+    }
+    updateDetailHeroPreview();
+  }
+
+  function updateDetailHeroPreview() {
+    const tempItem = {
+      prodDate: document.getElementById('detailProdDateInput').value,
+      shelfLifeValue: parseInt(document.getElementById('detailShelfValInput').value, 10) || 6,
+      shelfLifeUnit: document.getElementById('detailShelfUnitSelect').value,
+      unopenedExpiryDate: document.getElementById('detailUnopenedExpiryInput').value,
+      initialStorage: modalInitialStorage,
+      isOpened: modalIsOpened,
+      openedDate: document.getElementById('detailOpenedDateInput').value,
+      openedLimitValue: parseInt(document.getElementById('detailOpenedLimitVal').value, 10) || 7,
+      openedLimitUnit: document.getElementById('detailOpenedLimitUnit').value,
+      openedExpiryDate: document.getElementById('detailOpenedExpiryInput').value,
+      openedStorage: modalOpenedStorage
+    };
+
+    const st = Store.computeItemStatus(tempItem);
+    const badgesEl = document.getElementById('detailHeroBadges');
+    const summaryEl = document.getElementById('detailEffectiveSummary');
+    const transferEl = document.getElementById('storageTransferBanner');
+
+    if (badgesEl) {
+      badgesEl.innerHTML = `
+        <span class="urgency-pill ${st.urgency}">${st.statusText}</span>
+        <span class="storage-badge" style="background:${st.activeStorage.bgLight};color:${st.activeStorage.color};">
+          ${st.activeStorage.emoji} 当前存放：${st.activeStorage.name}
+        </span>
+      `;
+    }
+    if (summaryEl) {
+      summaryEl.textContent = st.isOpened
+        ? `生效截止日：${st.effectiveExpiry || '--'}（开封后限期优先）`
+        : `未开封保质期至：${st.unopenedExpiry || '--'}`;
+    }
+    if (transferEl) {
+      if (modalIsOpened && modalOpenedStorage !== modalInitialStorage) {
+        transferEl.classList.remove('hidden');
+        transferEl.innerHTML = `
+          <span>📦 开封后存储方式变更：<strong>${st.initialStorage.emoji}${st.initialStorage.name}</strong> ➔ <strong>${st.openedStorage.emoji}${st.openedStorage.name}</strong></span>
+        `;
+      } else {
+        transferEl.classList.add('hidden');
+      }
+    }
+  }
+
+  function saveDetailModal() {
+    const idx = (store.items || []).findIndex((it) => it.id === editingItemId);
+    if (idx === -1) return;
+
+    const item = store.items[idx];
+    item.name = (document.getElementById('detailNameInput').value || '').trim() || item.name;
+    item.note = (document.getElementById('detailNoteInput').value || '').trim();
+    item.prodDate = document.getElementById('detailProdDateInput').value;
+    item.shelfLifeValue = parseInt(document.getElementById('detailShelfValInput').value, 10) || 6;
+    item.shelfLifeUnit = document.getElementById('detailShelfUnitSelect').value || 'months';
+    item.unopenedExpiryDate = document.getElementById('detailUnopenedExpiryInput').value;
+    item.initialStorage = modalInitialStorage;
+
+    item.isOpened = modalIsOpened;
+    item.openedDate = document.getElementById('detailOpenedDateInput').value;
+    item.openedLimitValue = parseInt(document.getElementById('detailOpenedLimitVal').value, 10) || 7;
+    item.openedLimitUnit = document.getElementById('detailOpenedLimitUnit').value || 'days';
+    item.openedExpiryDate = document.getElementById('detailOpenedExpiryInput').value;
+    item.openedStorage = modalOpenedStorage;
+    item.updatedAt = Date.now();
+
+    Store.saveStore(store);
+    closeDetailModal();
+    renderBoard();
+
+    const st = Store.computeItemStatus(item);
+    showToast(item.isOpened
+      ? `✂️ 已更新开封期 (${st.statusText}) · 存放于${st.activeStorage.name}`
+      : `💾 已保存「${item.name}」`);
+    triggerSilentAutoSync();
+  }
+
+  function quickToggleConsume(itemId) {
+    const item = (store.items || []).find((it) => it.id === itemId);
+    if (!item) return;
+    item.status = item.status === 'consumed' ? 'active' : 'consumed';
+    item.updatedAt = Date.now();
+    Store.saveStore(store);
+    renderBoard();
+    showToast(item.status === 'consumed' ? `✓「${item.name}」已标记用完归档` : `↩「${item.name}」已恢复在库`);
+    triggerSilentAutoSync();
+  }
+
+  function toggleConsumeCurrentItem() {
+    if (!editingItemId) return;
+    const id = editingItemId;
+    closeDetailModal();
+    quickToggleConsume(id);
+  }
+
+  function deleteCurrentItem() {
+    if (!editingItemId) return;
+    const idx = (store.items || []).findIndex((it) => it.id === editingItemId);
+    if (idx === -1) return;
+    lastDeletedItem = store.items[idx];
+    store.items.splice(idx, 1);
+    Store.saveStore(store);
+    closeDetailModal();
+    renderBoard();
+    showToast(`🗑️ 已删除「${lastDeletedItem.name}」`, '撤销删除', () => {
+      if (lastDeletedItem) {
+        store.items.unshift(lastDeletedItem);
+        lastDeletedItem = null;
+        Store.saveStore(store);
+        renderBoard();
+        showToast('↩ 已恢复物品');
+      }
+    });
+  }
+
+  // ==================== 云端同步（安卓 + iPhone 双端互通） ====================
+  function initSettingsView() {
+    document.getElementById('giteeTokenInput').value = settings.giteeToken || '';
+    document.getElementById('gistIdInput').value = settings.gistId || '';
+    if (settings.giteeToken && settings.gistId) {
+      document.getElementById('pairCodeInput').value = Sync.encodePairCode(settings);
+    }
+    updateSyncStatusLabels();
+    updateLaunchTabButtons();
+    renderIconShowcase();
+  }
+
+  function updateSyncStatusLabels() {
+    const badge = document.getElementById('syncBadgeText');
+    const lastLabel = document.getElementById('lastSyncTimeLabel');
+    if (settings.lastSyncedAt) {
+      const dt = new Date(settings.lastSyncedAt);
+      const hm = (dt.getHours() < 10 ? '0' : '') + dt.getHours() + ':' + (dt.getMinutes() < 10 ? '0' : '') + dt.getMinutes();
+      if (badge) badge.textContent = '已云同步 ' + hm;
+      if (lastLabel) lastLabel.textContent = '上次同步：' + hm;
+    } else if (settings.giteeToken && settings.gistId) {
+      if (badge) badge.textContent = '云端已连接';
+      if (lastLabel) lastLabel.textContent = '已配置云端库';
+    }
+  }
+
+  async function createCloudVault() {
+    const token = (document.getElementById('giteeTokenInput').value || '').trim();
+    if (!token) {
+      showToast('⚠️ 请先填入 Gitee 私人令牌');
+      return;
+    }
+    try {
+      showToast('☁️ 正在创建物期管家专属云端同步库...');
+      const newGistId = await Sync.createGiteeVault(token, store);
+      settings.giteeToken = token;
+      settings.gistId = newGistId;
+      settings.lastSyncedAt = Date.now();
+      Store.saveSettings(settings);
+
+      document.getElementById('gistIdInput').value = newGistId;
+      document.getElementById('pairCodeInput').value = Sync.encodePairCode(settings);
+      updateSyncStatusLabels();
+      showToast('✅ 云端库创建成功！已生成双端配对码 SL1-...');
+    } catch (err) {
+      showToast('❌ ' + (err.message || '创建失败'));
+    }
+  }
+
+  async function syncNowFromSettings() {
+    settings.giteeToken = (document.getElementById('giteeTokenInput').value || '').trim();
+    settings.gistId = (document.getElementById('gistIdInput').value || '').trim();
+    Store.saveSettings(settings);
+    await quickCloudSync();
+  }
+
+  async function quickCloudSync() {
+    if (!settings.giteeToken) {
+      switchTab('settings');
+      showToast('💡 请先配置 Gitee 令牌或粘贴配对码开启双端云同步');
+      return;
+    }
+    const labelEl = document.getElementById('quickSyncBtnLabel');
+    if (labelEl) labelEl.textContent = '同步中';
+    try {
+      if (!settings.gistId) {
+        const newId = await Sync.createGiteeVault(settings.giteeToken, store);
+        settings.gistId = newId;
+        const gistIn = document.getElementById('gistIdInput');
+        if (gistIn) gistIn.value = newId;
+      }
+      const merged = await Sync.syncGitee(settings, store);
+      store = Store.saveStore(merged);
+      settings.lastSyncedAt = Date.now();
+      Store.saveSettings(settings);
+
+      const pairIn = document.getElementById('pairCodeInput');
+      if (pairIn) pairIn.value = Sync.encodePairCode(settings);
+
+      updateSyncStatusLabels();
+      renderBoard();
+      showToast('☁️ 安卓+苹果云端同步完成（共 ' + store.items.length + ' 件物品）');
+    } catch (err) {
+      showToast('❌ ' + (err.message || '同步失败'));
+    } finally {
+      if (labelEl) labelEl.textContent = '同步';
+    }
+  }
+
+  async function triggerSilentAutoSync() {
+    if (!settings.giteeToken || !settings.gistId) return;
+    try {
+      const merged = await Sync.syncGitee(settings, store);
+      store = Store.saveStore(merged);
+      settings.lastSyncedAt = Date.now();
+      Store.saveSettings(settings);
+      updateSyncStatusLabels();
+    } catch (e) {}
+  }
+
+  async function applyPairCode() {
+    const raw = (document.getElementById('pairCodeInput').value || '').trim();
+    if (!raw) {
+      showToast('⚠️ 请先粘贴 SL1-... 或 TT1-... 配对码');
+      return;
+    }
+    try {
+      const decoded = Sync.decodePairCode(raw);
+      settings.giteeToken = decoded.giteeToken;
+      // 如果是时光待办的 TT1- 配对码，仅复用其 Token 并为物期管家自动新建独立 Gist，避免覆盖待办数据！
+      if (raw.startsWith('TT1-')) {
+        document.getElementById('giteeTokenInput').value = settings.giteeToken;
+        showToast('🔑 已识别令牌，正在为物期管家创建独立云同步库...');
+        await createCloudVault();
+        return;
+      }
+      settings.gistId = decoded.gistId;
+      Store.saveSettings(settings);
+      document.getElementById('giteeTokenInput').value = settings.giteeToken;
+      document.getElementById('gistIdInput').value = settings.gistId;
+      await quickCloudSync();
+    } catch (err) {
+      showToast('❌ ' + (err.message || '配对码无效'));
+    }
+  }
+
+  function copyPairCode() {
+    settings.giteeToken = (document.getElementById('giteeTokenInput').value || '').trim();
+    settings.gistId = (document.getElementById('gistIdInput').value || '').trim();
+    if (!settings.giteeToken || !settings.gistId) {
+      showToast('⚠️ 请先创建或填写云端库后再复制配对码');
+      return;
+    }
+    const code = Sync.encodePairCode(settings);
+    document.getElementById('pairCodeInput').value = code;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => {
+        showToast('📋 已复制配对码！发到另一台手机粘贴即可同步');
+      }).catch(() => {
+        showToast('📋 配对码已生成在输入框中，请全选复制');
+      });
+    } else {
+      showToast('📋 配对码已生成在输入框中，请全选复制');
+    }
+  }
+
+  function exportJsonBackup() {
+    const filename = '物期管家备份_' + Store.todayStr() + '.json';
+    const content = JSON.stringify(store, null, 2);
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveBackupFile === 'function') {
+      const ok = window.AndroidBridge.saveBackupFile(filename, content);
+      if (ok) {
+        showToast('📤 已导出至手机「下载 (Downloads)/' + filename + '」');
+        return;
+      }
+    }
+    const blob = new Blob([content], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('📤 已导出备份文件 ' + filename);
+  }
+
+  function importJsonBackup(ev) {
+    const file = ev.target && ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (!imported || !Array.isArray(imported.items)) {
+          throw new Error('备份文件格式不匹配');
+        }
+        store = Store.saveStore(Sync.mergeStores(store, imported));
+        renderBoard();
+        showToast('📥 备份导入合并成功！共 ' + store.items.length + ' 件物品');
+      } catch (err) {
+        showToast('❌ 导入失败：' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // ==================== 专属图标库展示与偏好设置 ====================
+  function renderIconShowcase() {
+    const grid = document.getElementById('iconShowcaseGrid');
+    if (!grid) return;
+    const showcaseItems = [
+      { type: 'fridge_cold', title: '冰箱冷藏Icon', desc: '双门微透保鲜格' },
+      { type: 'fridge_freeze', title: '冰箱冷冻Icon', desc: '-18°C 冰晶速冻' },
+      { type: 'cabinet_room', title: '分格储物柜Icon', desc: '干燥常温抽屉柜' },
+      { type: 'shield_shelf', title: '保质期护盾Icon', desc: '到期倒计时卫士' },
+      { type: 'pao_jar', title: '开封后限期Icon', desc: 'PAO 开盖小罐头' },
+      { type: 'care_med', title: '医药/美妆Icon', desc: '药箱与梳妆收纳' }
+    ];
+    grid.innerHTML = showcaseItems.map((it) => `
+      <div class="icon-showcase-card">
+        <div>${getVectorIconSvg(it.type, 36)}</div>
+        <div style="font-size:12px;font-weight:800;">${it.title}</div>
+        <div style="font-size:10px;color:var(--text-sub);">${it.desc}</div>
+      </div>
+    `).join('');
+  }
+
+  function setLaunchTab(tab) {
+    settings.launchTab = tab;
+    Store.saveSettings(settings);
+    updateLaunchTabButtons();
+    showToast(tab === 'camera' ? '📷 已设为打开 App 直接启动相机' : '🗄️ 已设为打开 App 进入储物看板');
+  }
+
+  function updateLaunchTabButtons() {
+    const isCam = (settings.launchTab || 'camera') === 'camera';
+    const bCam = document.getElementById('btnLaunchCam');
+    const bBoard = document.getElementById('btnLaunchBoard');
+    if (bCam) {
+      bCam.style.borderColor = isCam ? 'var(--primary)' : '';
+      bCam.style.background = isCam ? 'var(--primary-light)' : '';
+    }
+    if (bBoard) {
+      bBoard.style.borderColor = !isCam ? 'var(--primary)' : '';
+      bBoard.style.background = !isCam ? 'var(--primary-light)' : '';
+    }
+  }
+
+  function applyTheme() {
+    const isDark = settings.theme === 'dark';
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    const icon = document.getElementById('themeBtnIcon');
+    if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+    if (window.AndroidBridge && typeof window.AndroidBridge.setStatusBarDark === 'function') {
+      window.AndroidBridge.setStatusBarDark(isDark);
+    }
+  }
+
+  function toggleTheme() {
+    settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+    Store.saveSettings(settings);
+    applyTheme();
+  }
+
+  // ==================== 底部导航切换 ====================
+  function switchTab(tab) {
+    currentTab = tab;
+    document.getElementById('view-camera').classList.toggle('hidden', tab !== 'camera');
+    document.getElementById('view-board').classList.toggle('hidden', tab !== 'board');
+    document.getElementById('view-settings').classList.toggle('hidden', tab !== 'settings');
+
+    document.getElementById('navBtnCamera').classList.toggle('active', tab === 'camera');
+    document.getElementById('navBtnBoard').classList.toggle('active', tab === 'board');
+    document.getElementById('navBtnSettings').classList.toggle('active', tab === 'settings');
+
+    if (tab === 'camera') {
+      startCamera();
+    } else {
+      stopCamera();
+    }
+    if (tab === 'board') {
+      renderBoard();
+    }
+    if (tab === 'settings') {
+      initSettingsView();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function init() {
+    applyTheme();
+    initNewItemForm();
+    bindStickerStageDrag();
+    initSettingsView();
+    renderBoard();
+    switchTab(settings.launchTab || 'camera');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+  return {
+    switchTab,
+    toggleTheme,
+    captureFromVideo,
+    retakePhoto,
+    handleFileSelect,
+    simulatePhotoCapture,
+    setCutoutMode,
+    onTuneChange,
+    _onStorageGridClick,
+    setQuickProdDate,
+    setQuickShelfLife,
+    fillQuickName,
+    onNewDateOrShelfChange,
+    saveNewItem,
+    setZoneFilter,
+    renderBoard,
+    openDetailModal,
+    closeDetailModal,
+    setModalOpenState,
+    setDetailOpenedQuickDate,
+    setDetailQuickOpenLimit,
+    onDetailOpenedChange,
+    onDetailBaseChange,
+    saveDetailModal,
+    quickToggleConsume,
+    toggleConsumeCurrentItem,
+    deleteCurrentItem,
+    createCloudVault,
+    syncNowFromSettings,
+    quickCloudSync,
+    applyPairCode,
+    copyPairCode,
+    exportJsonBackup,
+    importJsonBackup,
+    setLaunchTab
+  };
+})();
+
+</script>
+</body>
+</html>
