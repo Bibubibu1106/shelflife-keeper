@@ -77,5 +77,6 @@ keytool -genkeypair \
   "$BUILD_DIR/aligned.apk"
 
 rm -f "$OUT_APK.idsig"
+cp "$OUT_APK" "$BASE_DIR/赏味志.apk"
 "$APKSIGNER" verify --verbose "$OUT_APK"
-echo "Successfully built: $OUT_APK"
+echo "Successfully built: $OUT_APK and $BASE_DIR/赏味志.apk"

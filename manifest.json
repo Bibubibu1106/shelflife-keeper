@@ -1,11 +1,11 @@
 {
-  "name": "物期管家 · 全屋保质期与储物收纳",
-  "short_name": "物期管家",
-  "description": "开门即拍提取中心物品贴纸，生产日期/保质期与开封后限期(PAO)/开封后储存位置双阶段云同步管理",
+  "name": "赏味志 · 保鲜期与开封提醒",
+  "short_name": "赏味志",
+  "description": "开门即拍提取中心物品，生产日期/保质期与开封后保质期、存储位置双端云同步",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#F0FDFA",
-  "theme_color": "#0D9488",
+  "background_color": "#F7F5F0",
+  "theme_color": "#F7F5F0",
   "orientation": "portrait",
   "icons": [
     {

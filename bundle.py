@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 import math
 import struct
+import urllib.parse
 import zlib
 from pathlib import Path
 import icon_art
@@ -10,65 +11,104 @@ BASE = Path(__file__).resolve().parent
 SRC = BASE / "src"
 
 
-def make_cabinet_shield_png(size: int) -> bytes:
-    """绘制「物期管家 · 储物柜保质Icon」高清 PNG (用于 iOS apple-touch-icon 与 Android 桌面图标)"""
+def sd_round_rect(px: float, py: float, cx: float, cy: float, hw: float, hh: float, r: float) -> float:
+    dx = max(abs(px - cx) - (hw - r), 0.0)
+    dy = max(abs(py - cy) - (hh - r), 0.0)
+    return math.hypot(dx, dy) - r
+
+
+def sd_segment(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+    pax, pay = px - ax, py - ay
+    bax, bay = bx - ax, by - ay
+    h = max(0.0, min(1.0, (pax * bax + pay * bay) / (bax * bax + bay * bay + 1e-9)))
+    return math.hypot(pax - bax * h, pay - bay * h)
+
+
+def make_fridge_dial_png(size: int) -> bytes:
+    """使用抗锯齿 SDF 距离场渲染「暖白冰箱 × 鲜期时计倒计时盘」日式极简 PNG"""
     raw = bytearray()
     s = float(size)
+    aa = 1.2 / s
+
+    def smoothCov(dist: float) -> float:
+        return max(0.0, min(1.0, 0.5 - dist / aa))
+
+    def blend(bg, fg, alpha: float):
+        a = max(0.0, min(1.0, alpha))
+        return (
+            int(bg[0] * (1.0 - a) + fg[0] * a),
+            int(bg[1] * (1.0 - a) + fg[1] * a),
+            int(bg[2] * (1.0 - a) + fg[2] * a),
+        )
+
     for y in range(size):
         raw.append(0)
-        ny = y / s
+        ny = (y + 0.5) / s
         for x in range(size):
-            nx = x / s
-            # 1. 薄荷绿 -> 冰川蓝渐变底色 (#0F766E -> #0284C7)
-            t = nx * 0.52 + ny * 0.48
-            r = int(15 * (1 - t) + 2 * t)
-            g = int(118 * (1 - t) + 132 * t)
-            b = int(110 * (1 - t) + 199 * t)
+            nx = (x + 0.5) / s
+            # 1. 亚麻暖灰和纸渐变底座 (#EFECE6 -> #E0DAD0)
+            t = nx * 0.45 + ny * 0.55
+            col = (
+                int(239 * (1 - t) + 224 * t),
+                int(236 * (1 - t) + 218 * t),
+                int(230 * (1 - t) + 208 * t),
+            )
 
-            # 2. 白色分格储物柜主体 (nx: 0.18~0.74, ny: 0.14~0.82)
-            if 0.18 <= nx <= 0.74 and 0.14 <= ny <= 0.82:
-                r, g, b = 248, 253, 252
-                # 上左冷藏格 (冰蓝)
-                if 0.22 <= nx <= 0.44 and 0.19 <= ny <= 0.45:
-                    r, g, b = 224, 242, 254
-                    # 格内牛奶盒小贴纸
-                    if 0.29 <= nx <= 0.37 and 0.25 <= ny <= 0.41:
-                        r, g, b = 14, 165, 233
-                # 上右保鲜格 (薄荷绿)
-                if 0.48 <= nx <= 0.70 and 0.19 <= ny <= 0.45:
-                    r, g, b = 204, 251, 241
-                    # 格内护肤瓶小贴纸
-                    if 0.55 <= nx <= 0.63 and 0.25 <= ny <= 0.41:
-                        r, g, b = 13, 148, 136
-                # 中间柜门分隔线
-                if 0.485 <= ny <= 0.505 and 0.21 <= nx <= 0.71:
-                    r, g, b = 45, 212, 191
-                # 下层储物柜抽屉
-                if 0.22 <= nx <= 0.70 and 0.54 <= ny <= 0.77:
-                    r, g, b = 240, 253, 250
-                    # 抽屉把手
-                    if 0.39 <= nx <= 0.53 and 0.58 <= ny <= 0.61:
-                        r, g, b = 13, 148, 136
-                    # 保质期琥珀进度条
-                    if 0.28 <= nx <= 0.64 and 0.67 <= ny <= 0.71:
-                        r, g, b = (245, 158, 11) if nx <= 0.54 else (204, 251, 241)
+            # 2. 底部柔和落影
+            d_shadow = math.hypot((nx - 0.5) / 0.23, (ny - 0.865) / 0.035) - 1.0
+            if d_shadow < 0.25:
+                sh_a = max(0.0, min(1.0, (0.25 - d_shadow) / 0.45)) * 0.28
+                col = blend(col, (180, 172, 160), sh_a)
 
-            # 3. 右下角翠绿保质护盾 + 倒计时指针徽章 (中心约 0.72, 0.72)
-            dc = math.hypot(nx - 0.72, ny - 0.72)
-            if dc <= 0.18:
-                if dc >= 0.155:
-                    r, g, b = 255, 255, 255
-                else:
-                    r, g, b = 16, 185, 129
-                    # 时钟圆环与指针
-                    if 0.085 <= dc <= 0.105:
-                        r, g, b = 255, 255, 255
-                    if (abs(nx - 0.72) < 0.014 and 0.65 <= ny <= 0.725) or (
-                        0.72 <= nx <= 0.775 and abs((ny - 0.72) - (nx - 0.72) * 0.65) < 0.014
-                    ):
-                        r, g, b = 254, 240, 138
+            # 3. 冰箱圆润主体 (center 0.50, 0.495, hw=0.273, hh=0.367, r=0.13)
+            d_fridge = sd_round_rect(nx, ny, 0.50, 0.495, 0.273, 0.367, 0.13)
+            if 0.0 < d_fridge < 0.045:
+                amb = (1.0 - d_fridge / 0.045) ** 2 * 0.08
+                col = blend(col, (43, 41, 39), amb)
 
-            raw.extend((r, g, b, 255))
+            # 冰箱边框与奶油白柜体
+            col = blend(col, (216, 210, 199), smoothCov(d_fridge))
+            col = blend(col, (253, 252, 250), smoothCov(d_fridge + 0.010))
+
+            # 4. 冰箱上下门水平分缝线 (y = 0.36)
+            if d_fridge < -0.008:
+                d_seam = abs(ny - 0.360) - 0.0055
+                col = blend(col, (226, 221, 211), smoothCov(d_seam))
+
+            # 5. 胡桃木/黄铜竖把手 (x = 0.31)
+            d_h1 = sd_round_rect(nx, ny, 0.310, 0.250, 0.014, 0.046, 0.014)
+            col = blend(col, (176, 132, 85), smoothCov(d_h1))
+            d_h2 = sd_round_rect(nx, ny, 0.310, 0.490, 0.014, 0.070, 0.014)
+            col = blend(col, (176, 132, 85), smoothCov(d_h2))
+
+            # 6. 下门「鲜期时计」倒计时圆盘 (center 0.516, 0.610, r = 0.164)
+            dcx, dcy, dr = 0.516, 0.610, 0.164
+            d_dial = math.hypot(nx - dcx, ny - dcy) - dr
+            col = blend(col, (247, 245, 240), smoothCov(d_dial))
+            # 表盘细环与若竹绿保鲜进度弧
+            d_ring = abs(math.hypot(nx - dcx, ny - dcy) - dr) - 0.012
+            if d_ring < aa:
+                ang = math.atan2(ny - dcy, nx - dcx)  # -pi..pi, -pi/2 is 12 o'clock
+                # 顺时针从 12点 (-pi/2) 到 8点 (+5*pi/6)
+                in_arc = (ang >= -math.pi * 0.5) or (ang <= -math.pi * 0.85)
+                ring_c = (91, 122, 94) if in_arc else (226, 221, 211)
+                col = blend(col, ring_c, smoothCov(d_ring))
+
+            # 墨黑分针 (指向 12 点)
+            d_hand = sd_segment(nx, ny, dcx, dcy, dcx, dcy - 0.095) - 0.009
+            col = blend(col, (43, 41, 39), smoothCov(d_hand))
+
+            # 若竹绿保鲜嫩叶时针 (指向 3 点方向)
+            d_l1 = math.hypot(nx - (dcx + 0.058), ny - (dcy - 0.036)) - 0.068
+            d_l2 = math.hypot(nx - (dcx + 0.058), ny - (dcy + 0.036)) - 0.068
+            d_leaf = max(d_l1, d_l2)
+            col = blend(col, (91, 122, 94), smoothCov(d_leaf))
+
+            # 中心轴芯
+            d_dot = math.hypot(nx - dcx, ny - dcy) - 0.018
+            col = blend(col, (43, 41, 39), smoothCov(d_dot))
+
+            raw.extend((col[0], col[1], col[2], 255))
 
     def chunk(tag: bytes, data: bytes) -> bytes:
         return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xFFFFFFFF)
@@ -80,8 +120,8 @@ def make_cabinet_shield_png(size: int) -> bytes:
 def build_all():
     icon_svg = icon_art.build_shelflife_icon_svg()
     (BASE / "icon.svg").write_text(icon_svg, encoding="utf-8")
-    (BASE / "apple-touch-icon.png").write_bytes(make_cabinet_shield_png(180))
-    (BASE / "icon-192.png").write_bytes(make_cabinet_shield_png(192))
+    (BASE / "apple-touch-icon.png").write_bytes(make_fridge_dial_png(180))
+    (BASE / "icon-192.png").write_bytes(make_fridge_dial_png(192))
 
     tpl = (SRC / "template.html").read_text(encoding="utf-8")
     css = (SRC / "styles.css").read_text(encoding="utf-8")
@@ -89,14 +129,11 @@ def build_all():
     sync_js = (SRC / "sync.js").read_text(encoding="utf-8")
     app_js = (SRC / "app.js").read_text(encoding="utf-8")
 
-    # 同步独立文件到根目录（供 APK assets 与 GitHub Pages 缓存）
     (BASE / "styles.css").write_text(css, encoding="utf-8")
     (BASE / "store.js").write_text(store_js, encoding="utf-8")
     (BASE / "sync.js").write_text(sync_js, encoding="utf-8")
     (BASE / "app.js").write_text(app_js, encoding="utf-8")
 
-    # 生成自包含 index.html（内联 CSS、SVG Logo 与全部 JS，打开零延迟）
-    import urllib.parse
     logo_data_uri = "data:image/svg+xml;utf8," + urllib.parse.quote(icon_svg.strip())
 
     html = tpl.replace('src="icon.svg"', f'src="{logo_data_uri}"')
@@ -106,7 +143,7 @@ def build_all():
         f"<script>\n{store_js}\n</script>\n<script>\n{sync_js}\n</script>\n<script>\n{app_js}\n</script>",
     )
     (BASE / "index.html").write_text(html, encoding="utf-8")
-    print("Built index.html, icon.svg, icon-192.png, apple-touch-icon.png successfully.")
+    print("Built 赏味志 (v3.0 Japanese Minimalist) index.html and icons successfully.")
 
 
 if __name__ == "__main__":

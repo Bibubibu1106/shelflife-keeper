@@ -1,81 +1,68 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-物期管家 (ShelfLife Keeper) · 储物柜保质 Icon 生成器
-设计元素：
-- 圆润微透的翡翠薄荷 -> 冰川蓝深邃渐变底色
-- 精致双层分格储物柜 / 冰箱格（上层冰晶冷藏格 + 下层储物抽屉格 + 金属把手）
-- 右下角悬浮「保质期护盾 + 翠绿保鲜叶 / 倒计时刻度」徽章
+赏味志 · 日式极简「暖白冰箱 × 鲜期时计倒计时盘」融合图标
+设计语言（深泽直人 × 原研哉 MUJI 美学）：
+- 亚麻暖灰和纸底色 (#EAE5DC -> #DFD9CE)
+- 圆润奶油白双门小冰箱 (#FDFCFA)，配温润胡桃木铜色极简短把手 (#B08455)
+- 下门正中融合「鲜期时计」保鲜倒计时圆盘：若竹绿 (#5B7A5E) 保鲜进度圆弧 + 墨黑指针 + 鲜叶叶片
 """
 
 def build_shelflife_icon_svg() -> str:
     return '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
   <defs>
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0F766E"/>
-      <stop offset="52%" stop-color="#0D9488"/>
-      <stop offset="100%" stop-color="#0284C7"/>
+    <linearGradient id="linenBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EFECE6"/>
+      <stop offset="100%" stop-color="#E0DAD0"/>
     </linearGradient>
-    <linearGradient id="cabGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+    <linearGradient id="fridgeBody" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="100%" stop-color="#ECFEFF"/>
+      <stop offset="100%" stop-color="#FBF9F5"/>
     </linearGradient>
-    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#10B981"/>
-      <stop offset="100%" stop-color="#059669"/>
-    </linearGradient>
-    <linearGradient id="amberGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FBBF24"/>
-      <stop offset="100%" stop-color="#F59E0B"/>
-    </linearGradient>
-    <filter id="softShadow" x="-12%" y="-12%" width="124%" height="128%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#042F2E" flood-opacity="0.32"/>
+    <filter id="mujiShadow" x="-15%" y="-10%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#2B2927" flood-opacity="0.10"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#2B2927" flood-opacity="0.06"/>
     </filter>
   </defs>
 
-  <!-- 圆角背景 -->
-  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bgGrad)"/>
+  <!-- 亚麻暖灰圆角底座 -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#linenBg)"/>
 
-  <!-- 顶部柔和反光 -->
-  <ellipse cx="128" cy="42" rx="92" ry="28" fill="#FFFFFF" opacity="0.12"/>
+  <!-- 底部柔和椭圆落影 -->
+  <ellipse cx="128" cy="222" rx="58" ry="8" fill="#C5BEB2" opacity="0.65"/>
 
-  <!-- 主体：双层分格储物柜 / 保鲜柜 -->
-  <g filter="url(#softShadow)">
-    <!-- 柜体外壳 -->
-    <rect x="46" y="36" width="144" height="176" rx="26" fill="url(#cabGrad)" stroke="#CCFBF1" stroke-width="3"/>
+  <!-- 主体：日式圆角双门冰箱 + 鲜期时计表盘 -->
+  <g filter="url(#mujiShadow)">
+    <!-- 冰箱圆润柜体 -->
+    <rect x="58" y="30" width="140" height="188" rx="34" fill="url(#fridgeBody)" stroke="#D8D2C7" stroke-width="2.5"/>
 
-    <!-- 上层：冰晶保鲜双格（左：牛奶瓶贴纸，右：保鲜果蔬/护肤瓶） -->
-    <rect x="58" y="48" width="56" height="68" rx="12" fill="#E0F2FE"/>
-    <rect x="122" y="48" width="56" height="68" rx="12" fill="#CCFBF1"/>
+    <!-- 上下门极简水平分缝线 -->
+    <line x1="60" y1="92" x2="196" y2="92" stroke="#E2DDD3" stroke-width="3"/>
 
-    <!-- 左上格内：迷你牛奶盒贴纸 -->
-    <path d="M77 68 L86 58 L95 68 L95 104 L77 104 Z" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.5" stroke-linejoin="round"/>
-    <rect x="80" y="77" width="12" height="14" rx="3" fill="#38BDF8"/>
+    <!-- 左侧两枚胡桃木/黄铜极简竖把手 -->
+    <rect x="76" y="52" width="7" height="24" rx="3.5" fill="#B08455"/>
+    <rect x="76" y="108" width="7" height="36" rx="3.5" fill="#B08455"/>
 
-    <!-- 右上格内：精致精华滴管瓶贴纸 -->
-    <rect x="145" y="57" width="10" height="8" rx="2" fill="#0F766E"/>
-    <rect x="140" y="65" width="20" height="39" rx="6" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.5"/>
-    <circle cx="150" cy="84" r="5" fill="#34D399"/>
+    <!-- 融合核心：冰箱主门上的「鲜期时计」倒计时盘 -->
+    <g transform="translate(132, 156)">
+      <!-- 时计底盘微凹外环 -->
+      <circle cx="0" cy="0" r="42" fill="#F7F5F0" stroke="#E4DFD5" stroke-width="2"/>
+      <!-- 12点与6点微刻度 -->
+      <circle cx="0" cy="-33" r="2" fill="#A6A096"/>
+      <circle cx="-33" cy="0" r="2" fill="#A6A096"/>
+      <circle cx="0" cy="33" r="2" fill="#A6A096"/>
 
-    <!-- 分隔腰线与柜门把手 -->
-    <line x1="54" y1="126" x2="182" y2="126" stroke="#99F6E4" stroke-width="4" stroke-linecap="round"/>
+      <!-- 若竹绿保鲜剩余期圆弧 (从12点顺时针至8点方向) -->
+      <path d="M 0 -42 A 42 42 0 1 1 -36.37 21" fill="none" stroke="#5B7A5E" stroke-width="6.5" stroke-linecap="round"/>
 
-    <!-- 下层：分格储物柜抽屉 -->
-    <rect x="58" y="136" width="120" height="62" rx="14" fill="#F0FDFA" stroke="#99F6E4" stroke-width="2"/>
-    <!-- 抽屉拉手 -->
-    <rect x="100" y="150" width="36" height="8" rx="4" fill="#0D9488"/>
-    <!-- 抽屉内保质期进度条示意 -->
-    <rect x="74" y="172" width="88" height="10" rx="5" fill="#CCFBF1"/>
-    <rect x="74" y="172" width="60" height="10" rx="5" fill="url(#amberGrad)"/>
-  </g>
+      <!-- 墨黑分针 (指向12点) -->
+      <line x1="0" y1="0" x2="0" y2="-24" stroke="#2B2927" stroke-width="4.5" stroke-linecap="round"/>
 
-  <!-- 右下角：保质期护盾 + 倒计时时钟与鲜叶徽章 -->
-  <g filter="url(#softShadow)" transform="translate(138, 134)">
-    <path d="M44 8 L80 22 V52 C80 76 64 94 44 102 C24 94 8 76 8 52 V22 Z" fill="url(#shieldGrad)" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
-    <!-- 护盾内时钟圆环与指针 -->
-    <circle cx="44" cy="53" r="20" fill="none" stroke="#FFFFFF" stroke-width="4.5" opacity="0.95"/>
-    <path d="M44 42 V53 L52 58" fill="none" stroke="#FEF08A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <!-- 右上保鲜小嫩叶 -->
-    <path d="M58 26 C68 20 76 26 72 36 C68 44 58 40 58 26 Z" fill="#A7F3D0"/>
+      <!-- 化作时针的若竹绿保鲜嫩叶 (指向右侧) -->
+      <path d="M 0 0 C 10 -10 24 -10 30 0 C 24 10 10 10 0 0 Z" fill="#5B7A5E"/>
+
+      <!-- 中心轴芯 -->
+      <circle cx="0" cy="0" r="4.5" fill="#2B2927"/>
+    </g>
   </g>
 </svg>'''

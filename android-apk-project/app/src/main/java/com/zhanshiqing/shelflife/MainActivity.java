@@ -207,7 +207,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (webView != null) {
             webView.evaluateJavascript(
-                "(function(){var m=document.getElementById('itemDetailModal');if(m&&m.classList.contains('open')){window.ShelfLifeApp.closeDetailModal();return 'closed';}return 'exit';})()",
+                "(function(){var m=document.getElementById('itemDetailModal');if(m&&m.classList.contains('open')){window.ShelfLifeApp.closeDetailModal();return 'closed';}var o=document.getElementById('captureResultOverlay');if(o&&!o.classList.contains('hidden')){window.ShelfLifeApp.retakePhoto();return 'closed';}return 'exit';})()",
                 new ValueCallback<String>() {
                     @Override
                     public void onReceiveValue(String value) {

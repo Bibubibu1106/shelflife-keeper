@@ -1,20 +1,20 @@
-// 物期管家 (ShelfLife Keeper) · 双阶段保质期与全屋储物数据引擎
+// 赏味志 · 日式极简保鲜期与开封后限期管理引擎
 window.ShelfLifeStore = (function () {
-  const STORAGE_KEY = 'shelflife_keeper_store_v1';
-  const SETTINGS_KEY = 'shelflife_keeper_settings_v1';
+  const STORAGE_KEY = 'shelflife_keeper_store_v3';
+  const LEGACY_KEYS = ['shelflife_keeper_store_v2', 'shelflife_keeper_store_v1'];
+  const SETTINGS_KEY = 'shelflife_keeper_settings_v3';
 
-  // 三大储物分区 · 9种预设存储方式（带专属矢量图标标识）
+  // 三大储物分区 · 9种预设存储方式（全面去 Emoji 化，采用日式低饱和自然色调与线性图标）
   const STORAGE_LOCATIONS = [
     {
       id: 'fridge_cold',
       zone: 'fridge',
       zoneName: '冰箱区',
       name: '冰箱冷藏室',
-      shortName: '冷藏室',
-      tempHint: '2°C ~ 6°C 保鲜',
-      emoji: '❄️',
-      color: '#0284C7',
-      bgLight: '#E0F2FE',
+      shortName: '冷藏',
+      tempHint: '2°C ~ 6°C',
+      color: '#4A6B7C',
+      bgLight: '#EBF0F2',
       iconType: 'fridge_cold'
     },
     {
@@ -22,95 +22,87 @@ window.ShelfLifeStore = (function () {
       zone: 'fridge',
       zoneName: '冰箱区',
       name: '冰箱冷冻室',
-      shortName: '冷冻室',
-      tempHint: '-18°C 深冷速冻',
-      emoji: '🧊',
-      color: '#2563EB',
-      bgLight: '#DBEAFE',
+      shortName: '冷冻',
+      tempHint: '-18°C 速冻',
+      color: '#3D5A6C',
+      bgLight: '#E6ECEF',
       iconType: 'fridge_freeze'
     },
     {
       id: 'fridge_fresh',
       zone: 'fridge',
       zoneName: '冰箱区',
-      name: '变温室/果蔬盒',
-      shortName: '果蔬变温',
-      tempHint: '0°C ~ 4°C 高湿果蔬',
-      emoji: '🥬',
-      color: '#0D9488',
-      bgLight: '#CCFBF1',
+      name: '果蔬变温室',
+      shortName: '果蔬室',
+      tempHint: '0°C ~ 4°C 保鲜',
+      color: '#5B7A5E',
+      bgLight: '#EBF1EB',
       iconType: 'fridge_fresh'
     },
     {
       id: 'cabinet_room',
       zone: 'cabinet',
-      zoneName: '储物柜区',
+      zoneName: '储物柜',
       name: '常温储物柜',
       shortName: '常温柜',
-      tempHint: '干燥通风储物格',
-      emoji: '🗄️',
-      color: '#D97706',
-      bgLight: '#FEF3C7',
+      tempHint: '干燥通风',
+      color: '#8C6D46',
+      bgLight: '#F4EFE6',
       iconType: 'cabinet_room'
     },
     {
       id: 'cabinet_kitchen',
       zone: 'cabinet',
-      zoneName: '储物柜区',
+      zoneName: '储物柜',
       name: '厨房调料架',
       shortName: '调料架',
-      tempHint: '厨房随手取用区',
-      emoji: '🫙',
-      color: '#EA580C',
-      bgLight: '#FFEDD5',
+      tempHint: '随手取用',
+      color: '#9E6240',
+      bgLight: '#F6EDE8',
       iconType: 'cabinet_kitchen'
     },
     {
       id: 'cabinet_dark',
       zone: 'cabinet',
-      zoneName: '储物柜区',
+      zoneName: '储物柜',
       name: '阴凉避光处',
-      shortName: '阴凉避光',
-      tempHint: '< 20°C 避光防潮柜',
-      emoji: '☀️',
-      color: '#65A30D',
-      bgLight: '#ECFCCB',
+      shortName: '阴凉处',
+      tempHint: '< 20°C 避光',
+      color: '#6B705C',
+      bgLight: '#F0F1EC',
       iconType: 'cabinet_dark'
     },
     {
       id: 'care_vanity',
       zone: 'care',
-      zoneName: '美妆医药区',
-      name: '梳妆台/护肤柜',
+      zoneName: '护肤药箱',
+      name: '梳妆护肤柜',
       shortName: '梳妆台',
-      tempHint: '护肤/彩妆 PAO 限期',
-      emoji: '💄',
-      color: '#DB2777',
-      bgLight: '#FCE7F3',
+      tempHint: '护肤/彩妆',
+      color: '#8E5B66',
+      bgLight: '#F5ECEE',
       iconType: 'care_vanity'
     },
     {
       id: 'care_med',
       zone: 'care',
-      zoneName: '美妆医药区',
-      name: '家庭药箱/保健品',
-      shortName: '家庭药箱',
-      tempHint: '药品/维生素密封格',
-      emoji: '💊',
-      color: '#059669',
-      bgLight: '#D1FAE5',
+      zoneName: '护肤药箱',
+      name: '家庭医药箱',
+      shortName: '医药箱',
+      tempHint: '药品/保健品',
+      color: '#52736B',
+      bgLight: '#EAF0EE',
       iconType: 'care_med'
     },
     {
       id: 'care_bath',
       zone: 'care',
-      zoneName: '美妆医药区',
-      name: '洗漱台/浴室柜',
+      zoneName: '护肤药箱',
+      name: '洗漱浴室柜',
       shortName: '洗漱台',
-      tempHint: '个护洗漱日用区',
-      emoji: '🧴',
-      color: '#7C3AED',
-      bgLight: '#EDE9FE',
+      tempHint: '洗护日用',
+      color: '#6D6875',
+      bgLight: '#EFEFF2',
       iconType: 'care_bath'
     }
   ];
@@ -173,7 +165,6 @@ window.ShelfLifeStore = (function () {
     return STORAGE_LOCATIONS.find((s) => s.id === storageId) || STORAGE_LOCATIONS[0];
   }
 
-  // 计算物品当前生效的存储位置、到期日、剩余天数与预警等级
   function computeItemStatus(item) {
     const isOpened = Boolean(item.isOpened);
     const activeStorageId = (isOpened && item.openedStorage) ? item.openedStorage : (item.initialStorage || 'fridge_cold');
@@ -181,21 +172,18 @@ window.ShelfLifeStore = (function () {
     const initialStorage = getStorageInfo(item.initialStorage || 'fridge_cold');
     const openedStorage = item.openedStorage ? getStorageInfo(item.openedStorage) : null;
 
-    // 1. 未开封原保质期到期日
     let unopenedExpiry = item.unopenedExpiryDate || '';
     if (!unopenedExpiry && item.prodDate && item.shelfLifeValue) {
       unopenedExpiry = addDurationToDate(item.prodDate, item.shelfLifeValue, item.shelfLifeUnit || 'months');
     }
 
-    // 2. 开封后限期到期日
     let openedExpiry = item.openedExpiryDate || '';
     if (isOpened && !openedExpiry && item.openedDate && item.openedLimitValue) {
       openedExpiry = addDurationToDate(item.openedDate, item.openedLimitValue, item.openedLimitUnit || 'days');
     }
 
-    // 3. 当前生效的到期日：已开封且设了开封后限期时，取 min(开封后到期日, 原保质期到期日)
     let effectiveExpiry = unopenedExpiry;
-    let activeStage = 'unopened'; // 'unopened' | 'opened_limit' | 'opened_original_cap'
+    let activeStage = 'unopened';
     if (isOpened && openedExpiry) {
       if (unopenedExpiry && unopenedExpiry < openedExpiry) {
         effectiveExpiry = unopenedExpiry;
@@ -212,7 +200,6 @@ window.ShelfLifeStore = (function () {
     const unopenedDaysLeft = unopenedExpiry ? diffDaysFromToday(unopenedExpiry) : null;
     const openedDaysLeft = openedExpiry ? diffDaysFromToday(openedExpiry) : null;
 
-    // 计算进度条百分比（剩余生命比例）
     let startBase = item.prodDate || (item.createdAt ? formatDateLocal(new Date(item.createdAt)) : todayStr());
     if (isOpened && item.openedDate && (activeStage === 'opened_limit' || activeStage === 'opened_original_cap')) {
       startBase = item.openedDate;
@@ -224,21 +211,21 @@ window.ShelfLifeStore = (function () {
       remainPct = Math.max(0, Math.min(100, Math.round((daysLeft / totalSpan) * 100)));
     }
 
-    let urgency = 'good'; // 'expired' | 'critical' | 'warning' | 'good'
-    let statusText = '保鲜期充裕';
+    let urgency = 'good';
+    let statusText = '保鲜充裕';
     if (daysLeft !== null) {
       if (daysLeft < 0) {
         urgency = 'expired';
-        statusText = '已超期 ' + Math.abs(daysLeft) + ' 天';
+        statusText = '已过期 ' + Math.abs(daysLeft) + ' 天';
       } else if (daysLeft === 0) {
         urgency = 'critical';
-        statusText = '今天到期！';
+        statusText = '今天到期';
       } else if (daysLeft <= 3) {
         urgency = 'critical';
-        statusText = '紧急 · 剩 ' + daysLeft + ' 天';
+        statusText = '剩 ' + daysLeft + ' 天';
       } else if (daysLeft <= 10) {
         urgency = 'warning';
-        statusText = '临期 · 剩 ' + daysLeft + ' 天';
+        statusText = '剩 ' + daysLeft + ' 天';
       } else {
         urgency = 'good';
         statusText = '剩 ' + daysLeft + ' 天';
@@ -269,79 +256,175 @@ window.ShelfLifeStore = (function () {
     };
   }
 
-  // 生成内置手账贴纸风示例 SVG DataURL（带白色贴纸描边与投影）
+  // 3D 光影写实轮廓贴纸生成器（平滑白边 + 柔和微阴影）
   function makeSampleStickerSvg(type) {
-    let inner = '';
+    let body = '';
     if (type === 'milk') {
-      inner = `
-        <g filter="url(#stShadow)">
-          <path d="M58 46 L80 24 L112 24 L124 46 L124 142 C124 147 120 150 115 150 L67 150 C62 150 58 147 58 142 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
-          <path d="M58 46 L80 24 L112 24 L124 46 L124 142 C124 147 120 150 115 150 L67 150 C62 150 58 147 58 142 Z" fill="#F8FAFC" stroke="#0284C7" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M58 46 L124 46 L112 24 L80 24 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5" stroke-linejoin="round"/>
-          <rect x="64" y="62" width="54" height="52" rx="8" fill="#0284C7"/>
-          <circle cx="91" cy="84" r="13" fill="#FFFFFF"/>
-          <text x="91" y="88" text-anchor="middle" font-size="11" font-weight="800" fill="#0284C7">鲜奶</text>
-          <text x="91" y="107" text-anchor="middle" font-size="9" font-weight="700" fill="#E0F2FE">1000ml</text>
-          <rect x="72" y="124" width="38" height="8" rx="4" fill="#BAE6FD"/>
+      body = `
+        <g filter="url(#stickerRim)">
+          <path d="M56 64 L78 34 L126 34 L126 176 L56 170 Z" fill="url(#milkFront)"/>
+          <path d="M126 34 L152 58 L152 168 L126 176 Z" fill="url(#milkSide)"/>
+          <path d="M56 64 L78 34 L126 34 L110 64 Z" fill="url(#milkRoof)"/>
+          <path d="M126 34 L152 58 L110 64 Z" fill="#CBD5E1"/>
+          <rect x="76" y="24" width="52" height="11" rx="3.5" fill="#F8FAFC"/>
+          <path d="M56 88 L126 91 L126 140 L56 136 Z" fill="url(#milkBand)"/>
+          <path d="M126 91 L152 84 L152 132 L126 140 Z" fill="#3B6275"/>
+          <circle cx="91" cy="114" r="15" fill="#FFFFFF" opacity="0.95"/>
+          <path d="M91 104 C86 111 85 117 91 120 C97 117 96 111 91 104 Z" fill="#4A7A90"/>
         </g>`;
     } else if (type === 'sauce') {
-      inner = `
-        <g filter="url(#stShadow)">
-          <path d="M76 22 L104 22 L106 36 L118 58 L118 142 C118 148 113 152 108 152 L72 152 C67 152 62 148 62 142 L62 58 L74 36 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
-          <rect x="75" y="20" width="30" height="14" rx="5" fill="#DC2626"/>
-          <path d="M74 34 L106 34 L118 58 L118 142 C118 147 114 151 108 151 L72 151 C66 151 62 147 62 142 L62 58 Z" fill="#451A03" stroke="#78350F" stroke-width="3"/>
-          <rect x="68" y="68" width="44" height="54" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
-          <text x="90" y="92" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">特级生抽</text>
-          <text x="90" y="109" text-anchor="middle" font-size="8.5" font-weight="700" fill="#B45309">零添加酿造</text>
+      body = `
+        <g filter="url(#stickerRim)">
+          <rect x="86" y="20" width="32" height="18" rx="6" fill="url(#capRed)"/>
+          <path d="M88 38 H116 L120 62 H84 Z" fill="url(#neckGold)"/>
+          <path d="M84 62 H120 C134 78 142 92 142 112 V166 C142 174 135 180 126 180 H78 C69 180 62 174 62 166 V112 C62 92 70 78 84 62 Z" fill="url(#glassSoy)"/>
+          <path d="M72 96 C72 84 78 74 84 66" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.42" fill="none"/>
+          <rect x="70" y="106" width="5" height="54" rx="2.5" fill="#FFFFFF" opacity="0.25"/>
+          <rect x="74" y="98" width="56" height="58" rx="10" fill="url(#labelCream)"/>
+          <circle cx="102" cy="122" r="14" fill="#92400E" opacity="0.10"/>
+          <rect x="84" y="114" width="36" height="6" rx="3" fill="#5C3A21"/>
+          <rect x="88" y="126" width="28" height="4.5" rx="2.2" fill="#8C6239"/>
+          <rect x="92" y="136" width="20" height="4" rx="2" fill="#B08455"/>
+        </g>`;
+    } else if (type === 'serum') {
+      body = `
+        <g filter="url(#stickerRim)">
+          <path d="M91 22 C91 14 113 14 113 22 V44 H91 Z" fill="url(#dropperBulb)"/>
+          <rect x="83" y="42" width="38" height="15" rx="4" fill="url(#roseGoldCollar)"/>
+          <path d="M68 78 C68 64 78 57 102 57 C126 57 136 64 136 78 V164 C136 173 128 180 118 180 H86 C76 180 68 173 68 164 Z" fill="url(#serumBottle)"/>
+          <rect x="76" y="72" width="6" height="92" rx="3" fill="#FFFFFF" opacity="0.48"/>
+          <rect x="80" y="92" width="44" height="62" rx="8" fill="#FAF8F5" opacity="0.92"/>
+          <rect x="88" y="106" width="28" height="5" rx="2.5" fill="#6E4752"/>
+          <rect x="91" y="118" width="22" height="4" rx="2" fill="#9E737F" opacity="0.8"/>
+          <circle cx="102" cy="137" r="7" fill="#F5ECEE" stroke="#8E5B66" stroke-width="1.5"/>
         </g>`;
     } else {
-      inner = `
-        <g filter="url(#stShadow)">
-          <path d="M82 22 L98 22 L98 38 L106 38 L106 50 L116 62 L116 142 C116 148 111 152 105 152 L75 152 C69 152 64 148 64 142 L64 62 L74 50 L74 38 L82 38 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
-          <rect x="82" y="20" width="16" height="18" rx="7" fill="#F472B6"/>
-          <rect x="74" y="36" width="32" height="12" rx="4" fill="#FBBF24"/>
-          <path d="M64 60 C64 52 72 48 90 48 C108 48 116 52 116 60 L116 142 C116 147 111 151 105 151 L75 151 C69 151 64 147 64 142 Z" fill="#FDF2F8" stroke="#DB2777" stroke-width="3"/>
-          <rect x="71" y="72" width="38" height="50" rx="7" fill="#FCE7F3" stroke="#F472B6" stroke-width="1.5"/>
-          <text x="90" y="95" text-anchor="middle" font-size="10" font-weight="800" fill="#9D174D">修护精华</text>
-          <text x="90" y="110" text-anchor="middle" font-size="8.5" font-weight="700" fill="#BE185D">PAO · 6M</text>
+      body = `
+        <g filter="url(#stickerRim)">
+          <path d="M122 64 C148 64 158 92 146 124 C136 150 118 166 106 164 C94 162 88 138 92 108 C96 80 104 64 122 64 Z" fill="url(#berryDark)"/>
+          <path d="M88 58 C122 58 136 92 120 134 C108 164 92 178 78 178 C64 178 48 162 40 132 C28 90 54 58 88 58 Z" fill="url(#berryMain)"/>
+          <ellipse cx="66" cy="96" rx="10" ry="22" transform="rotate(-18 66 96)" fill="#FFFFFF" opacity="0.34"/>
+          <circle cx="66" cy="112" r="2.2" fill="#FDE68A" opacity="0.82"/>
+          <circle cx="84" cy="102" r="2.2" fill="#FDE68A" opacity="0.82"/>
+          <circle cx="100" cy="116" r="2.2" fill="#FDE68A" opacity="0.82"/>
+          <circle cx="76" cy="132" r="2.2" fill="#FDE68A" opacity="0.82"/>
+          <circle cx="92" cy="142" r="2.2" fill="#FDE68A" opacity="0.82"/>
+          <circle cx="62" cy="144" r="2.2" fill="#FDE68A" opacity="0.82"/>
+          <circle cx="78" cy="158" r="2.2" fill="#FDE68A" opacity="0.82"/>
+          <path d="M84 62 C68 44 46 50 44 64 C58 66 72 66 84 62 Z" fill="url(#leafFresh)"/>
+          <path d="M84 62 C98 42 122 46 126 60 C110 66 96 66 84 62 Z" fill="url(#leafFresh)"/>
+          <path d="M84 64 C76 40 92 28 98 38 C96 48 90 56 84 64 Z" fill="#5B7A5E"/>
         </g>`;
     }
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 176" width="180" height="176">
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 204" width="204" height="204">
       <defs>
-        <filter id="stShadow" x="-15%" y="-15%" width="130%" height="135%">
-          <feDropShadow dx="0" dy="5" stdDeviation="6" flood-color="#0F172A" flood-opacity="0.18"/>
+        <filter id="stickerRim" x="-18%" y="-18%" width="136%" height="140%">
+          <feMorphology in="SourceAlpha" operator="dilate" radius="6.5" result="dilated"/>
+          <feFlood flood-color="#FEFCFB" result="whiteColor"/>
+          <feComposite in="whiteColor" in2="dilated" operator="in" result="whiteOutline"/>
+          <feDropShadow in="whiteOutline" dx="0" dy="6" stdDeviation="7" flood-color="#1E1B18" flood-opacity="0.12" result="withShadow"/>
+          <feMerge>
+            <feMergeNode in="withShadow"/>
+            <feMergeNode in="whiteOutline"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
         </filter>
+        <linearGradient id="milkFront" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#FFFFFF"/>
+          <stop offset="100%" stop-color="#F2F0EB"/>
+        </linearGradient>
+        <linearGradient id="milkSide" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#E5E1D8"/>
+          <stop offset="100%" stop-color="#D0C9BC"/>
+        </linearGradient>
+        <linearGradient id="milkRoof" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#6B98AD"/>
+          <stop offset="100%" stop-color="#4A7A90"/>
+        </linearGradient>
+        <linearGradient id="milkBand" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#4A7A90"/>
+          <stop offset="100%" stop-color="#5E8FA6"/>
+        </linearGradient>
+        <linearGradient id="capRed" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#B84A4A"/>
+          <stop offset="100%" stop-color="#8F3434"/>
+        </linearGradient>
+        <linearGradient id="neckGold" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#E6CFA8"/>
+          <stop offset="50%" stop-color="#C49E6C"/>
+          <stop offset="100%" stop-color="#9C7644"/>
+        </linearGradient>
+        <linearGradient id="glassSoy" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#6E3B1E"/>
+          <stop offset="50%" stop-color="#3D1E0D"/>
+          <stop offset="100%" stop-color="#241006"/>
+        </linearGradient>
+        <linearGradient id="labelCream" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#FAF7F0"/>
+          <stop offset="100%" stop-color="#EFE9DC"/>
+        </linearGradient>
+        <linearGradient id="dropperBulb" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#D4A5B0"/>
+          <stop offset="100%" stop-color="#B07B88"/>
+        </linearGradient>
+        <linearGradient id="roseGoldCollar" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="#E8D3B3"/>
+          <stop offset="50%" stop-color="#C7A57B"/>
+          <stop offset="100%" stop-color="#9E7B52"/>
+        </linearGradient>
+        <linearGradient id="serumBottle" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#C48B98"/>
+          <stop offset="50%" stop-color="#9E6270"/>
+          <stop offset="100%" stop-color="#6B3B47"/>
+        </linearGradient>
+        <linearGradient id="berryMain" x1="20%" y1="10%" x2="85%" y2="95%">
+          <stop offset="0%" stop-color="#D96B6B"/>
+          <stop offset="45%" stop-color="#B84242"/>
+          <stop offset="100%" stop-color="#7A2222"/>
+        </linearGradient>
+        <linearGradient id="berryDark" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#B84242"/>
+          <stop offset="100%" stop-color="#7A2222"/>
+        </linearGradient>
+        <linearGradient id="leafFresh" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#739476"/>
+          <stop offset="100%" stop-color="#4E6B51"/>
+        </linearGradient>
       </defs>
-      ${inner}
+      ${body}
     </svg>`;
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
   }
 
   function createSampleItems() {
     const today = todayStr();
-    const fiveDaysAgo = addDurationToDate(today, -5, 'days') || today;
     const parseMinus = function (daysBack) {
       const dt = parseDateLocal(today);
       dt.setDate(dt.getDate() - daysBack);
       return formatDateLocal(dt);
     };
-    const prod1 = parseMinus(12);
+
+    const prod1 = parseMinus(10);
     const exp1 = addDurationToDate(prod1, 6, 'months');
 
-    const prod2 = parseMinus(40);
+    const prod2 = parseMinus(38);
     const exp2 = addDurationToDate(prod2, 12, 'months');
     const open2 = parseMinus(3);
     const openExp2 = addDurationToDate(open2, 30, 'days');
 
-    const prod3 = parseMinus(60);
+    const prod3 = parseMinus(55);
     const exp3 = addDurationToDate(prod3, 3, 'years');
-    const open3 = parseMinus(15);
+    const open3 = parseMinus(14);
     const openExp3 = addDurationToDate(open3, 6, 'months');
+
+    const prod4 = parseMinus(3);
+    const exp4 = addDurationToDate(prod4, 5, 'days');
 
     return [
       {
         id: 'item_demo_milk',
-        name: '北海道有机纯牛奶 (示例：点我开封)',
+        name: '北海道有机纯牛奶',
         stickerDataUrl: makeSampleStickerSvg('milk'),
         prodDate: prod1,
         shelfLifeValue: 6,
@@ -354,14 +437,34 @@ window.ShelfLifeStore = (function () {
         openedLimitUnit: 'days',
         openedExpiryDate: '',
         openedStorage: 'fridge_cold',
-        note: '未开封可放常温储物柜；点开卡片可添加【开封日期】、【开封后7天限期】并一键改存【❄️冰箱冷藏室】',
+        note: '点开此物品可添加：开封日期、开封后7天限期，并改存至冰箱冷藏室',
         status: 'active',
-        createdAt: Date.now() - 3600000 * 5,
-        updatedAt: Date.now() - 3600000 * 5
+        createdAt: Date.now() - 3600000 * 4,
+        updatedAt: Date.now() - 3600000 * 4
+      },
+      {
+        id: 'item_demo_berry',
+        name: '丹东红颜鲜草莓',
+        stickerDataUrl: makeSampleStickerSvg('berry'),
+        prodDate: prod4,
+        shelfLifeValue: 5,
+        shelfLifeUnit: 'days',
+        unopenedExpiryDate: exp4,
+        initialStorage: 'fridge_fresh',
+        isOpened: false,
+        openedDate: '',
+        openedLimitValue: 3,
+        openedLimitUnit: 'days',
+        openedExpiryDate: '',
+        openedStorage: 'fridge_fresh',
+        note: '果蔬变温室保鲜，建议尽快食用',
+        status: 'active',
+        createdAt: Date.now() - 3600000 * 8,
+        updatedAt: Date.now() - 3600000 * 8
       },
       {
         id: 'item_demo_sauce',
-        name: '零添加特级生抽酱油',
+        name: '零添加特级生抽',
         stickerDataUrl: makeSampleStickerSvg('sauce'),
         prodDate: prod2,
         shelfLifeValue: 12,
@@ -374,14 +477,14 @@ window.ShelfLifeStore = (function () {
         openedLimitUnit: 'days',
         openedExpiryDate: openExp2,
         openedStorage: 'fridge_cold',
-        note: '原放常温柜，开封后零添加需放冰箱冷藏并在30天内用完',
+        note: '原放常温储物柜，开封后已移入冰箱冷藏室并在30天内用完',
         status: 'active',
         createdAt: Date.now() - 3600000 * 24,
         updatedAt: Date.now() - 3600000 * 12
       },
       {
         id: 'item_demo_serum',
-        name: '早C晚A修护精华液 30ml',
+        name: '早C晚A修护精华',
         stickerDataUrl: makeSampleStickerSvg('serum'),
         prodDate: prod3,
         shelfLifeValue: 3,
@@ -394,7 +497,7 @@ window.ShelfLifeStore = (function () {
         openedLimitUnit: 'months',
         openedExpiryDate: openExp3,
         openedStorage: 'care_vanity',
-        note: '瓶身印有 6M 开封小罐头图标，开封后6个月内用完活性最佳',
+        note: '开封后保质期6个月，建议在期限内用完',
         status: 'active',
         createdAt: Date.now() - 3600000 * 48,
         updatedAt: Date.now() - 3600000 * 20
@@ -411,9 +514,25 @@ window.ShelfLifeStore = (function () {
           return parsed;
         }
       }
+      for (let i = 0; i < LEGACY_KEYS.length; i++) {
+        const legRaw = localStorage.getItem(LEGACY_KEYS[i]);
+        if (legRaw) {
+          const legacy = JSON.parse(legRaw);
+          if (legacy && Array.isArray(legacy.items)) {
+            const customItems = legacy.items.filter((it) => it && !String(it.id).startsWith('item_demo_'));
+            const initial = {
+              schemaVersion: 3,
+              updatedAt: Date.now(),
+              items: customItems.concat(createSampleItems())
+            };
+            saveStore(initial);
+            return initial;
+          }
+        }
+      }
     } catch (e) {}
     const initial = {
-      schemaVersion: 1,
+      schemaVersion: 3,
       updatedAt: Date.now(),
       items: createSampleItems()
     };
@@ -433,11 +552,10 @@ window.ShelfLifeStore = (function () {
 
   function loadSettings() {
     const defaults = {
-      launchTab: 'camera', // 'camera' (打开直接进相机) | 'board' (储物看板)
+      launchTab: 'camera',
       theme: 'light',
-      autoCutout: true,    // 默认开启中心智能抠图贴纸风
-      cutoutTolerance: 36, // 默认背景容差
-      stickerBorder: true, // 手账白边贴纸风
+      autoCutout: true,
+      cutoutTolerance: 38,
       giteeToken: '',
       gistId: '',
       serverUrl: '',
@@ -446,7 +564,10 @@ window.ShelfLifeStore = (function () {
       lastSyncedAt: 0
     };
     try {
-      const raw = localStorage.getItem(SETTINGS_KEY);
+      const raw =
+        localStorage.getItem(SETTINGS_KEY) ||
+        localStorage.getItem('shelflife_keeper_settings_v2') ||
+        localStorage.getItem('shelflife_keeper_settings_v1');
       if (raw) {
         return Object.assign({}, defaults, JSON.parse(raw));
       }
