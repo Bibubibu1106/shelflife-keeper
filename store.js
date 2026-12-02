@@ -1,10 +1,9 @@
-// 赏味志 · 日式极简保鲜期与开封后限期管理引擎
+// 赏味志 · 6阶专业轮廓抠图引擎 (CIE Lab + 阴影不变测地线分割 + 连通域提纯 + 孔洞闭合 + 2D精确距离场SDF平滑 + 模切白边) & 数据中心
 window.ShelfLifeStore = (function () {
-  const STORAGE_KEY = 'shelflife_keeper_store_v3';
-  const LEGACY_KEYS = ['shelflife_keeper_store_v2', 'shelflife_keeper_store_v1'];
-  const SETTINGS_KEY = 'shelflife_keeper_settings_v3';
+  const STORAGE_KEY = 'shelflife_keeper_store_v4';
+  const LEGACY_KEYS = ['shelflife_keeper_store_v3', 'shelflife_keeper_store_v2', 'shelflife_keeper_store_v1'];
+  const SETTINGS_KEY = 'shelflife_keeper_settings_v4';
 
-  // 三大储物分区 · 9种预设存储方式（全面去 Emoji 化，采用日式低饱和自然色调与线性图标）
   const STORAGE_LOCATIONS = [
     {
       id: 'fridge_cold',
@@ -107,6 +106,539 @@ window.ShelfLifeStore = (function () {
     }
   ];
 
+  // ==================== 6阶专业级实物轮廓抠图与模切贴纸引擎 ====================
+  const StudioCutoutEngine = (function () {
+    // 1. RGB 转感知均匀空间 CIE Lab (分离亮度 L 与色度 a, b，用于抵抗桌面阴影干扰)
+    function rgbToLabBuffer(rgbaData, w, h) {
+      const n = w * h;
+      const L = new Float32Array(n);
+      const A = new Float32Array(n);
+      const B = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const idx = i * 4;
+        let r = rgbaData[idx] / 255;
+        let g = rgbaData[idx + 1] / 255;
+        let b = rgbaData[idx + 2] / 255;
+
+        r = r > 0.04045 ? Math.pow((r + 0.055) / 1.055, 2.4) : r / 12.92;
+        g = g > 0.04045 ? Math.pow((g + 0.055) / 1.055, 2.4) : g / 12.92;
+        b = b > 0.04045 ? Math.pow((b + 0.055) / 1.055, 2.4) : b / 12.92;
+
+        let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047;
+        let y = (r * 0.2126 + g * 0.7152 + b * 0.0722) / 1.00000;
+        let z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+
+        x = x > 0.008856 ? Math.cbrt(x) : (7.787 * x) + 16 / 116;
+        y = y > 0.008856 ? Math.cbrt(y) : (7.787 * y) + 16 / 116;
+        z = z > 0.008856 ? Math.cbrt(z) : (7.787 * z) + 16 / 116;
+
+        L[i] = (116 * y) - 16;
+        A[i] = 500 * (x - y);
+        B[i] = 200 * (y - z);
+      }
+      return { L, A, B };
+    }
+
+    // 2. 计算 Sobel 边缘梯度强度场 G(x,y) 作为物体物理轮廓屏障
+    function computeGradientField(L, A, B, w, h) {
+      const grad = new Float32Array(w * h);
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const p = y * w + x;
+          const gxL = -L[p - w - 1] + L[p - w + 1] - 2 * L[p - 1] + 2 * L[p + 1] - L[p + w - 1] + L[p + w + 1];
+          const gyL = -L[p - w - 1] - 2 * L[p - w] - L[p - w + 1] + L[p + w - 1] + 2 * L[p + w] + L[p + w + 1];
+          const gxA = -A[p - 1] + A[p + 1];
+          const gyA = -A[p - w] + A[p + w];
+          const gxB = -B[p - 1] + B[p + 1];
+          const gyB = -B[p - w] + B[p + w];
+          grad[p] = Math.hypot(gxL * 0.25, gyL * 0.25) + Math.hypot(gxA, gyA) * 1.4 + Math.hypot(gxB, gyB) * 1.4;
+        }
+      }
+      return grad;
+    }
+
+    // 3. 四周背景 K-Means 聚类建模（适应木纹、桌布、明暗渐变与阴影）
+    function buildBorderClusters(L, A, B, w, h, pad, kCount = 6) {
+      const samples = [];
+      const x0 = pad, x1 = w - pad - 1;
+      const y0 = pad, y1 = h - pad - 1;
+      const band = Math.max(4, Math.round((x1 - x0) * 0.06));
+
+      for (let y = y0; y <= y1; y += 3) {
+        for (let x = x0; x <= x1; x += 3) {
+          if (x - x0 < band || x1 - x < band || y - y0 < band || y1 - y < band) {
+            const p = y * w + x;
+            samples.push([L[p], A[p], B[p]]);
+          }
+        }
+      }
+      if (samples.length === 0) return [{ l: 95, a: 0, b: 0 }];
+
+      const centers = [];
+      for (let k = 0; k < kCount; k++) {
+        const idx = Math.floor((k * samples.length) / kCount);
+        centers.push({ l: samples[idx][0], a: samples[idx][1], b: samples[idx][2], count: 1 });
+      }
+
+      for (let iter = 0; iter < 5; iter++) {
+        const sums = centers.map(() => ({ l: 0, a: 0, b: 0, c: 0 }));
+        for (let i = 0; i < samples.length; i++) {
+          const s = samples[i];
+          let bestK = 0, bestD = 1e9;
+          for (let k = 0; k < kCount; k++) {
+            const c = centers[k];
+            const d = (s[0] - c.l) * (s[0] - c.l) * 0.5 + (s[1] - c.a) * (s[1] - c.a) + (s[2] - c.b) * (s[2] - c.b);
+            if (d < bestD) { bestD = d; bestK = k; }
+          }
+          sums[bestK].l += s[0];
+          sums[bestK].a += s[1];
+          sums[bestK].b += s[2];
+          sums[bestK].c++;
+        }
+        for (let k = 0; k < kCount; k++) {
+          if (sums[k].c > 0) {
+            centers[k].l = sums[k].l / sums[k].c;
+            centers[k].a = sums[k].a / sums[k].c;
+            centers[k].b = sums[k].b / sums[k].c;
+            centers[k].count = sums[k].c;
+          }
+        }
+      }
+      return centers;
+    }
+
+    // 阴影不变 Lab 距离：桌面投射阴影变暗但色度 (a,b) 不变时，降低亮度惩罚以干净剥离阴影
+    function minClusterDistLab(l, a, b, clusters) {
+      let minD = 1e9;
+      for (let k = 0; k < clusters.length; k++) {
+        const c = clusters[k];
+        const dl = l - c.l;
+        const da = a - c.a;
+        const db = b - c.b;
+        const chromaSq = da * da + db * db;
+        // 若比背景略暗且色度一致（典型物体底部桌面投影），减轻亮度权重
+        const lWeight = (dl < 0 && dl > -42 && chromaSq < 110) ? 0.22 : 0.65;
+        const d = Math.sqrt(dl * dl * lWeight + chromaSq * 1.45);
+        if (d < minD) minD = d;
+      }
+      return minD;
+    }
+
+    // 4. 连通域提纯（仅保留画面中心最大主体连通域，彻底清除四周孤立杂物与碎块）+ 内部孔洞闭合
+    function cleanMaskTopology(fgMask, w, h, pad) {
+      const n = w * h;
+      const labels = new Int32Array(n);
+      const queue = new Int32Array(n);
+      let currentLabel = 0;
+      const compStats = [];
+      const cx = w * 0.5, cy = h * 0.5;
+      const dirs = [-1, 1, -w, w];
+
+      // 4A. 提取所有前景连通域，按「面积 × 中心紧密度」评分保留主物体
+      for (let i = 0; i < n; i++) {
+        if (!fgMask[i] || labels[i] !== 0) continue;
+        currentLabel++;
+        let qH = 0, qT = 0;
+        queue[qT++] = i;
+        labels[i] = currentLabel;
+        let area = 0;
+        let sumDist = 0;
+        let centerHits = 0;
+        const coreR = (w - pad * 2) * 0.28;
+
+        while (qH < qT) {
+          const p = queue[qH++];
+          area++;
+          const px = p % w, py = (p / w) | 0;
+          const d = Math.hypot(px - cx, py - cy);
+          sumDist += d;
+          if (d < coreR) centerHits++;
+
+          for (let dir = 0; dir < 4; dir++) {
+            const np = p + dirs[dir];
+            if (np >= 0 && np < n && fgMask[np] && labels[np] === 0) {
+              // 防止左右跨行越界
+              const nx = np % w;
+              if (Math.abs(nx - px) <= 1) {
+                labels[np] = currentLabel;
+                queue[qT++] = np;
+              }
+            }
+          }
+        }
+        const avgDist = sumDist / area;
+        const score = area * (1 + (centerHits / Math.max(1, area)) * 4) / (1 + avgDist / (w * 0.35));
+        compStats.push({ label: currentLabel, area, centerHits, score });
+      }
+
+      if (compStats.length > 0) {
+        compStats.sort((a, b) => b.score - a.score);
+        const bestScore = compStats[0].score;
+        const keepSet = new Uint8Array(currentLabel + 1);
+        keepSet[compStats[0].label] = 1;
+        // 若存在紧贴中心的第二主体（如两颗草莓/瓶盖与瓶身分离），一并保留
+        for (let i = 1; i < compStats.length; i++) {
+          const c = compStats[i];
+          if (c.centerHits > 20 && c.area > 90 && c.score >= bestScore * 0.18) {
+            keepSet[c.label] = 1;
+          }
+        }
+        for (let i = 0; i < n; i++) {
+          fgMask[i] = keepSet[labels[i]] ? 1 : 0;
+        }
+      }
+
+      // 4B. 内部孔洞100%闭合：从画布最外圈向内泛洪背景，凡未触达的内部空洞全部填实为前景！
+      const extBg = new Uint8Array(n);
+      let qH = 0, qT = 0;
+      for (let x = 0; x < w; x++) {
+        const pTop = x;
+        const pBot = (h - 1) * w + x;
+        if (!fgMask[pTop]) { extBg[pTop] = 1; queue[qT++] = pTop; }
+        if (!fgMask[pBot]) { extBg[pBot] = 1; queue[qT++] = pBot; }
+      }
+      for (let y = 0; y < h; y++) {
+        const pL = y * w;
+        const pR = y * w + (w - 1);
+        if (!fgMask[pL] && !extBg[pL]) { extBg[pL] = 1; queue[qT++] = pL; }
+        if (!fgMask[pR] && !extBg[pR]) { extBg[pR] = 1; queue[qT++] = pR; }
+      }
+      while (qH < qT) {
+        const p = queue[qH++];
+        const px = p % w;
+        for (let dir = 0; dir < 4; dir++) {
+          const np = p + dirs[dir];
+          if (np >= 0 && np < n && !fgMask[np] && !extBg[np]) {
+            const nx = np % w;
+            if (Math.abs(nx - px) <= 1) {
+              extBg[np] = 1;
+              queue[qT++] = np;
+            }
+          }
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        fgMask[i] = extBg[i] ? 0 : 1;
+      }
+    }
+
+    // 5. Felzenszwalb & Huttenlocher 精确 O(N) 二维欧氏距离变换 (2D EDT)
+    function edt1d(f, d, v, z, n) {
+      let k = 0;
+      v[0] = 0;
+      z[0] = -1e20;
+      z[1] = 1e20;
+      for (let q = 1; q < n; q++) {
+        let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+        while (s <= z[k]) {
+          k--;
+          s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+        }
+        k++;
+        v[k] = q;
+        z[k] = s;
+        z[k + 1] = 1e20;
+      }
+      k = 0;
+      for (let q = 0; q < n; q++) {
+        while (z[k + 1] < q) k++;
+        const dx = q - v[k];
+        d[q] = dx * dx + f[v[k]];
+      }
+    }
+
+    function computeEDT2D(boolMask, w, h, targetVal) {
+      const INF = 1e12;
+      const grid = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        grid[i] = boolMask[i] === targetVal ? 0 : INF;
+      }
+      const maxDim = Math.max(w, h);
+      const f = new Float32Array(maxDim);
+      const d = new Float32Array(maxDim);
+      const v = new Int32Array(maxDim);
+      const z = new Float32Array(maxDim + 1);
+
+      for (let x = 0; x < w; x++) {
+        for (let y = 0; y < h; y++) f[y] = grid[y * w + x];
+        edt1d(f, d, v, z, h);
+        for (let y = 0; y < h; y++) grid[y * w + x] = d[y];
+      }
+      for (let y = 0; y < h; y++) {
+        const rowOff = y * w;
+        for (let x = 0; x < w; x++) f[x] = grid[rowOff + x];
+        edt1d(f, d, v, z, w);
+        for (let x = 0; x < w; x++) grid[rowOff + x] = Math.sqrt(d[x]);
+      }
+      return grid;
+    }
+
+    // 6. 可分离高斯平滑算子：对有符号距离场 SDF 做曲率流平滑，彻底消除阶梯锯齿与折角！
+    function gaussianSmoothFloatGrid(src, w, h, radius) {
+      const sigma = Math.max(1.0, radius * 0.5);
+      const kernel = new Float32Array(radius * 2 + 1);
+      let kSum = 0;
+      for (let i = -radius; i <= radius; i++) {
+        const val = Math.exp(-(i * i) / (2 * sigma * sigma));
+        kernel[i + radius] = val;
+        kSum += val;
+      }
+      for (let i = 0; i < kernel.length; i++) kernel[i] /= kSum;
+
+      const tmp = new Float32Array(w * h);
+      const dst = new Float32Array(w * h);
+
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          let acc = 0;
+          for (let k = -radius; k <= radius; k++) {
+            const nx = Math.max(0, Math.min(w - 1, x + k));
+            acc += src[row + nx] * kernel[k + radius];
+          }
+          tmp[row + x] = acc;
+        }
+      }
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          let acc = 0;
+          for (let k = -radius; k <= radius; k++) {
+            const ny = Math.max(0, Math.min(h - 1, y + k));
+            acc += tmp[ny * w + x] * kernel[k + radius];
+          }
+          dst[row + x] = acc;
+        }
+      }
+      return dst;
+    }
+
+    // 根据前景二值掩码 + 源图画布，执行 SDF 曲率平滑 + 边缘去杂色 + 截图同款 #FEFCFB 模切白边与 #DFDEDC 微立体边线渲染
+    function renderStickerFromMask(outCtx, workCanvas, fgMask, size, rimWidth = 6.5) {
+      const n = size * size;
+      // 1. 先计算初始 SDF 并做高斯曲率平滑（消除任何像素锯齿，生成流体般圆滑的轮廓）
+      const distToFg0 = computeEDT2D(fgMask, size, size, 1);
+      const distToBg0 = computeEDT2D(fgMask, size, size, 0);
+      const rawSdf = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        rawSdf[i] = distToFg0[i] - distToBg0[i];
+      }
+      // 半径 6px 的高斯曲率流平滑 + 形态学微膨胀补偿
+      const smoothSdf = gaussianSmoothFloatGrid(rawSdf, size, size, 6);
+
+      // 2. 重建平滑后的二值掩码并计算精确欧氏距离场，确保模切白边宽度处处绝对均匀
+      const smoothMask = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        smoothMask[i] = smoothSdf[i] <= 0.2 ? 1 : 0;
+      }
+      const distOut = computeEDT2D(smoothMask, size, size, 1);
+      const distIn = computeEDT2D(smoothMask, size, size, 0);
+      const finalSdf = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        finalSdf[i] = distOut[i] - distIn[i];
+      }
+      // 轻微平滑 2px 获得丝滑亚像素抗锯齿梯度
+      const sdf = gaussianSmoothFloatGrid(finalSdf, size, size, 2);
+
+      // 3. 准备图层像素：内部主体（含边缘去污）+ #FEFCFB 纯白模切边 + #DFDEDC 1.2px 纸感外微边
+      const wCtx = workCanvas.getContext('2d');
+      const srcImg = wCtx.getImageData(0, 0, size, size);
+      const srcD = srcImg.data;
+
+      const stickerCanvas = document.createElement('canvas');
+      stickerCanvas.width = size;
+      stickerCanvas.height = size;
+      const stCtx = stickerCanvas.getContext('2d');
+      const outImg = stCtx.createImageData(size, size);
+      const dstD = outImg.data;
+
+      const outerEdgeEnd = rimWidth + 1.1;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = y * size + x;
+          const d = sdf[i];
+          const idx = i * 4;
+
+          if (d > outerEdgeEnd + 0.8) {
+            dstD[idx + 3] = 0;
+            continue;
+          }
+
+          // 主体不透明度 (d <= 0 为物体内部)
+          const fgAlpha = Math.max(0, Math.min(1, 0.5 - d));
+          // 贴纸总不透明度 (包含白边与外微边)
+          const totalAlpha = Math.max(0, Math.min(1, outerEdgeEnd + 0.5 - d));
+
+          // 模切白边与 #E0DDD7 纸感细微边过渡（复刻 Screenshot_2026_1130_195724.png 边线质感）
+          const outerRimMix = Math.max(0, Math.min(1, (d - (rimWidth - 0.4)) / 1.4));
+          const rimR = 254 * (1 - outerRimMix) + 224 * outerRimMix;
+          const rimG = 252 * (1 - outerRimMix) + 221 * outerRimMix;
+          const rimB = 251 * (1 - outerRimMix) + 215 * outerRimMix;
+
+          let objR = srcD[idx];
+          let objG = srcD[idx + 1];
+          let objB = srcD[idx + 2];
+
+          // 边缘色彩去污：若处于物体抗锯齿交界处 (-1.5 < d < 0.8)，向物体内部采样纯净像素防止背景色溢色
+          if (fgAlpha > 0 && fgAlpha < 0.98 && x > 2 && x < size - 3 && y > 2 && y < size - 3) {
+            const gx = sdf[i + 1] - sdf[i - 1];
+            const gy = sdf[i + size] - sdf[i - size];
+            const gl = Math.hypot(gx, gy) || 1;
+            const inX = Math.round(x - (gx / gl) * 2.5);
+            const inY = Math.round(y - (gy / gl) * 2.5);
+            const inIdx = (inY * size + inX) * 4;
+            objR = srcD[inIdx];
+            objG = srcD[inIdx + 1];
+            objB = srcD[inIdx + 2];
+          }
+
+          dstD[idx] = Math.round(rimR * (1 - fgAlpha) + objR * fgAlpha);
+          dstD[idx + 1] = Math.round(rimG * (1 - fgAlpha) + objG * fgAlpha);
+          dstD[idx + 2] = Math.round(rimB * (1 - fgAlpha) + objB * fgAlpha);
+          dstD[idx + 3] = Math.round(totalAlpha * 255);
+        }
+      }
+
+      stCtx.putImageData(outImg, 0, 0);
+
+      // 4. 绘制柔和双层环境落影 + 贴纸本体
+      outCtx.clearRect(0, 0, size, size);
+      outCtx.save();
+      outCtx.shadowColor = 'rgba(36, 34, 30, 0.11)';
+      outCtx.shadowBlur = 14;
+      outCtx.shadowOffsetY = 6;
+      outCtx.drawImage(stickerCanvas, 0, 0);
+      outCtx.restore();
+
+      outCtx.drawImage(stickerCanvas, 0, 0);
+      return smoothMask;
+    }
+
+    // 自动分割主入口：结合 Lab 阴影不变色差 + 边缘屏障 + 中心显著性先验 + 拓扑提纯
+    function segmentSubjectMask(workCanvas, size, pad, tolerance) {
+      const wCtx = workCanvas.getContext('2d');
+      const imgData = wCtx.getImageData(0, 0, size, size);
+      const data = imgData.data;
+      const n = size * size;
+
+      // Step 0: 若输入图片本身已是透明底 PNG/WebP（如系统相册长按抠图后导入），直接采用其 Alpha 通道！
+      let transparentBorderCount = 0;
+      let borderTotal = 0;
+      const x0 = pad, x1 = size - pad - 1;
+      const y0 = pad, y1 = size - pad - 1;
+      for (let x = x0; x <= x1; x += 4) {
+        borderTotal += 2;
+        if (data[(y0 * size + x) * 4 + 3] < 40) transparentBorderCount++;
+        if (data[(y1 * size + x) * 4 + 3] < 40) transparentBorderCount++;
+      }
+      if (borderTotal > 0 && transparentBorderCount / borderTotal > 0.6) {
+        const alphaMask = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+          alphaMask[i] = data[i * 4 + 3] > 64 ? 1 : 0;
+        }
+        cleanMaskTopology(alphaMask, size, size, pad);
+        return { fgMask: alphaMask, imgData };
+      }
+
+      // Step 1: 转换 CIE Lab 并构建 K-Means 背景模型与 Sobel 梯度屏障
+      const { L, A, B } = rgbToLabBuffer(data, size, size);
+      const grad = computeGradientField(L, A, B, size, size);
+      const bgClusters = buildBorderClusters(L, A, B, size, size, pad, 6);
+
+      const visited = new Uint8Array(n);
+      const isBg = new Uint8Array(n);
+      const queue = new Int32Array(n);
+      let qH = 0, qT = 0;
+
+      const pushBg = (pos) => {
+        if (!visited[pos]) {
+          visited[pos] = 1;
+          isBg[pos] = 1;
+          queue[qT++] = pos;
+        }
+      };
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (x < x0 || x > x1 || y < y0 || y > y1) {
+            const p = y * size + x;
+            visited[p] = 1;
+            isBg[p] = 1;
+          }
+        }
+      }
+
+      for (let x = x0; x <= x1; x++) {
+        pushBg(y0 * size + x);
+        pushBg(y1 * size + x);
+      }
+      for (let y = y0; y <= y1; y++) {
+        pushBg(y * size + x0);
+        pushBg(y * size + x1);
+      }
+
+      const mid = size * 0.5;
+      const maxR = (size - pad * 2) * 0.5;
+      const coreProtectR = maxR * 0.25;
+      // 将滑块 12~82 映射为 Lab 感知阈值
+      const baseLabThresh = 10 + (tolerance - 12) * 0.52;
+      const dirs = [-1, 1, -size, size];
+
+      while (qH < qT) {
+        const curr = queue[qH++];
+        const cxp = curr % size;
+
+        for (let d = 0; d < 4; d++) {
+          const np = curr + dirs[d];
+          if (np < 0 || np >= n || visited[np]) continue;
+          const nx = np % size;
+          const ny = (np / size) | 0;
+          if (Math.abs(nx - cxp) > 1) continue;
+          if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
+
+          const distCenter = Math.hypot(nx - mid, ny - mid);
+          if (distCenter < coreProtectR) continue;
+
+          // 距离中心越近，越要求背景色高度吻合且无强梯度边界
+          const radialFactor = Math.min(1.15, Math.max(0.55, distCenter / maxR));
+          const localThresh = baseLabThresh * radialFactor;
+
+          const labDist = minClusterDistLab(L[np], A[np], B[np], bgClusters);
+          // 相邻像素局部跃变屏障（防止在平滑过渡处漫入物体内部）
+          const stepDiff = Math.hypot(
+            (L[np] - L[curr]) * 0.55,
+            A[np] - A[curr],
+            B[np] - B[curr]
+          );
+          const edgeBarrier = grad[np] * 0.22;
+
+          if (labDist + edgeBarrier <= localThresh && stepDiff <= Math.max(14, baseLabThresh * 0.58)) {
+            visited[np] = 1;
+            isBg[np] = 1;
+            queue[qT++] = np;
+          }
+        }
+      }
+
+      const fgMask = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        fgMask[i] = isBg[i] ? 0 : 1;
+      }
+
+      // Step 3: 连通域提纯 + 内部孔洞闭合
+      cleanMaskTopology(fgMask, size, size, pad);
+
+      return { fgMask, imgData };
+    }
+
+    return {
+      segmentSubjectMask,
+      renderStickerFromMask,
+      cleanMaskTopology
+    };
+  })();
+
   function pad2(n) {
     return n < 10 ? '0' + n : '' + n;
   }
@@ -139,12 +671,26 @@ window.ShelfLifeStore = (function () {
     const res = new Date(dt.getTime());
     if (unit === 'days') {
       res.setDate(res.getDate() + num);
+    } else if (unit === 'weeks') {
+      res.setDate(res.getDate() + num * 7);
     } else if (unit === 'months') {
       res.setMonth(res.getMonth() + num);
     } else if (unit === 'years') {
       res.setFullYear(res.getFullYear() + num);
     }
     return formatDateLocal(res);
+  }
+
+  function getAllStorageLocations(storeObj) {
+    const custom = (storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [];
+    return STORAGE_LOCATIONS.concat(custom);
+  }
+
+  function getEnabledStorageLocations(storeObj) {
+    const disabled = new Set((storeObj && Array.isArray(storeObj.disabledStorageIds)) ? storeObj.disabledStorageIds : []);
+    const all = getAllStorageLocations(storeObj);
+    const enabled = all.filter((loc) => !disabled.has(loc.id));
+    return enabled.length > 0 ? enabled : [STORAGE_LOCATIONS[0]];
   }
 
   function diffDaysFromToday(targetYmd) {
@@ -161,16 +707,17 @@ window.ShelfLifeStore = (function () {
     return Math.round((e.getTime() - s.getTime()) / 86400000);
   }
 
-  function getStorageInfo(storageId) {
-    return STORAGE_LOCATIONS.find((s) => s.id === storageId) || STORAGE_LOCATIONS[0];
+  function getStorageInfo(storageId, storeObj) {
+    const all = getAllStorageLocations(storeObj);
+    return all.find((s) => s.id === storageId) || STORAGE_LOCATIONS[0];
   }
 
-  function computeItemStatus(item) {
+  function computeItemStatus(item, storeObj) {
     const isOpened = Boolean(item.isOpened);
     const activeStorageId = (isOpened && item.openedStorage) ? item.openedStorage : (item.initialStorage || 'fridge_cold');
-    const activeStorage = getStorageInfo(activeStorageId);
-    const initialStorage = getStorageInfo(item.initialStorage || 'fridge_cold');
-    const openedStorage = item.openedStorage ? getStorageInfo(item.openedStorage) : null;
+    const activeStorage = getStorageInfo(activeStorageId, storeObj);
+    const initialStorage = getStorageInfo(item.initialStorage || 'fridge_cold', storeObj);
+    const openedStorage = item.openedStorage ? getStorageInfo(item.openedStorage, storeObj) : null;
 
     let unopenedExpiry = item.unopenedExpiryDate || '';
     if (!unopenedExpiry && item.prodDate && item.shelfLifeValue) {
@@ -256,145 +803,316 @@ window.ShelfLifeStore = (function () {
     };
   }
 
-  // 3D 光影写实轮廓贴纸生成器（平滑白边 + 柔和微阴影）
-  function makeSampleStickerSvg(type) {
-    let body = '';
+  // ==================== 使用 Canvas 3D 光影材质渲染 + 真实 SDF 模切白边管线生成拟真示例贴纸 ====================
+  function drawSubjectArtworkOnCanvas(ctx, type, size) {
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.translate(size * 0.5, size * 0.52);
+
     if (type === 'milk') {
-      body = `
-        <g filter="url(#stickerRim)">
-          <path d="M56 64 L78 34 L126 34 L126 176 L56 170 Z" fill="url(#milkFront)"/>
-          <path d="M126 34 L152 58 L152 168 L126 176 Z" fill="url(#milkSide)"/>
-          <path d="M56 64 L78 34 L126 34 L110 64 Z" fill="url(#milkRoof)"/>
-          <path d="M126 34 L152 58 L110 64 Z" fill="#CBD5E1"/>
-          <rect x="76" y="24" width="52" height="11" rx="3.5" fill="#F8FAFC"/>
-          <path d="M56 88 L126 91 L126 140 L56 136 Z" fill="url(#milkBand)"/>
-          <path d="M126 91 L152 84 L152 132 L126 140 Z" fill="#3B6275"/>
-          <circle cx="91" cy="114" r="15" fill="#FFFFFF" opacity="0.95"/>
-          <path d="M91 104 C86 111 85 117 91 120 C97 117 96 111 91 104 Z" fill="#4A7A90"/>
-        </g>`;
+      // 拟真立体玻璃牛奶瓶（圆润瓶身 + 乳白渐变奶液 + 牛皮纸封口帽 + 棉麻绳结 + 极简日系贴标）
+      // 1. 玻璃瓶外轮廓与内部醇厚鲜奶
+      const bottleGrad = ctx.createLinearGradient(-48, -40, 52, 80);
+      bottleGrad.addColorStop(0, '#FFFFFF');
+      bottleGrad.addColorStop(0.55, '#FAF7F0');
+      bottleGrad.addColorStop(1, '#E6E0D4');
+      ctx.fillStyle = bottleGrad;
+      ctx.beginPath();
+      ctx.moveTo(-26, -74);
+      ctx.lineTo(26, -74);
+      ctx.bezierCurveTo(30, -48, 52, -26, 52, 10);
+      ctx.lineTo(52, 74);
+      ctx.quadraticCurveTo(52, 94, 30, 94);
+      ctx.lineTo(-30, 94);
+      ctx.quadraticCurveTo(-52, 94, -52, 74);
+      ctx.lineTo(-52, 10);
+      ctx.bezierCurveTo(-52, -26, -30, -48, -26, -74);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. 顶部褶皱牛皮纸封口帽（带自然波浪下缘）
+      const kraftGrad = ctx.createLinearGradient(-34, -98, 34, -64);
+      kraftGrad.addColorStop(0, '#D4B48C');
+      kraftGrad.addColorStop(0.5, '#BA9568');
+      kraftGrad.addColorStop(1, '#967348');
+      ctx.fillStyle = kraftGrad;
+      ctx.beginPath();
+      ctx.moveTo(-28, -94);
+      ctx.quadraticCurveTo(0, -102, 28, -94);
+      ctx.lineTo(34, -66);
+      ctx.quadraticCurveTo(18, -60, 0, -65);
+      ctx.quadraticCurveTo(-18, -60, -34, -66);
+      ctx.closePath();
+      ctx.fill();
+
+      // 棉麻系绳
+      ctx.strokeStyle = '#6E4F2E';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-30, -73);
+      ctx.quadraticCurveTo(0, -68, 30, -73);
+      ctx.stroke();
+
+      // 3. 瓶身若竹绿与普鲁士蓝和纸腰封
+      ctx.fillStyle = '#4A6B7C';
+      ctx.beginPath();
+      ctx.roundRect(-42, 4, 84, 52, 8);
+      ctx.fill();
+
+      ctx.fillStyle = '#FAF8F3';
+      ctx.beginPath();
+      ctx.roundRect(-36, 10, 72, 40, 5);
+      ctx.fill();
+
+      ctx.fillStyle = '#2B2927';
+      ctx.font = '600 13px "Hiragino Sans", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('北海道牛乳', 0, 29);
+      ctx.fillStyle = '#78736A';
+      ctx.font = '500 9.5px sans-serif';
+      ctx.fillText('FRESH MILK', 0, 43);
+
+      // 4. 玻璃瓶左侧柔和高光反射带
+      const hlGrad = ctx.createLinearGradient(-42, -30, -28, 70);
+      hlGrad.addColorStop(0, 'rgba(255,255,255,0.75)');
+      hlGrad.addColorStop(1, 'rgba(255,255,255,0.15)');
+      ctx.fillStyle = hlGrad;
+      ctx.beginPath();
+      ctx.roundRect(-41, -18, 9, 96, 4.5);
+      ctx.fill();
+    } else if (type === 'berry') {
+      // 拟真立体红颜草莓（双果错落 + 立体凹陷果籽 + 柔光水润质感）
+      // 后侧次果
+      const b2Grad = ctx.createRadialGradient(22, -18, 6, 28, 6, 62);
+      b2Grad.addColorStop(0, '#E05A5A');
+      b2Grad.addColorStop(0.55, '#B02E2E');
+      b2Grad.addColorStop(1, '#6E1414');
+      ctx.fillStyle = b2Grad;
+      ctx.beginPath();
+      ctx.moveTo(26, -42);
+      ctx.bezierCurveTo(66, -42, 74, 12, 48, 56);
+      ctx.bezierCurveTo(32, 80, 10, 80, -2, 56);
+      ctx.bezierCurveTo(-18, 18, -6, -42, 26, -42);
+      ctx.closePath();
+      ctx.fill();
+
+      // 前侧主果
+      const b1Grad = ctx.createRadialGradient(-28, -16, 8, -12, 16, 86);
+      b1Grad.addColorStop(0, '#F27474');
+      b1Grad.addColorStop(0.38, '#CC3333');
+      b1Grad.addColorStop(0.82, '#8F1919');
+      b1Grad.addColorStop(1, '#5E0E0E');
+      ctx.fillStyle = b1Grad;
+      ctx.beginPath();
+      ctx.moveTo(-10, -52);
+      ctx.bezierCurveTo(44, -52, 58, 12, 28, 68);
+      ctx.bezierCurveTo(10, 98, -28, 98, -46, 68);
+      ctx.bezierCurveTo(-76, 12, -62, -52, -10, -52);
+      ctx.closePath();
+      ctx.fill();
+
+      // 果面立体柔光带
+      const shine = ctx.createRadialGradient(-30, -8, 2, -28, -4, 34);
+      shine.addColorStop(0, 'rgba(255, 240, 240, 0.52)');
+      shine.addColorStop(1, 'rgba(255, 240, 240, 0)');
+      ctx.fillStyle = shine;
+      ctx.beginPath();
+      ctx.ellipse(-28, -4, 18, 34, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 立体草莓籽（微暗果窝 + 金黄籽粒）
+      const seeds = [
+        [-34, -8], [-12, -16], [10, -8],
+        [-42, 16], [-20, 10], [2, 14], [20, 18],
+        [-32, 40], [-10, 36], [10, 42],
+        [-20, 64], [-2, 66], [38, 8], [50, 28], [36, 44]
+      ];
+      seeds.forEach(([sx, sy]) => {
+        ctx.fillStyle = 'rgba(60, 8, 8, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 1, 2.8, 3.8, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#F7DC88';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 1.8, 2.7, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 舒展翠绿果萼与果柄
+      const leafG = ctx.createLinearGradient(-40, -82, 40, -36);
+      leafG.addColorStop(0, '#789E72');
+      leafG.addColorStop(1, '#3E5E3C');
+      ctx.fillStyle = leafG;
+      ctx.beginPath();
+      ctx.moveTo(-10, -48);
+      ctx.quadraticCurveTo(-48, -78, -58, -42);
+      ctx.quadraticCurveTo(-32, -34, -10, -48);
+      ctx.moveTo(-10, -48);
+      ctx.quadraticCurveTo(28, -80, 44, -44);
+      ctx.quadraticCurveTo(16, -34, -10, -48);
+      ctx.moveTo(-10, -48);
+      ctx.quadraticCurveTo(-18, -86, 4, -76);
+      ctx.quadraticCurveTo(2, -56, -10, -48);
+      ctx.moveTo(26, -40);
+      ctx.quadraticCurveTo(54, -68, 66, -36);
+      ctx.quadraticCurveTo(44, -30, 26, -40);
+      ctx.fill();
+
+      // 果蒂小茎
+      ctx.strokeStyle = '#4B6B46';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-10, -54);
+      ctx.quadraticCurveTo(-6, -82, 8, -90);
+      ctx.stroke();
     } else if (type === 'sauce') {
-      body = `
-        <g filter="url(#stickerRim)">
-          <rect x="86" y="20" width="32" height="18" rx="6" fill="url(#capRed)"/>
-          <path d="M88 38 H116 L120 62 H84 Z" fill="url(#neckGold)"/>
-          <path d="M84 62 H120 C134 78 142 92 142 112 V166 C142 174 135 180 126 180 H78 C69 180 62 174 62 166 V112 C62 92 70 78 84 62 Z" fill="url(#glassSoy)"/>
-          <path d="M72 96 C72 84 78 74 84 66" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.42" fill="none"/>
-          <rect x="70" y="106" width="5" height="54" rx="2.5" fill="#FFFFFF" opacity="0.25"/>
-          <rect x="74" y="98" width="56" height="58" rx="10" fill="url(#labelCream)"/>
-          <circle cx="102" cy="122" r="14" fill="#92400E" opacity="0.10"/>
-          <rect x="84" y="114" width="36" height="6" rx="3" fill="#5C3A21"/>
-          <rect x="88" y="126" width="28" height="4.5" rx="2.2" fill="#8C6239"/>
-          <rect x="92" y="136" width="20" height="4" rx="2" fill="#B08455"/>
-        </g>`;
-    } else if (type === 'serum') {
-      body = `
-        <g filter="url(#stickerRim)">
-          <path d="M91 22 C91 14 113 14 113 22 V44 H91 Z" fill="url(#dropperBulb)"/>
-          <rect x="83" y="42" width="38" height="15" rx="4" fill="url(#roseGoldCollar)"/>
-          <path d="M68 78 C68 64 78 57 102 57 C126 57 136 64 136 78 V164 C136 173 128 180 118 180 H86 C76 180 68 173 68 164 Z" fill="url(#serumBottle)"/>
-          <rect x="76" y="72" width="6" height="92" rx="3" fill="#FFFFFF" opacity="0.48"/>
-          <rect x="80" y="92" width="44" height="62" rx="8" fill="#FAF8F5" opacity="0.92"/>
-          <rect x="88" y="106" width="28" height="5" rx="2.5" fill="#6E4752"/>
-          <rect x="91" y="118" width="22" height="4" rx="2" fill="#9E737F" opacity="0.8"/>
-          <circle cx="102" cy="137" r="7" fill="#F5ECEE" stroke="#8E5B66" stroke-width="1.5"/>
-        </g>`;
+      // 拟真日式陶瓷/琥珀玻璃酿造酱油壶
+      const bodyGrad = ctx.createLinearGradient(-48, -40, 52, 88);
+      bodyGrad.addColorStop(0, '#59311B');
+      bodyGrad.addColorStop(0.45, '#33180A');
+      bodyGrad.addColorStop(1, '#1A0B04');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-18, -64);
+      ctx.lineTo(18, -64);
+      ctx.bezierCurveTo(38, -36, 52, -8, 52, 28);
+      ctx.lineTo(52, 74);
+      ctx.quadraticCurveTo(52, 94, 32, 94);
+      ctx.lineTo(-32, 94);
+      ctx.quadraticCurveTo(-52, 94, -52, 74);
+      ctx.lineTo(-52, 28);
+      ctx.bezierCurveTo(-52, -8, -38, -36, -18, -64);
+      ctx.closePath();
+      ctx.fill();
+
+      // 原木瓶塞与朱红封口带
+      const woodGrad = ctx.createLinearGradient(-22, -96, 22, -64);
+      woodGrad.addColorStop(0, '#D4B083');
+      woodGrad.addColorStop(1, '#9E7648');
+      ctx.fillStyle = woodGrad;
+      ctx.beginPath();
+      ctx.roundRect(-21, -94, 42, 26, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#A8423B';
+      ctx.fillRect(-19, -70, 38, 10);
+
+      // 和纸竖排风味贴标
+      ctx.fillStyle = '#F7F3E9';
+      ctx.beginPath();
+      ctx.roundRect(-34, -8, 68, 76, 8);
+      ctx.fill();
+
+      ctx.strokeStyle = '#C9BFA8';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-29, -3, 58, 66, 5);
+      ctx.stroke();
+
+      ctx.fillStyle = '#2B2927';
+      ctx.font = '600 14px "Hiragino Sans", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('特选生抽', 0, 24);
+      ctx.fillStyle = '#9E6240';
+      ctx.font = '500 10px sans-serif';
+      ctx.fillText('本酿造 · 零添加', 0, 44);
+
+      // 琥珀玻璃高光弧
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.roundRect(-43, 4, 5, 72, 2.5);
+      ctx.fill();
     } else {
-      body = `
-        <g filter="url(#stickerRim)">
-          <path d="M122 64 C148 64 158 92 146 124 C136 150 118 166 106 164 C94 162 88 138 92 108 C96 80 104 64 122 64 Z" fill="url(#berryDark)"/>
-          <path d="M88 58 C122 58 136 92 120 134 C108 164 92 178 78 178 C64 178 48 162 40 132 C28 90 54 58 88 58 Z" fill="url(#berryMain)"/>
-          <ellipse cx="66" cy="96" rx="10" ry="22" transform="rotate(-18 66 96)" fill="#FFFFFF" opacity="0.34"/>
-          <circle cx="66" cy="112" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="84" cy="102" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="100" cy="116" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="76" cy="132" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="92" cy="142" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="62" cy="144" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="78" cy="158" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <path d="M84 62 C68 44 46 50 44 64 C58 66 72 66 84 62 Z" fill="url(#leafFresh)"/>
-          <path d="M84 62 C98 42 122 46 126 60 C110 66 96 66 84 62 Z" fill="url(#leafFresh)"/>
-          <path d="M84 64 C76 40 92 28 98 38 C96 48 90 56 84 64 Z" fill="#5B7A5E"/>
-        </g>`;
+      // 拟真琥珀茶色玻璃滴管精华瓶（MUJI / Aesop 风格）
+      // 1. 黑色磨砂橡胶滴管头
+      const bulbG = ctx.createLinearGradient(-15, -102, 15, -66);
+      bulbG.addColorStop(0, '#4A4744');
+      bulbG.addColorStop(1, '#242220');
+      ctx.fillStyle = bulbG;
+      ctx.beginPath();
+      ctx.roundRect(-14, -100, 28, 36, 13);
+      ctx.fill();
+
+      // 2. 哑光香槟金中圈
+      const neckG = ctx.createLinearGradient(-24, -68, 24, -48);
+      neckG.addColorStop(0, '#E5D2B5');
+      neckG.addColorStop(0.5, '#C4A882');
+      neckG.addColorStop(1, '#967B56');
+      ctx.fillStyle = neckG;
+      ctx.beginPath();
+      ctx.roundRect(-23, -68, 46, 18, 4);
+      ctx.fill();
+
+      // 3. 茶珀色避光玻璃瓶身
+      const glassG = ctx.createLinearGradient(-46, -50, 48, 92);
+      glassG.addColorStop(0, '#8C583A');
+      glassG.addColorStop(0.5, '#59331E');
+      glassG.addColorStop(1, '#331B0E');
+      ctx.fillStyle = glassG;
+      ctx.beginPath();
+      ctx.moveTo(-22, -50);
+      ctx.lineTo(22, -50);
+      ctx.bezierCurveTo(38, -42, 46, -28, 46, -8);
+      ctx.lineTo(46, 76);
+      ctx.quadraticCurveTo(46, 94, 28, 94);
+      ctx.lineTo(-28, 94);
+      ctx.quadraticCurveTo(-46, 94, -46, 76);
+      ctx.lineTo(-46, -8);
+      ctx.bezierCurveTo(-46, -28, -38, -42, -22, -50);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. 极简米白医药感横纹标签
+      ctx.fillStyle = '#F7F4ED';
+      ctx.beginPath();
+      ctx.roundRect(-38, -6, 76, 72, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#2B2927';
+      ctx.font = '600 12.5px "Hiragino Sans", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('修护精华液', 0, 20);
+      ctx.fillStyle = '#78736A';
+      ctx.font = '500 9.5px sans-serif';
+      ctx.fillText('SERUM · 30mL', 0, 38);
+      ctx.fillStyle = '#B08455';
+      ctx.fillRect(-22, 48, 44, 2);
+
+      // 玻璃瓶高光
+      ctx.fillStyle = 'rgba(255,255,255,0.34)';
+      ctx.beginPath();
+      ctx.roundRect(-39, -22, 5, 102, 2.5);
+      ctx.fill();
     }
 
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 204" width="204" height="204">
-      <defs>
-        <filter id="stickerRim" x="-18%" y="-18%" width="136%" height="140%">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="6.5" result="dilated"/>
-          <feFlood flood-color="#FEFCFB" result="whiteColor"/>
-          <feComposite in="whiteColor" in2="dilated" operator="in" result="whiteOutline"/>
-          <feDropShadow in="whiteOutline" dx="0" dy="6" stdDeviation="7" flood-color="#1E1B18" flood-opacity="0.12" result="withShadow"/>
-          <feMerge>
-            <feMergeNode in="withShadow"/>
-            <feMergeNode in="whiteOutline"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-        <linearGradient id="milkFront" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#FFFFFF"/>
-          <stop offset="100%" stop-color="#F2F0EB"/>
-        </linearGradient>
-        <linearGradient id="milkSide" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#E5E1D8"/>
-          <stop offset="100%" stop-color="#D0C9BC"/>
-        </linearGradient>
-        <linearGradient id="milkRoof" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#6B98AD"/>
-          <stop offset="100%" stop-color="#4A7A90"/>
-        </linearGradient>
-        <linearGradient id="milkBand" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#4A7A90"/>
-          <stop offset="100%" stop-color="#5E8FA6"/>
-        </linearGradient>
-        <linearGradient id="capRed" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#B84A4A"/>
-          <stop offset="100%" stop-color="#8F3434"/>
-        </linearGradient>
-        <linearGradient id="neckGold" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#E6CFA8"/>
-          <stop offset="50%" stop-color="#C49E6C"/>
-          <stop offset="100%" stop-color="#9C7644"/>
-        </linearGradient>
-        <linearGradient id="glassSoy" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#6E3B1E"/>
-          <stop offset="50%" stop-color="#3D1E0D"/>
-          <stop offset="100%" stop-color="#241006"/>
-        </linearGradient>
-        <linearGradient id="labelCream" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#FAF7F0"/>
-          <stop offset="100%" stop-color="#EFE9DC"/>
-        </linearGradient>
-        <linearGradient id="dropperBulb" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#D4A5B0"/>
-          <stop offset="100%" stop-color="#B07B88"/>
-        </linearGradient>
-        <linearGradient id="roseGoldCollar" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#E8D3B3"/>
-          <stop offset="50%" stop-color="#C7A57B"/>
-          <stop offset="100%" stop-color="#9E7B52"/>
-        </linearGradient>
-        <linearGradient id="serumBottle" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#C48B98"/>
-          <stop offset="50%" stop-color="#9E6270"/>
-          <stop offset="100%" stop-color="#6B3B47"/>
-        </linearGradient>
-        <linearGradient id="berryMain" x1="20%" y1="10%" x2="85%" y2="95%">
-          <stop offset="0%" stop-color="#D96B6B"/>
-          <stop offset="45%" stop-color="#B84242"/>
-          <stop offset="100%" stop-color="#7A2222"/>
-        </linearGradient>
-        <linearGradient id="berryDark" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#B84242"/>
-          <stop offset="100%" stop-color="#7A2222"/>
-        </linearGradient>
-        <linearGradient id="leafFresh" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#739476"/>
-          <stop offset="100%" stop-color="#4E6B51"/>
-        </linearGradient>
-      </defs>
-      ${body}
-    </svg>`;
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
+    ctx.restore();
+  }
+
+  const _sampleStickerCache = {};
+  function makeSampleStickerSvg(type) {
+    if (_sampleStickerCache[type]) return _sampleStickerCache[type];
+    if (typeof document === 'undefined') return '';
+    const SIZE = 240;
+    const work = document.createElement('canvas');
+    work.width = SIZE;
+    work.height = SIZE;
+    const wCtx = work.getContext('2d');
+    drawSubjectArtworkOnCanvas(wCtx, type, SIZE);
+
+    const imgData = wCtx.getImageData(0, 0, SIZE, SIZE).data;
+    const fgMask = new Uint8Array(SIZE * SIZE);
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      fgMask[i] = imgData[i * 4 + 3] > 32 ? 1 : 0;
+    }
+
+    const out = document.createElement('canvas');
+    out.width = SIZE;
+    out.height = SIZE;
+    StudioCutoutEngine.renderStickerFromMask(out.getContext('2d'), work, fgMask, SIZE, 6.5);
+    const dataUrl = out.toDataURL('image/png');
+    _sampleStickerCache[type] = dataUrl;
+    return dataUrl;
   }
 
   function createSampleItems() {
@@ -511,6 +1229,8 @@ window.ShelfLifeStore = (function () {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.items)) {
+          if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
+          if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
           return parsed;
         }
       }
@@ -521,8 +1241,11 @@ window.ShelfLifeStore = (function () {
           if (legacy && Array.isArray(legacy.items)) {
             const customItems = legacy.items.filter((it) => it && !String(it.id).startsWith('item_demo_'));
             const initial = {
-              schemaVersion: 3,
+              schemaVersion: 4,
               updatedAt: Date.now(),
+              storageConfigUpdatedAt: Date.now(),
+              customStorages: Array.isArray(legacy.customStorages) ? legacy.customStorages : [],
+              disabledStorageIds: Array.isArray(legacy.disabledStorageIds) ? legacy.disabledStorageIds : [],
               items: customItems.concat(createSampleItems())
             };
             saveStore(initial);
@@ -532,8 +1255,11 @@ window.ShelfLifeStore = (function () {
       }
     } catch (e) {}
     const initial = {
-      schemaVersion: 3,
+      schemaVersion: 4,
       updatedAt: Date.now(),
+      storageConfigUpdatedAt: Date.now(),
+      customStorages: [],
+      disabledStorageIds: [],
       items: createSampleItems()
     };
     saveStore(initial);
@@ -566,6 +1292,7 @@ window.ShelfLifeStore = (function () {
     try {
       const raw =
         localStorage.getItem(SETTINGS_KEY) ||
+        localStorage.getItem('shelflife_keeper_settings_v3') ||
         localStorage.getItem('shelflife_keeper_settings_v2') ||
         localStorage.getItem('shelflife_keeper_settings_v1');
       if (raw) {
@@ -584,11 +1311,15 @@ window.ShelfLifeStore = (function () {
 
   return {
     STORAGE_LOCATIONS,
+    StudioCutoutEngine,
+    drawSubjectArtworkOnCanvas,
     todayStr,
     parseDateLocal,
     formatDateLocal,
     addDurationToDate,
     diffDaysFromToday,
+    getAllStorageLocations,
+    getEnabledStorageLocations,
     getStorageInfo,
     computeItemStatus,
     makeSampleStickerSvg,

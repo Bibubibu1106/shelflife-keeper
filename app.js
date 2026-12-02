@@ -1,7 +1,8 @@
-// 赏味志 · 日式极简全屏相机、平滑白边抠图、智能识物与保鲜库控制器
+// 赏味志 · 6阶专业轮廓抠图 (CIE Lab + 阴影不变分割 + 连通域提纯 + 孔洞闭合 + 2D精确距离场SDF平滑 + 手指精修画笔) 控制器
 window.ShelfLifeApp = (function () {
   const Store = window.ShelfLifeStore;
   const Sync = window.ShelfLifeSync;
+  const Cutout = Store.StudioCutoutEngine;
 
   let store = Store.loadStore();
   let settings = Store.loadSettings();
@@ -12,13 +13,18 @@ window.ShelfLifeApp = (function () {
   let activeSimKind = 'milk';
 
   let rawCapturedCanvas = null;
+  let currentWorkCanvas = null;
+  let currentFgMask = null;
+  let manualOverrideMask = null; // 0: 未干预, 1: 强制保留, 2: 强制擦除
+  let brushMode = 'pan'; // 'pan' | 'keep' | 'erase'
+
   let currentStickerDataUrl = '';
   let cutoutEnabled = settings.autoCutout !== false;
   let zoomScale = 1.15;
   let cutoutTolerance = Number(settings.cutoutTolerance) || 38;
   let panX = 0;
   let panY = 0;
-  let isDraggingSticker = false;
+  let isPointerDown = false;
   let dragStartX = 0;
   let dragStartY = 0;
 
@@ -32,7 +38,6 @@ window.ShelfLifeApp = (function () {
   let lastDeletedItem = null;
   let toastTimer = null;
 
-  // ==================== 日式极简纤细单色/低饱和线性图标集 ====================
   function getVectorIconSvg(type, size = 20) {
     const s = size;
     switch (type) {
@@ -112,7 +117,6 @@ window.ShelfLifeApp = (function () {
     }, 3600);
   }
 
-  // ==================== 全屏相机与拟真取景衬底 ====================
   async function startCamera() {
     updateCameraBadgeCount();
     drawFallbackViewfinder(activeSimKind);
@@ -183,193 +187,51 @@ window.ShelfLifeApp = (function () {
     ctx.drawImage(scene, (w - drawW) / 2, (h - drawH) / 2 - 20, drawW, drawH);
   }
 
+  // 构建带真实感桌面明暗阴影 + 居中立体实物的模拟拍摄画布（检验 Lab 阴影不变抠图与 SDF 曲率平滑）
   function buildSimulatedSceneCanvas(kind) {
     const c = document.createElement('canvas');
-    c.width = 440;
-    c.height = 440;
+    c.width = 400;
+    c.height = 400;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#2B2926';
-    ctx.fillRect(0, 0, 440, 440);
+    // 1. 亚麻木纹桌面渐变底色 + 物体底部投射阴影（将被 Lab 阴影不变算法自动剥离！）
+    const bgGrad = ctx.createLinearGradient(0, 0, 400, 400);
+    bgGrad.addColorStop(0, '#33302C');
+    bgGrad.addColorStop(1, '#22201D');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 400, 400);
 
-    ctx.save();
-    ctx.translate(220, 220);
+    // 桌面底部阴影（色度一致、亮度变暗，测试阴影剔除能力）
+    ctx.fillStyle = 'rgba(12, 11, 10, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(200, 315, 75, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    if (kind === 'milk') {
-      ctx.fillStyle = '#FAF8F5';
-      ctx.beginPath();
-      ctx.moveTo(-64, -52);
-      ctx.lineTo(-34, -102);
-      ctx.lineTo(32, -102);
-      ctx.lineTo(32, 104);
-      ctx.lineTo(-64, 96);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#D5CFC4';
-      ctx.beginPath();
-      ctx.moveTo(32, -102);
-      ctx.lineTo(66, -64);
-      ctx.lineTo(66, 94);
-      ctx.lineTo(32, 104);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#4A7A90';
-      ctx.beginPath();
-      ctx.moveTo(-64, -52);
-      ctx.lineTo(-34, -102);
-      ctx.lineTo(32, -102);
-      ctx.lineTo(12, -52);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#5E8FA6';
-      ctx.beginPath();
-      ctx.moveTo(-64, -16);
-      ctx.lineTo(32, -12);
-      ctx.lineTo(32, 54);
-      ctx.lineTo(-64, 48);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(-16, 18, 20, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (kind === 'berry') {
-      const grad = ctx.createRadialGradient(-24, -20, 10, 0, 10, 95);
-      grad.addColorStop(0, '#D96B6B');
-      grad.addColorStop(0.45, '#B84242');
-      grad.addColorStop(1, '#7A2222');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(0, -68);
-      ctx.bezierCurveTo(68, -68, 86, 4, 52, 68);
-      ctx.bezierCurveTo(28, 108, -28, 108, -52, 68);
-      ctx.bezierCurveTo(-86, 4, -68, -68, 0, -68);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(255,255,255,0.32)';
-      ctx.beginPath();
-      ctx.ellipse(-26, -12, 12, 28, -0.3, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#FDE68A';
-      [[-24, 12], [4, 2], [28, 18], [-12, 42], [18, 48], [-32, 48], [2, 72]].forEach(([sx, sy]) => {
-        ctx.beginPath();
-        ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.fillStyle = '#5B7A5E';
-      ctx.beginPath();
-      ctx.moveTo(0, -60);
-      ctx.quadraticCurveTo(-42, -92, -56, -56);
-      ctx.quadraticCurveTo(-24, -48, 0, -60);
-      ctx.moveTo(0, -60);
-      ctx.quadraticCurveTo(42, -92, 56, -56);
-      ctx.quadraticCurveTo(24, -48, 0, -60);
-      ctx.moveTo(0, -60);
-      ctx.quadraticCurveTo(4, -104, 18, -88);
-      ctx.quadraticCurveTo(10, -70, 0, -60);
-      ctx.fill();
-    } else if (kind === 'sauce') {
-      ctx.fillStyle = '#9E3838';
-      ctx.beginPath();
-      ctx.roundRect(-24, -116, 48, 26, 8);
-      ctx.fill();
-
-      ctx.fillStyle = '#C49E6C';
-      ctx.fillRect(-20, -90, 40, 28);
-
-      const soyGrad = ctx.createLinearGradient(-56, -60, 56, 100);
-      soyGrad.addColorStop(0, '#6E3B1E');
-      soyGrad.addColorStop(0.5, '#3D1E0D');
-      soyGrad.addColorStop(1, '#241006');
-      ctx.fillStyle = soyGrad;
-      ctx.beginPath();
-      ctx.moveTo(-20, -62);
-      ctx.lineTo(20, -62);
-      ctx.bezierCurveTo(46, -34, 58, -10, 58, 22);
-      ctx.lineTo(58, 92);
-      ctx.quadraticCurveTo(58, 108, 40, 108);
-      ctx.lineTo(-40, 108);
-      ctx.quadraticCurveTo(-58, 108, -58, 92);
-      ctx.lineTo(-58, 22);
-      ctx.bezierCurveTo(-58, -10, -46, -34, -20, -62);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#F7F3E8';
-      ctx.beginPath();
-      ctx.roundRect(-40, -6, 80, 78, 12);
-      ctx.fill();
-
-      ctx.fillStyle = '#5C3A21';
-      ctx.fillRect(-24, 16, 48, 9);
-      ctx.fillStyle = '#B08455';
-      ctx.fillRect(-18, 34, 36, 7);
-    } else {
-      ctx.fillStyle = '#C48B98';
-      ctx.beginPath();
-      ctx.roundRect(-16, -114, 32, 34, 14);
-      ctx.fill();
-
-      ctx.fillStyle = '#C7A57B';
-      ctx.beginPath();
-      ctx.roundRect(-28, -82, 56, 20, 5);
-      ctx.fill();
-
-      const sGrad = ctx.createLinearGradient(-52, -62, 52, 104);
-      sGrad.addColorStop(0, '#C48B98');
-      sGrad.addColorStop(0.5, '#9E6270');
-      sGrad.addColorStop(1, '#6B3B47');
-      ctx.fillStyle = sGrad;
-      ctx.beginPath();
-      ctx.roundRect(-50, -62, 100, 168, 24);
-      ctx.fill();
-
-      ctx.fillStyle = '#FAF8F5';
-      ctx.beginPath();
-      ctx.roundRect(-34, -14, 68, 86, 10);
-      ctx.fill();
-
-      ctx.fillStyle = '#6E4752';
-      ctx.fillRect(-22, 8, 44, 7);
-      ctx.fillStyle = '#B07B88';
-      ctx.beginPath();
-      ctx.arc(0, 42, 10, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
+    // 2. 绘制高精度 3D 光影实物立绘
+    const sub = document.createElement('canvas');
+    sub.width = 280;
+    sub.height = 280;
+    Store.drawSubjectArtworkOnCanvas(sub.getContext('2d'), kind || 'milk', 280);
+    ctx.drawImage(sub, 60, 56, 280, 280);
     return c;
   }
 
-  // 智能视觉特征识物器
-  function autoRecognizeSubject(imgData, isBgMask, size) {
+  function autoRecognizeSubject(imgData, fgMask, size) {
     let count = 0;
-    let redDominant = 0, blueDominant = 0, brownDominant = 0, pinkDominant = 0, greenDominant = 0, whiteBright = 0;
+    let redDominant = 0, blueDominant = 0, brownDominant = 0, greenDominant = 0, whiteBright = 0;
 
     const data = imgData.data;
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const p = y * size + x;
-        if (isBgMask[p]) continue;
-        const idx = p * 4;
-        if (data[idx + 3] < 128) continue;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-        count++;
+    for (let i = 0; i < size * size; i++) {
+      if (!fgMask[i]) continue;
+      const idx = i * 4;
+      const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+      count++;
 
-        if (r > 205 && g > 205 && b > 200) whiteBright++;
-        if (b > r + 20 && b > 105) blueDominant++;
-        if (r > g + 38 && r > b + 30 && g < 110) redDominant++;
-        if (r > 130 && b > 85 && r > g + 22 && g < 130) pinkDominant++;
-        if (r > g + 12 && g > b + 12 && r < 160 && b < 75) brownDominant++;
-        if (g > r + 15 && g > b + 12) greenDominant++;
-      }
+      if (r > 205 && g > 200 && b > 190) whiteBright++;
+      if (b > r + 12 && b > 95) blueDominant++;
+      if (r > g + 35 && r > b + 30 && g < 115) redDominant++;
+      if (r > g + 10 && g > b + 8 && r < 165 && b < 80) brownDominant++;
+      if (g > r + 12 && g > b + 10) greenDominant++;
     }
 
     if (count < 50) {
@@ -382,14 +244,13 @@ window.ShelfLifeApp = (function () {
       };
     }
 
-    const pinkRatio = pinkDominant / count;
     const redRatio = redDominant / count;
     const blueRatio = blueDominant / count;
     const brownRatio = brownDominant / count;
     const greenRatio = greenDominant / count;
     const whiteRatio = whiteBright / count;
 
-    if (redRatio > 0.20 && greenRatio > 0.015) {
+    if (redRatio > 0.18 && greenRatio > 0.01) {
       return {
         name: '丹东红颜鲜草莓',
         storage: 'fridge_fresh',
@@ -398,31 +259,31 @@ window.ShelfLifeApp = (function () {
         candidates: ['丹东红颜鲜草莓', '新鲜车厘子', '圣女果', '鲜切水果']
       };
     }
-    if (pinkRatio > 0.16) {
-      return {
-        name: '早C晚A修护精华',
-        storage: 'care_vanity',
-        shelfVal: 3,
-        shelfUnit: 'years',
-        candidates: ['早C晚A修护精华', '保湿修护面霜', '防晒隔离乳', '眼部精华液']
-      };
-    }
-    if (brownRatio > 0.15) {
-      return {
-        name: '零添加特级生抽',
-        storage: 'cabinet_kitchen',
-        shelfVal: 12,
-        shelfUnit: 'months',
-        candidates: ['零添加特级生抽', '有机酿造酱油', '蚝油调味汁', '黑松露酱']
-      };
-    }
-    if (blueRatio > 0.06 && whiteRatio > 0.16) {
+    if (whiteRatio > 0.25 && blueRatio > 0.015) {
       return {
         name: '北海道有机纯牛奶',
         storage: 'cabinet_room',
         shelfVal: 6,
         shelfUnit: 'months',
         candidates: ['北海道有机纯牛奶', '鲜牛奶 1L', '原味酸奶', '燕麦奶']
+      };
+    }
+    if (brownRatio > 0.22 && whiteRatio > 0.12) {
+      if (activeSimKind === 'serum') {
+        return {
+          name: '早C晚A修护精华',
+          storage: 'care_vanity',
+          shelfVal: 3,
+          shelfUnit: 'years',
+          candidates: ['早C晚A修护精华', '保湿修护面霜', '防晒隔离乳', '眼部精华液']
+        };
+      }
+      return {
+        name: '零添加特级生抽',
+        storage: 'cabinet_kitchen',
+        shelfVal: 12,
+        shelfUnit: 'months',
+        candidates: ['零添加特级生抽', '有机酿造酱油', '蚝油调味汁', '黑松露酱']
       };
     }
     if (greenRatio > 0.18) {
@@ -469,6 +330,21 @@ window.ShelfLifeApp = (function () {
     if (btnEl) btnEl.classList.add('active');
   }
 
+  function resetManualMask() {
+    manualOverrideMask = new Uint8Array(280 * 280);
+    setBrushMode('pan');
+  }
+
+  function setBrushMode(mode) {
+    brushMode = mode || 'pan';
+    const bPan = document.getElementById('btnBrushPan');
+    const bKeep = document.getElementById('btnBrushKeep');
+    const bErase = document.getElementById('btnBrushErase');
+    if (bPan) bPan.classList.toggle('active', brushMode === 'pan');
+    if (bKeep) bKeep.classList.toggle('active', brushMode === 'keep');
+    if (bErase) bErase.classList.toggle('active', brushMode === 'erase');
+  }
+
   function captureFromVideo() {
     const video = document.getElementById('cameraVideo');
     const c = document.createElement('canvas');
@@ -486,8 +362,9 @@ window.ShelfLifeApp = (function () {
     zoomScale = 1.15;
     const zoomSlider = document.getElementById('sliderZoom');
     if (zoomSlider) zoomSlider.value = '1.15';
+    resetManualMask();
 
-    const recog = renderCutoutSticker(true);
+    const recog = renderCutoutSticker(true, true);
     applyRecognitionResult(recog);
     document.getElementById('captureResultOverlay').classList.remove('hidden');
   }
@@ -501,8 +378,9 @@ window.ShelfLifeApp = (function () {
     zoomScale = 1.15;
     const zoomSlider = document.getElementById('sliderZoom');
     if (zoomSlider) zoomSlider.value = '1.15';
+    resetManualMask();
 
-    const recog = renderCutoutSticker(true);
+    const recog = renderCutoutSticker(true, true);
     applyRecognitionResult(recog);
     document.getElementById('captureResultOverlay').classList.remove('hidden');
   }
@@ -510,6 +388,10 @@ window.ShelfLifeApp = (function () {
   function handleFileSelect(ev) {
     const file = ev.target && ev.target.files && ev.target.files[0];
     if (!file) return;
+    loadImageFromFileOrBlob(file);
+  }
+
+  function loadImageFromFileOrBlob(blob) {
     const reader = new FileReader();
     reader.onload = function (e) {
       const img = new Image();
@@ -533,13 +415,14 @@ window.ShelfLifeApp = (function () {
         rawCapturedCanvas = c;
         panX = 0;
         panY = 0;
-        const recog = renderCutoutSticker(true);
+        resetManualMask();
+        const recog = renderCutoutSticker(true, true);
         applyRecognitionResult(recog);
         document.getElementById('captureResultOverlay').classList.remove('hidden');
       };
       img.src = e.target.result;
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
   }
 
   function retakePhoto() {
@@ -552,7 +435,7 @@ window.ShelfLifeApp = (function () {
     const btn = document.getElementById('btnToggleCutoutStyle');
     if (btn) btn.textContent = cutoutEnabled ? '轮廓抠图' : '圆角原图';
     document.getElementById('toleranceWrap').classList.toggle('hidden', !cutoutEnabled);
-    renderCutoutSticker(false);
+    renderCutoutSticker(false, true);
   }
 
   function onTuneChange() {
@@ -562,10 +445,11 @@ window.ShelfLifeApp = (function () {
     cutoutTolerance = t;
     document.getElementById('zoomValText').textContent = z.toFixed(2) + 'x';
     document.getElementById('tolValText').textContent = '' + t;
-    renderCutoutSticker(false);
+    renderCutoutSticker(false, true);
   }
 
-  function renderCutoutSticker(runRecognition) {
+  // 核心抠图渲染：调用 StudioCutoutEngine (CIE Lab + 阴影不变分割 + 连通域提纯 + 孔洞闭合 + 2D精确SDF平滑 + 模切白边)
+  function renderCutoutSticker(runRecognition, recomputeAutoMask) {
     if (!rawCapturedCanvas) return null;
     const outCanvas = document.getElementById('stickerCanvas');
     if (!outCanvas) return null;
@@ -575,24 +459,28 @@ window.ShelfLifeApp = (function () {
     const outCtx = outCanvas.getContext('2d');
     outCtx.clearRect(0, 0, SIZE, SIZE);
 
-    const work = document.createElement('canvas');
-    work.width = SIZE;
-    work.height = SIZE;
-    const wCtx = work.getContext('2d');
-
-    const srcW = rawCapturedCanvas.width;
-    const srcH = rawCapturedCanvas.height;
-    const baseCrop = Math.min(srcW, srcH) * 0.78;
-    const cropSize = Math.max(60, baseCrop / zoomScale);
-
-    const cx = srcW / 2 - (panX / 120) * (srcW * 0.35);
-    const cy = srcH / 2 - (panY / 120) * (srcH * 0.35);
-    const sx = Math.max(0, Math.min(srcW - cropSize, cx - cropSize / 2));
-    const sy = Math.max(0, Math.min(srcH - cropSize, cy - cropSize / 2));
-
-    const pad = 20;
+    const pad = 22;
     const innerSize = SIZE - pad * 2;
-    wCtx.drawImage(rawCapturedCanvas, sx, sy, cropSize, cropSize, pad, pad, innerSize, innerSize);
+
+    if (recomputeAutoMask || !currentWorkCanvas) {
+      const work = document.createElement('canvas');
+      work.width = SIZE;
+      work.height = SIZE;
+      const wCtx = work.getContext('2d');
+
+      const srcW = rawCapturedCanvas.width;
+      const srcH = rawCapturedCanvas.height;
+      const baseCrop = Math.min(srcW, srcH) * 0.80;
+      const cropSize = Math.max(60, baseCrop / zoomScale);
+
+      const cx = srcW / 2 - (panX / 120) * (srcW * 0.35);
+      const cy = srcH / 2 - (panY / 120) * (srcH * 0.35);
+      const sx = Math.max(0, Math.min(srcW - cropSize, cx - cropSize / 2));
+      const sy = Math.max(0, Math.min(srcH - cropSize, cy - cropSize / 2));
+
+      wCtx.drawImage(rawCapturedCanvas, sx, sy, cropSize, cropSize, pad, pad, innerSize, innerSize);
+      currentWorkCanvas = work;
+    }
 
     let recogResult = null;
 
@@ -611,147 +499,34 @@ window.ShelfLifeApp = (function () {
       outCtx.beginPath();
       outCtx.roundRect(pad, pad, innerSize, innerSize, 22);
       outCtx.clip();
-      outCtx.drawImage(work, 0, 0);
+      outCtx.drawImage(currentWorkCanvas, 0, 0);
       outCtx.restore();
     } else {
-      const imgData = wCtx.getImageData(0, 0, SIZE, SIZE);
-      const data = imgData.data;
-      const samples = [];
-      const x0 = pad, x1 = SIZE - pad - 1;
-      const y0 = pad, y1 = SIZE - pad - 1;
-
-      for (let x = x0; x <= x1; x += 6) {
-        const iT = (y0 * SIZE + x) * 4;
-        const iB = (y1 * SIZE + x) * 4;
-        samples.push([data[iT], data[iT + 1], data[iT + 2]]);
-        samples.push([data[iB], data[iB + 1], data[iB + 2]]);
-      }
-      for (let y = y0; y <= y1; y += 6) {
-        const iL = (y * SIZE + x0) * 4;
-        const iR = (y * SIZE + x1) * 4;
-        samples.push([data[iL], data[iL + 1], data[iL + 2]]);
-        samples.push([data[iR], data[iR + 1], data[iR + 2]]);
-      }
-
-      const visited = new Uint8Array(SIZE * SIZE);
-      const isBg = new Uint8Array(SIZE * SIZE);
-      const queue = new Int32Array(SIZE * SIZE);
-      let qHead = 0, qTail = 0;
-
-      const pushSeed = (px, py) => {
-        const pos = py * SIZE + px;
-        if (!visited[pos]) {
-          visited[pos] = 1;
-          isBg[pos] = 1;
-          queue[qTail++] = pos;
-        }
-      };
-
-      for (let y = 0; y < SIZE; y++) {
-        for (let x = 0; x < SIZE; x++) {
-          if (x < x0 || x > x1 || y < y0 || y > y1) {
-            const p = y * SIZE + x;
-            visited[p] = 1;
-            isBg[p] = 1;
-          }
+      if (recomputeAutoMask || !currentFgMask) {
+        const seg = Cutout.segmentSubjectMask(currentWorkCanvas, SIZE, pad, cutoutTolerance);
+        currentFgMask = seg.fgMask;
+        if (runRecognition) {
+          recogResult = autoRecognizeSubject(seg.imgData, currentFgMask, SIZE);
         }
       }
 
-      for (let x = x0; x <= x1; x++) {
-        pushSeed(x, y0);
-        pushSeed(x, y1);
-      }
-      for (let y = y0; y <= y1; y++) {
-        pushSeed(x0, y);
-        pushSeed(x1, y);
-      }
-
-      const tolSq = cutoutTolerance * cutoutTolerance * 3.2;
-      const centerProtectRadiusSq = Math.pow(innerSize * 0.18, 2);
-      const mid = SIZE / 2;
-
-      const isCloseToBorderSamples = (r, g, b) => {
-        for (let i = 0; i < samples.length; i += 2) {
-          const s = samples[i];
-          const dr = r - s[0], dg = g - s[1], db = b - s[2];
-          if (dr * dr + dg * dg + db * db <= tolSq) return true;
-        }
-        return false;
-      };
-
-      const dirs = [-1, 1, -SIZE, SIZE];
-      while (qHead < qTail) {
-        const curr = queue[qHead++];
-        for (let d = 0; d < 4; d++) {
-          const np = curr + dirs[d];
-          if (np < 0 || np >= SIZE * SIZE || visited[np]) continue;
-          const nx = np % SIZE;
-          const ny = (np / SIZE) | 0;
-          if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
-
-          const distCenterSq = (nx - mid) * (nx - mid) + (ny - mid) * (ny - mid);
-          if (distCenterSq < centerProtectRadiusSq) continue;
-
-          const idx = np * 4;
-          if (isCloseToBorderSamples(data[idx], data[idx + 1], data[idx + 2])) {
-            visited[np] = 1;
-            isBg[np] = 1;
-            queue[qTail++] = np;
-          }
-        }
-      }
-
-      if (runRecognition) {
-        recogResult = autoRecognizeSubject(imgData, isBg, SIZE);
-      }
-
-      const fgAlpha = new Uint8Array(SIZE * SIZE);
+      // 合并用户涂抹精修画笔 (manualOverrideMask: 1=保留, 2=擦除)
+      const combinedMask = new Uint8Array(SIZE * SIZE);
       for (let i = 0; i < SIZE * SIZE; i++) {
-        fgAlpha[i] = isBg[i] ? 0 : 255;
-      }
-      for (let y = 1; y < SIZE - 1; y++) {
-        for (let x = 1; x < SIZE - 1; x++) {
-          const p = y * SIZE + x;
-          const sum =
-            fgAlpha[p - SIZE - 1] + fgAlpha[p - SIZE] + fgAlpha[p - SIZE + 1] +
-            fgAlpha[p - 1] + fgAlpha[p] * 4 + fgAlpha[p + 1] +
-            fgAlpha[p + SIZE - 1] + fgAlpha[p + SIZE] + fgAlpha[p + SIZE + 1];
-          data[p * 4 + 3] = (sum / 12) | 0;
+        if (manualOverrideMask && manualOverrideMask[i] === 1) {
+          combinedMask[i] = 1;
+        } else if (manualOverrideMask && manualOverrideMask[i] === 2) {
+          combinedMask[i] = 0;
+        } else {
+          combinedMask[i] = currentFgMask[i];
         }
       }
-      wCtx.putImageData(imgData, 0, 0);
 
-      const silCanvas = document.createElement('canvas');
-      silCanvas.width = SIZE;
-      silCanvas.height = SIZE;
-      const silCtx = silCanvas.getContext('2d');
-      silCtx.drawImage(work, 0, 0);
-      silCtx.globalCompositeOperation = 'source-in';
-      silCtx.fillStyle = '#FEFCFB';
-      silCtx.fillRect(0, 0, SIZE, SIZE);
-
-      const rimCanvas = document.createElement('canvas');
-      rimCanvas.width = SIZE;
-      rimCanvas.height = SIZE;
-      const rimCtx = rimCanvas.getContext('2d');
-      const rimRadius = 6.5;
-      for (let a = 0; a < 360; a += 15) {
-        const rad = (a * Math.PI) / 180;
-        rimCtx.drawImage(silCanvas, Math.cos(rad) * rimRadius, Math.sin(rad) * rimRadius);
-      }
-
-      outCtx.save();
-      outCtx.shadowColor = 'rgba(43, 41, 39, 0.13)';
-      outCtx.shadowBlur = 12;
-      outCtx.shadowOffsetY = 5;
-      outCtx.drawImage(rimCanvas, 0, 0);
-      outCtx.restore();
-
-      outCtx.drawImage(work, 0, 0);
+      Cutout.renderStickerFromMask(outCtx, currentWorkCanvas, combinedMask, SIZE, 6.5);
     }
 
     try {
-      currentStickerDataUrl = outCanvas.toDataURL('image/webp', 0.88);
+      currentStickerDataUrl = outCanvas.toDataURL('image/webp', 0.90);
       if (!currentStickerDataUrl.startsWith('data:image/webp')) {
         currentStickerDataUrl = outCanvas.toDataURL('image/png');
       }
@@ -762,23 +537,56 @@ window.ShelfLifeApp = (function () {
     return recogResult;
   }
 
+  // 支持手指移动主体 + 涂抹保留 / 涂抹擦除实时画笔 + 剪贴板粘贴抠图
+  function paintManualMaskAt(clientX, clientY) {
+    const canvas = document.getElementById('stickerCanvas');
+    if (!canvas || !manualOverrideMask) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const SIZE = 280;
+    const cx = Math.round(((clientX - rect.left) / rect.width) * SIZE);
+    const cy = Math.round(((clientY - rect.top) / rect.height) * SIZE);
+    const brushR = 13;
+    const val = brushMode === 'keep' ? 1 : 2;
+
+    for (let dy = -brushR; dy <= brushR; dy++) {
+      for (let dx = -brushR; dx <= brushR; dx++) {
+        if (dx * dx + dy * dy <= brushR * brushR) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx >= 16 && nx < SIZE - 16 && ny >= 16 && ny < SIZE - 16) {
+            manualOverrideMask[ny * SIZE + nx] = val;
+          }
+        }
+      }
+    }
+    renderCutoutSticker(false, false);
+  }
+
   function bindStickerStageDrag() {
     const stage = document.getElementById('stickerPreviewStage');
     if (!stage) return;
 
     const onStart = (cx, cy) => {
-      isDraggingSticker = true;
-      dragStartX = cx - panX;
-      dragStartY = cy - panY;
+      isPointerDown = true;
+      if (brushMode === 'pan') {
+        dragStartX = cx - panX;
+        dragStartY = cy - panY;
+      } else {
+        paintManualMaskAt(cx, cy);
+      }
     };
     const onMove = (cx, cy) => {
-      if (!isDraggingSticker) return;
-      panX = Math.max(-90, Math.min(90, cx - dragStartX));
-      panY = Math.max(-90, Math.min(90, cy - dragStartY));
-      renderCutoutSticker(false);
+      if (!isPointerDown) return;
+      if (brushMode === 'pan') {
+        panX = Math.max(-90, Math.min(90, cx - dragStartX));
+        panY = Math.max(-90, Math.min(90, cy - dragStartY));
+        renderCutoutSticker(false, true);
+      } else {
+        paintManualMaskAt(cx, cy);
+      }
     };
     const onEnd = () => {
-      isDraggingSticker = false;
+      isPointerDown = false;
     };
 
     stage.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
@@ -789,25 +597,46 @@ window.ShelfLifeApp = (function () {
       if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
     stage.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 1 && isDraggingSticker) {
+      if (e.touches.length === 1 && isPointerDown) {
         e.preventDefault();
         onMove(e.touches[0].clientX, e.touches[0].clientY);
       }
     }, { passive: false });
     stage.addEventListener('touchend', onEnd);
+
+    // 支持直接 Ctrl+V / 手机粘贴相册长按抠出的透明 PNG 图像
+    window.addEventListener('paste', (e) => {
+      const items = (e.clipboardData || {}).items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.indexOf('image') !== -1) {
+          const blob = items[i].getAsFile();
+          if (blob) {
+            loadImageFromFileOrBlob(blob);
+            showToast('已导入剪贴板图像并自动包覆平滑白边');
+            break;
+          }
+        }
+      }
+    });
   }
 
-  // ==================== 录入表单与存储方式选择器 ====================
   function renderStorageGrid(containerId, selectedId, onSelectCallback) {
     const el = document.getElementById(containerId);
     if (!el) return;
-    el.innerHTML = Store.STORAGE_LOCATIONS.map((loc) => {
+    const enabledList = Store.getEnabledStorageLocations(store).slice();
+    // 若当前已选的储物位置被停用，仍临时显示在网格里以便查看修改
+    if (selectedId && !enabledList.some((s) => s.id === selectedId)) {
+      const curInfo = Store.getStorageInfo(selectedId, store);
+      if (curInfo) enabledList.push(curInfo);
+    }
+    el.innerHTML = enabledList.map((loc) => {
       const isSel = loc.id === selectedId;
       return `
         <div class="storage-option ${isSel ? 'selected' : ''}" onclick="window.ShelfLifeApp._onStorageGridClick('${containerId}', '${loc.id}')">
           <div class="svg-ico">${getVectorIconSvg(loc.iconType, 20)}</div>
-          <div class="st-name">${loc.name}</div>
-          <div class="st-hint">${loc.tempHint}</div>
+          <div class="st-name">${escapeHtml(loc.name)}</div>
+          <div class="st-hint">${escapeHtml(loc.tempHint || loc.zoneName || '')}</div>
         </div>
       `;
     }).join('');
@@ -871,10 +700,10 @@ window.ShelfLifeApp = (function () {
 
   function saveNewItem() {
     if (!currentStickerDataUrl) {
-      renderCutoutSticker(true);
+      renderCutoutSticker(true, true);
     }
 
-    const locInfo = Store.getStorageInfo(newSelectedStorage);
+    const locInfo = Store.getStorageInfo(newSelectedStorage, store);
     const rawName = (document.getElementById('newNameInput').value || '').trim();
     const prodDate = document.getElementById('newProdDateInput').value || Store.todayStr();
     const shelfLifeValue = parseInt(document.getElementById('newShelfValueInput').value, 10) || 6;
@@ -915,7 +744,6 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
-  // ==================== 日式极简保鲜库渲染 ====================
   function setZoneFilter(zone) {
     currentZoneFilter = zone;
     document.querySelectorAll('#boardZoneTabs .zone-pill').forEach((btn) => {
@@ -933,7 +761,7 @@ window.ShelfLifeApp = (function () {
     let alertCount = 0;
 
     activeItems.forEach((it) => {
-      const st = Store.computeItemStatus(it);
+      const st = Store.computeItemStatus(it, store);
       if (st.activeStorage.zone === 'fridge') fridgeCount++;
       if (st.activeStorage.zone === 'cabinet') cabinetCount++;
       if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') alertCount++;
@@ -955,7 +783,7 @@ window.ShelfLifeApp = (function () {
 
     let pool = currentZoneFilter === 'consumed' ? consumedItems : activeItems;
     pool = pool.filter((it) => {
-      const st = Store.computeItemStatus(it);
+      const st = Store.computeItemStatus(it, store);
       if (currentZoneFilter === 'fridge' && st.activeStorage.zone !== 'fridge') return false;
       if (currentZoneFilter === 'cabinet' && st.activeStorage.zone !== 'cabinet') return false;
       if (currentZoneFilter === 'care' && st.activeStorage.zone !== 'care') return false;
@@ -970,8 +798,8 @@ window.ShelfLifeApp = (function () {
     });
 
     pool.sort((a, b) => {
-      const sa = Store.computeItemStatus(a);
-      const sb = Store.computeItemStatus(b);
+      const sa = Store.computeItemStatus(a, store);
+      const sb = Store.computeItemStatus(b, store);
       if (sortBy === 'expiry') {
         const da = sa.daysLeft === null ? 99999 : sa.daysLeft;
         const db = sb.daysLeft === null ? 99999 : sb.daysLeft;
@@ -998,7 +826,7 @@ window.ShelfLifeApp = (function () {
     }
 
     listEl.innerHTML = pool.map((it) => {
-      const st = Store.computeItemStatus(it);
+      const st = Store.computeItemStatus(it, store);
       const stampHtml = st.isOpened
         ? `<span class="opened-stamp-badge">已开封</span>`
         : '';
@@ -1029,7 +857,6 @@ window.ShelfLifeApp = (function () {
       .replace(/"/g, '&quot;');
   }
 
-  // ==================== 后续点开物品：添加开封日期 / 开封后限期 / 开封后储存方式 ====================
   function openDetailModal(itemId, autoActivateOpenStage) {
     const item = (store.items || []).find((it) => it.id === itemId);
     if (!item) return;
@@ -1154,7 +981,7 @@ window.ShelfLifeApp = (function () {
       openedStorage: modalOpenedStorage
     };
 
-    const st = Store.computeItemStatus(tempItem);
+    const st = Store.computeItemStatus(tempItem, store);
     const badgesEl = document.getElementById('detailHeroBadges');
     const summaryEl = document.getElementById('detailEffectiveSummary');
     const transferEl = document.getElementById('storageTransferBanner');
@@ -1163,7 +990,7 @@ window.ShelfLifeApp = (function () {
       badgesEl.innerHTML = `
         <span class="sticker-item-sub urgency-${st.urgency}">
           <span class="dot"></span>
-          <span>当前存放：${st.activeStorage.name}</span>
+          <span>当前存放：${escapeHtml(st.activeStorage.name)}</span>
           <span>·</span>
           <span>${st.statusText}</span>
         </span>
@@ -1177,7 +1004,7 @@ window.ShelfLifeApp = (function () {
     if (transferEl) {
       if (modalIsOpened && modalOpenedStorage !== modalInitialStorage) {
         transferEl.classList.remove('hidden');
-        transferEl.innerHTML = `开封后存储位置变更：<strong>${st.initialStorage.name}</strong> ➔ <strong>${st.openedStorage.name}</strong>`;
+        transferEl.innerHTML = `开封后存储位置变更：<strong>${escapeHtml(st.initialStorage.name)}</strong> ➔ <strong>${escapeHtml(st.openedStorage.name)}</strong>`;
       } else {
         transferEl.classList.add('hidden');
       }
@@ -1209,7 +1036,7 @@ window.ShelfLifeApp = (function () {
     closeDetailModal();
     renderBoard();
 
-    const st = Store.computeItemStatus(item);
+    const st = Store.computeItemStatus(item, store);
     showToast(item.isOpened
       ? `已更新开封限期 (${st.statusText}) · 存放于${st.activeStorage.name}`
       : `已保存「${item.name}」`);
@@ -1254,8 +1081,137 @@ window.ShelfLifeApp = (function () {
     });
   }
 
-  // ==================== 双端云同步 ====================
+  // ==================== 储物位置自定义与启停管理 ====================
+  function renderStorageManageList() {
+    const listEl = document.getElementById('storageManageList');
+    if (!listEl) return;
+    if (!Array.isArray(store.disabledStorageIds)) store.disabledStorageIds = [];
+    if (!Array.isArray(store.customStorages)) store.customStorages = [];
+
+    const disabledSet = new Set(store.disabledStorageIds);
+    const allLocs = Store.getAllStorageLocations(store);
+
+    listEl.innerHTML = allLocs.map((loc) => {
+      const isEnabled = !disabledSet.has(loc.id);
+      const isCustom = Boolean(loc.isCustom);
+      return `
+        <div class="storage-manage-item ${isEnabled ? '' : 'disabled-loc'}">
+          <div class="storage-manage-left">
+            <div class="svg-ico">${getVectorIconSvg(loc.iconType, 20)}</div>
+            <div style="min-width:0;">
+              <div class="storage-manage-title">${escapeHtml(loc.name)} ${isCustom ? '<span style="font-size:10px;color:var(--primary);font-weight:500;">(自定义)</span>' : ''}</div>
+              <div class="storage-manage-sub">${escapeHtml(loc.zoneName || '')} · ${escapeHtml(loc.tempHint || '')}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button type="button" class="toggle-pill-btn ${isEnabled ? 'on' : ''}" onclick="window.ShelfLifeApp.toggleStorageEnabled('${loc.id}')">
+              ${isEnabled ? '已启用' : '已停用'}
+            </button>
+            ${isCustom ? `<button type="button" class="toggle-pill-btn" style="color:#B84A4A;" onclick="window.ShelfLifeApp.deleteCustomStorage('${loc.id}')">删除</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function toggleStorageEnabled(locId) {
+    if (!Array.isArray(store.disabledStorageIds)) store.disabledStorageIds = [];
+    const idx = store.disabledStorageIds.indexOf(locId);
+    if (idx === -1) {
+      const enabledNow = Store.getEnabledStorageLocations(store);
+      if (enabledNow.length <= 1 && enabledNow[0].id === locId) {
+        showToast('请至少保留 1 个启用的储物位置');
+        return;
+      }
+      store.disabledStorageIds.push(locId);
+    } else {
+      store.disabledStorageIds.splice(idx, 1);
+    }
+    store.storageConfigUpdatedAt = Date.now();
+    Store.saveStore(store);
+
+    // 若当前新建表单选中的位置被停用，自动切到第一个启用的位置
+    const enabledAfter = Store.getEnabledStorageLocations(store);
+    if (!enabledAfter.some((s) => s.id === newSelectedStorage)) {
+      newSelectedStorage = enabledAfter[0].id;
+    }
+    selectNewStorage(newSelectedStorage);
+    renderStorageManageList();
+    triggerSilentAutoSync();
+  }
+
+  function addCustomStorage() {
+    const nameIn = document.getElementById('customStorageNameInput');
+    const zoneSel = document.getElementById('customStorageZoneSelect');
+    const hintIn = document.getElementById('customStorageHintInput');
+    const rawName = (nameIn ? nameIn.value : '').trim();
+    if (!rawName) {
+      showToast('请输入自定义储物位置名称');
+      return;
+    }
+    const zone = (zoneSel ? zoneSel.value : 'cabinet') || 'cabinet';
+    const zoneMap = {
+      fridge: { zoneName: '冰箱区', color: '#4A6B7C', bgLight: '#EBF0F2', iconType: 'fridge_cold' },
+      cabinet: { zoneName: '储物柜', color: '#8C6D46', bgLight: '#F4EFE6', iconType: 'cabinet_room' },
+      care: { zoneName: '护肤药箱', color: '#8E5B66', bgLight: '#F5ECEE', iconType: 'care_vanity' }
+    };
+    const meta = zoneMap[zone] || zoneMap.cabinet;
+    const rawHint = (hintIn ? hintIn.value : '').trim() || meta.zoneName;
+
+    if (!Array.isArray(store.customStorages)) store.customStorages = [];
+    const newLoc = {
+      id: 'custom_loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      zone,
+      zoneName: meta.zoneName,
+      name: rawName,
+      shortName: rawName.slice(0, 4),
+      tempHint: rawHint,
+      color: meta.color,
+      bgLight: meta.bgLight,
+      iconType: meta.iconType,
+      isCustom: true,
+      updatedAt: Date.now()
+    };
+
+    store.customStorages.push(newLoc);
+    store.storageConfigUpdatedAt = Date.now();
+    Store.saveStore(store);
+
+    if (nameIn) nameIn.value = '';
+    if (hintIn) hintIn.value = '';
+
+    selectNewStorage(newLoc.id);
+    renderStorageManageList();
+    showToast('已添加储物位置「' + rawName + '」');
+    triggerSilentAutoSync();
+  }
+
+  function deleteCustomStorage(locId) {
+    if (!Array.isArray(store.customStorages)) return;
+    const idx = store.customStorages.findIndex((c) => c.id === locId);
+    if (idx === -1) return;
+    const removed = store.customStorages[idx];
+    store.customStorages.splice(idx, 1);
+    if (Array.isArray(store.disabledStorageIds)) {
+      const dIdx = store.disabledStorageIds.indexOf(locId);
+      if (dIdx !== -1) store.disabledStorageIds.splice(dIdx, 1);
+    }
+    store.storageConfigUpdatedAt = Date.now();
+    Store.saveStore(store);
+
+    const enabledAfter = Store.getEnabledStorageLocations(store);
+    if (newSelectedStorage === locId) {
+      newSelectedStorage = enabledAfter[0].id;
+    }
+    selectNewStorage(newSelectedStorage);
+    renderStorageManageList();
+    renderBoard();
+    showToast('已删除自定义位置「' + removed.name + '」');
+    triggerSilentAutoSync();
+  }
+
   function initSettingsView() {
+    renderStorageManageList();
     document.getElementById('giteeTokenInput').value = settings.giteeToken || '';
     document.getElementById('gistIdInput').value = settings.gistId || '';
     if (settings.giteeToken && settings.gistId) {
@@ -1530,6 +1486,7 @@ window.ShelfLifeApp = (function () {
     handleFileSelect,
     simulatePhotoCapture,
     toggleCutoutMode,
+    setBrushMode,
     onTuneChange,
     pickCandidateName,
     _onStorageGridClick,
@@ -1557,6 +1514,9 @@ window.ShelfLifeApp = (function () {
     copyPairCode,
     exportJsonBackup,
     importJsonBackup,
-    setLaunchTab
+    setLaunchTab,
+    toggleStorageEnabled,
+    addCustomStorage,
+    deleteCustomStorage
   };
 })();

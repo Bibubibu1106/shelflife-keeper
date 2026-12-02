@@ -1,4 +1,4 @@
-// 物期管家 (ShelfLife Keeper) · 安卓 + iOS 双端无冲突云同步引擎（含物品贴纸图像跨端同步）
+// 赏味志 · 安卓 + iOS 双端无冲突云同步引擎（含物品照片与自定义储物位置同步）
 window.ShelfLifeSync = (function () {
   const GIST_FILENAME = 'shelflife_keeper_sync_v1.json';
   const GITEE_GISTS_API = ['https:/', 'gitee.com', 'api', 'v5', 'gists'].join('/');
@@ -19,10 +19,22 @@ window.ShelfLifeSync = (function () {
   }
 
   function mergeStores(localStore, remoteStore) {
+    const lTime = Number((localStore || {}).storageConfigUpdatedAt) || 0;
+    const rTime = Number((remoteStore || {}).storageConfigUpdatedAt) || 0;
+    const disabledStorageIds = lTime >= rTime
+      ? ((localStore && localStore.disabledStorageIds) || [])
+      : ((remoteStore && remoteStore.disabledStorageIds) || []);
+
     return {
-      schemaVersion: 1,
+      schemaVersion: 4,
       updatedAt: Date.now(),
-      items: mergeItemsById(localStore.items, remoteStore.items)
+      storageConfigUpdatedAt: Math.max(lTime, rTime),
+      disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
+      customStorages: mergeItemsById(
+        (localStore && localStore.customStorages) || [],
+        (remoteStore && remoteStore.customStorages) || []
+      ),
+      items: mergeItemsById((localStore && localStore.items) || [], (remoteStore && remoteStore.items) || [])
     };
   }
 
@@ -60,7 +72,7 @@ window.ShelfLifeSync = (function () {
       headers: { 'Content-Type': 'application/json;charset=UTF-8' },
       body: JSON.stringify({
         access_token: cleanToken,
-        description: '物期管家 (ShelfLife Keeper) 安卓+iOS双端云同步库 (请勿手动删除)',
+        description: '赏味志 (ShelfLife Keeper) 安卓+iOS双端云同步库 (请勿手动删除)',
         public: false,
         files: { [GIST_FILENAME]: { content: JSON.stringify(initialStore, null, 2) } }
       })
@@ -76,7 +88,7 @@ window.ShelfLifeSync = (function () {
     const token = (cfg.giteeToken || '').trim();
     const gistId = (cfg.gistId || '').trim();
     if (!token || !gistId) {
-      throw new Error('请先填写 Gitee 令牌与同步库 ID，或点击「一键创建云端库」');
+      throw new Error('请先填写 Gitee 令牌与同步库 ID，或点击「创建云端库」');
     }
 
     const getUrl = GITEE_GISTS_API + '/' + encodeURIComponent(gistId) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now();
@@ -85,7 +97,7 @@ window.ShelfLifeSync = (function () {
       throw new Error('读取云端失败 (' + getRes.status + ')，请检查网络或令牌');
     }
     const gistObj = await getRes.json();
-    let remoteStore = { items: [] };
+    let remoteStore = { items: [], customStorages: [], disabledStorageIds: [] };
     if (gistObj.files && gistObj.files[GIST_FILENAME] && gistObj.files[GIST_FILENAME].content) {
       try {
         remoteStore = JSON.parse(gistObj.files[GIST_FILENAME].content);

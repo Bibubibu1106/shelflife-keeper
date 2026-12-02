@@ -15,7 +15,6 @@
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bot: env(safe-area-inset-bottom, 0px);
-  /* 日式极简 · 生成り色和纸与若竹绿体系 */
   --paper-bg: #F7F5F0;
   --paper-card: #FDFCFA;
   --paper-subtle: #EDEAE2;
@@ -51,6 +50,8 @@
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
+  max-width: 100vw;
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   background-color: var(--paper-bg);
   color: var(--text-main);
@@ -103,14 +104,14 @@ html, body {
   z-index: 0;
 }
 
-/* 全屏相机顶部极简悬浮栏 */
 .cam-top-hud {
   position: relative;
   z-index: 10;
-  padding: calc(var(--safe-top) + 14px) 18px 12px;
+  padding: calc(var(--safe-top) + 14px) 16px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   background: linear-gradient(180deg, rgba(16, 16, 15, 0.46) 0%, rgba(16, 16, 15, 0) 100%);
 }
 
@@ -128,6 +129,8 @@ html, body {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.8px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cam-brand-pill img {
@@ -140,6 +143,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .cam-glass-btn {
@@ -149,18 +153,19 @@ html, body {
   -webkit-backdrop-filter: blur(16px);
   color: #FAF8F3;
   height: 34px;
-  padding: 0 13px;
+  padding: 0 12px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
-/* 全屏相机中央极简四角取景框 */
 .cam-center-reticle-wrap {
   position: relative;
   z-index: 10;
@@ -174,8 +179,8 @@ html, body {
 }
 
 .cam-reticle-box {
-  width: min(70vw, 280px);
-  height: min(70vw, 280px);
+  width: min(68vw, 270px);
+  height: min(68vw, 270px);
   position: relative;
   border-radius: 28px;
   box-shadow: 0 0 0 9999px rgba(14, 14, 13, 0.24);
@@ -201,22 +206,24 @@ html, body {
   color: rgba(250, 248, 243, 0.92);
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.5px;
-  padding: 6px 16px;
+  letter-spacing: 0.4px;
+  padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
+  text-align: center;
+  max-width: 90vw;
 }
 
-/* 全屏相机底部快门栏 */
 .cam-bottom-dock {
   position: relative;
   z-index: 10;
-  padding: 14px 20px calc(var(--safe-bot) + 24px);
+  padding: 14px 16px calc(var(--safe-bot) + 24px);
   background: linear-gradient(0deg, rgba(14, 14, 13, 0.68) 0%, rgba(14, 14, 13, 0.28) 70%, rgba(14, 14, 13, 0) 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
+  width: 100%;
 }
 
 .cam-sim-strip {
@@ -236,21 +243,18 @@ html, body {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   color: #FAF8F3;
-  padding: 5.5px 13px;
+  padding: 5.5px 12px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 500;
-  letter-spacing: 0.3px;
   white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
-}
-.cam-sim-pill:active {
-  background: rgba(250, 248, 243, 0.26);
 }
 
 .cam-shutter-row {
   width: 100%;
-  max-width: 360px;
+  max-width: 340px;
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -269,9 +273,11 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   font-size: 10px;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   position: relative;
 }
@@ -305,6 +311,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .cam-shutter-inner {
@@ -319,7 +326,7 @@ html, body {
   transform: scale(0.88);
 }
 
-/* ==================== 2. 拍后浮现层：白边实物图像 + 自动识别物名 + 底部录入抽屉 ==================== */
+/* ==================== 2. 拍后浮现层 ==================== */
 .capture-result-overlay {
   position: fixed;
   inset: 0;
@@ -330,14 +337,16 @@ html, body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 
 .extracted-sticker-hero {
-  padding: calc(var(--safe-top) + 14px) 16px 10px;
+  padding: calc(var(--safe-top) + 12px) 14px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  width: 100%;
 }
 
 .extracted-top-bar {
@@ -346,6 +355,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   margin-bottom: 6px;
 }
 
@@ -355,14 +365,17 @@ html, body {
   color: #E2EDE3;
   font-size: 11.5px;
   font-weight: 500;
-  letter-spacing: 0.4px;
-  padding: 4.5px 12px;
+  padding: 4.5px 10px;
   border-radius: 999px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 52vw;
 }
 
 .floating-cutout-stage {
-  width: 180px;
-  height: 180px;
+  width: 176px;
+  height: 176px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -396,17 +409,13 @@ html, body {
   background: rgba(250, 248, 243, 0.14);
   border: 1px solid rgba(250, 248, 243, 0.28);
   color: #FAF8F3;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 600;
   text-align: center;
-  padding: 6px 16px;
+  padding: 6px 14px;
   border-radius: 999px;
-  width: 230px;
+  width: min(230px, 82vw);
   outline: none;
-}
-.recog-name-input:focus {
-  border-color: #8FB092;
-  background: rgba(20, 20, 19, 0.78);
 }
 
 .recog-candidates-row {
@@ -414,7 +423,8 @@ html, body {
   gap: 6px;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: 8px;
+  margin-top: 7px;
+  max-width: 100%;
 }
 
 .candidate-chip {
@@ -424,6 +434,7 @@ html, body {
   padding: 3.5px 10px;
   border-radius: 999px;
   font-size: 11.5px;
+  white-space: nowrap;
   cursor: pointer;
 }
 .candidate-chip.active {
@@ -436,17 +447,21 @@ html, body {
   margin-top: 8px;
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
   background: rgba(20, 20, 19, 0.52);
-  padding: 5px 13px;
+  padding: 5px 12px;
   border-radius: 999px;
   color: rgba(250, 248, 243, 0.82);
   font-size: 11px;
+  max-width: 94vw;
 }
 
 .cutout-mini-tuner input[type="range"] {
-  width: 68px;
+  width: 64px;
   accent-color: #739476;
+  vertical-align: middle;
 }
 
 .capture-entry-sheet {
@@ -456,23 +471,27 @@ html, body {
   background: var(--paper-bg);
   border-top-left-radius: 26px;
   border-top-right-radius: 26px;
-  padding: 18px 18px calc(var(--safe-bot) + 20px);
+  padding: 18px 16px calc(var(--safe-bot) + 20px);
   box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.24);
+  overflow: hidden;
 }
 
-/* ==================== 3. 日式极简保鲜库（双列无框悬浮实物 + 印章式标签排版） ==================== */
+/* ==================== 3. 保鲜库与设置页容器 ==================== */
 .board-shell {
+  width: 100%;
   max-width: 520px;
   margin: 0 auto;
   min-height: 100vh;
-  padding: calc(var(--safe-top) + 14px) 16px calc(var(--safe-bot) + 98px);
+  padding: calc(var(--safe-top) + 14px) 14px calc(var(--safe-bot) + 98px);
   background: var(--paper-bg);
+  overflow-x: hidden;
 }
 
 .board-top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 4px 2px 14px;
   border-bottom: 1px solid var(--paper-border);
   margin-bottom: 12px;
@@ -481,7 +500,8 @@ html, body {
 .board-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .board-brand img {
@@ -489,22 +509,26 @@ html, body {
   height: 38px;
   border-radius: 10px;
   box-shadow: 0 3px 10px rgba(43, 41, 39, 0.08);
+  flex-shrink: 0;
 }
 
 .board-title {
   font-size: 18px;
   font-weight: 600;
   color: var(--text-main);
-  letter-spacing: 1px;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
 }
 
 .board-sub {
   font-size: 11.5px;
   color: var(--text-sub);
   margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* 极简分区筛选栏 */
 .minimal-zone-bar {
   display: flex;
   gap: 7px;
@@ -523,11 +547,11 @@ html, body {
   font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
 .zone-pill.active {
@@ -541,14 +565,16 @@ html, body {
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
+  width: 100%;
 }
 
-/* 双列无框悬浮实物网格 */
+/* 双列无框悬浮实物网格（minmax(0,1fr) 严格防止列宽溢出） */
 .sticker-wall-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 28px 16px;
-  padding: 12px 4px 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 12px;
+  padding: 10px 2px 24px;
+  width: 100%;
 }
 
 .sticker-wall-item {
@@ -559,6 +585,8 @@ html, body {
   cursor: pointer;
   position: relative;
   user-select: none;
+  min-width: 0;
+  width: 100%;
   transition: transform 0.15s ease;
 }
 
@@ -567,8 +595,9 @@ html, body {
 }
 
 .sticker-figure-wrap {
-  width: 154px;
-  height: 154px;
+  width: 100%;
+  max-width: 148px;
+  aspect-ratio: 1 / 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -582,48 +611,50 @@ html, body {
   filter: drop-shadow(0 6px 14px rgba(43, 41, 39, 0.08));
 }
 
-/* 日式方印章式「已开封」角标（无花哨 Emoji） */
 .opened-stamp-badge {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.6px;
   padding: 2px 6px;
   border-radius: 4px;
   background: rgba(253, 252, 250, 0.94);
   color: #B56235;
   border: 1px solid rgba(181, 98, 53, 0.45);
+  white-space: nowrap;
 }
 
-/* 居中物品名称（还原示例截图排版） */
 .sticker-item-title {
   margin: 8px 0 5px;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-main);
-  letter-spacing: 0.2px;
   line-height: 1.3;
-  max-width: 158px;
+  width: 100%;
+  padding: 0 4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* 日式极简保质期印章标签 */
 .sticker-item-sub {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
   font-size: 11px;
   font-weight: 500;
   color: var(--text-sub);
   background: var(--paper-card);
   border: 1px solid var(--paper-border);
-  padding: 2.5px 9px;
+  padding: 2.5px 8px;
   border-radius: 6px;
-  letter-spacing: 0.3px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sticker-item-sub .dot {
@@ -631,6 +662,7 @@ html, body {
   height: 5px;
   border-radius: 50%;
   background: var(--primary);
+  flex-shrink: 0;
 }
 
 .sticker-item-sub.urgency-expired {
@@ -638,48 +670,47 @@ html, body {
   color: #9E3838;
   border-color: rgba(184, 74, 74, 0.25);
 }
-.sticker-item-sub.urgency-expired .dot {
-  background: #B84A4A;
-}
+.sticker-item-sub.urgency-expired .dot { background: #B84A4A; }
 
 .sticker-item-sub.urgency-critical {
   background: #F9EFE8;
   color: #A8572C;
   border-color: rgba(200, 122, 75, 0.28);
 }
-.sticker-item-sub.urgency-critical .dot {
-  background: #C87A4B;
-}
+.sticker-item-sub.urgency-critical .dot { background: #C87A4B; }
 
 .sticker-item-sub.urgency-warning {
   background: #F7F1E3;
   color: #8C6D32;
   border-color: rgba(180, 140, 60, 0.24);
 }
-.sticker-item-sub.urgency-warning .dot {
-  background: #C49A45;
-}
+.sticker-item-sub.urgency-warning .dot { background: #C49A45; }
 
-/* ==================== 表单与存储方式选择器 ==================== */
+/* ==================== 表单与防溢出框体 ==================== */
 .form-group {
   margin-bottom: 13px;
+  width: 100%;
+  min-width: 0;
 }
 
 .form-label {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-sub);
-  letter-spacing: 0.3px;
   margin-bottom: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .text-input, .date-input, .num-input, .select-input {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: 39px;
-  padding: 0 12px;
+  padding: 0 11px;
   border-radius: 10px;
   border: 1px solid var(--paper-border);
   background: var(--paper-card);
@@ -687,6 +718,14 @@ html, body {
   font-size: 13.5px;
   font-weight: 500;
   outline: none;
+  display: block;
+  box-sizing: border-box;
+}
+
+input[type="date"].date-input {
+  -webkit-appearance: none;
+  appearance: none;
+  line-height: 37px;
 }
 
 .text-input:focus, .date-input:focus, .num-input:focus, .select-input:focus {
@@ -708,6 +747,7 @@ html, body {
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 .mini-chip:hover, .mini-chip.active {
@@ -716,29 +756,50 @@ html, body {
   border-color: var(--text-main);
 }
 
+/* 保质期两行防溢出结构：第一行[数值 + 单位(天/周/月/年)]，第二行[到期日] */
 .shelf-duration-row {
   display: grid;
-  grid-template-columns: 76px 104px 1fr;
+  grid-template-columns: minmax(0, 1fr) 116px;
   gap: 8px;
   align-items: center;
+  width: 100%;
 }
 
+.expiry-date-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  width: 100%;
+}
+
+.expiry-date-label {
+  font-size: 12px;
+  color: var(--text-sub);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* 存储方式 3 列防溢出网格 */
 .storage-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 7px;
+  width: 100%;
 }
 
 .storage-option {
   border: 1px solid var(--paper-border);
   background: var(--paper-card);
   border-radius: 12px;
-  padding: 8px 6px;
+  padding: 8px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 4px;
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
   cursor: pointer;
   transition: all 0.14s ease;
 }
@@ -747,16 +808,36 @@ html, body {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-main);
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .storage-option .st-hint {
   font-size: 10px;
   color: var(--text-muted);
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .storage-option.selected {
   border-color: var(--primary);
   background: var(--primary-light);
+}
+
+.input-action-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.input-action-row .text-input {
+  flex: 1;
+  min-width: 0;
 }
 
 .primary-submit-btn {
@@ -773,6 +854,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -780,31 +862,39 @@ html, body {
   background: var(--paper-card);
   color: var(--text-main);
   border: 1px solid var(--paper-border);
-  height: 36px;
-  padding: 0 13px;
+  height: 38px;
+  padding: 0 12px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
-/* 底部极简悬浮导航栏 */
+/* ==================== 修复：底部悬浮胶囊导航栏（严禁文字竖向折行） ==================== */
 .floating-bottom-pill {
   position: fixed;
   bottom: calc(var(--safe-bot) + 18px);
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
   background: rgba(43, 41, 39, 0.94);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   padding: 5px;
   border-radius: 999px;
   display: inline-flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
   box-shadow: 0 10px 28px rgba(43, 41, 39, 0.18);
   z-index: 40;
 }
@@ -814,14 +904,19 @@ html, body {
   background: transparent;
   color: rgba(250, 248, 243, 0.72);
   height: 38px;
-  padding: 0 18px;
+  padding: 0 16px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.3px;
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  white-space: nowrap;
+  word-break: keep-all;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
@@ -837,7 +932,82 @@ html, body {
   font-weight: 600;
 }
 
-/* ==================== 弹窗：后续点开物品 · 添加开封日期 / 开封后限期 / 开封后储存方式 ==================== */
+/* ==================== 设置页：储物方式管理列表 ==================== */
+.storage-manage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.storage-manage-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--paper-bg);
+  border: 1px solid var(--paper-border);
+}
+
+.storage-manage-item.disabled-loc {
+  opacity: 0.52;
+}
+
+.storage-manage-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.storage-manage-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.storage-manage-sub {
+  font-size: 11px;
+  color: var(--text-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toggle-pill-btn {
+  border: 1px solid var(--paper-border);
+  background: var(--paper-card);
+  color: var(--text-sub);
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.toggle-pill-btn.on {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border-color: rgba(91, 122, 94, 0.35);
+}
+
+.add-storage-box {
+  background: var(--paper-bg);
+  border: 1px dashed var(--paper-border);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+/* ==================== 弹窗：后续点开物品 ==================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -861,7 +1031,8 @@ html, body {
   background: var(--paper-bg);
   border-top-left-radius: 26px;
   border-top-right-radius: 26px;
-  padding: 18px 18px calc(var(--safe-bot) + 24px);
+  padding: 18px 16px calc(var(--safe-bot) + 24px);
+  overflow-x: hidden;
   overflow-y: auto;
   box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
 }
@@ -881,6 +1052,7 @@ html, body {
   height: 32px;
   border-radius: 50%;
   font-size: 14px;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
@@ -892,8 +1064,8 @@ html, body {
 }
 
 .detail-sticker-showcase img {
-  width: 128px;
-  height: 128px;
+  width: 124px;
+  height: 124px;
   object-fit: contain;
   filter: drop-shadow(0 6px 14px rgba(43, 41, 39, 0.09));
 }
@@ -904,6 +1076,7 @@ html, body {
   border-radius: 18px;
   padding: 14px;
   margin-bottom: 14px;
+  overflow: hidden;
 }
 
 .open-toggle-bar {
@@ -924,6 +1097,7 @@ html, body {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-sub);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -946,14 +1120,16 @@ html, body {
   font-size: 12px;
   font-weight: 500;
   margin-bottom: 10px;
+  word-break: break-word;
 }
 
 .glass-card {
   background: var(--paper-card);
   border: 1px solid var(--paper-border);
   border-radius: 18px;
-  padding: 16px;
+  padding: 15px;
   margin-bottom: 14px;
+  overflow: hidden;
 }
 
 .toast-bar {
@@ -963,11 +1139,14 @@ html, body {
   transform: translateX(-50%) translateY(-120px);
   background: rgba(43, 41, 39, 0.95);
   color: #FAF8F3;
-  padding: 9px 18px;
+  padding: 9px 16px;
   border-radius: 999px;
   font-size: 12.5px;
   font-weight: 500;
-  letter-spacing: 0.3px;
+  max-width: calc(100vw - 28px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -988,6 +1167,7 @@ html, body {
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 600;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
@@ -1014,7 +1194,7 @@ html, body {
       <div class="cam-hud-actions">
         <button type="button" class="cam-glass-btn" onclick="window.ShelfLifeApp.switchTab('settings')">
           <span class="svg-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span>
-          <span id="camSyncStatusText">云同步</span>
+          <span id="camSyncStatusText">设置</span>
         </button>
         <button type="button" class="cam-glass-btn" onclick="window.ShelfLifeApp.switchTab('board')">
           <span>保鲜库</span>
@@ -1036,15 +1216,15 @@ html, body {
     <!-- 底部快门与实拍体验栏 -->
     <footer class="cam-bottom-dock">
       <div class="cam-sim-strip">
-        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('milk')">实拍示例：纯牛奶</button>
-        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('berry')">鲜草莓</button>
-        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('sauce')">特级生抽</button>
-        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('serum')">修护精华</button>
+        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('milk')">实拍示例：北海道牛乳</button>
+        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('berry')">红颜鲜草莓</button>
+        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('sauce')">特选生抽</button>
+        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('serum')">修护精华液</button>
       </div>
 
       <div class="cam-shutter-row">
         <!-- 左：相册选图 -->
-        <label class="cam-side-circle" title="从相册选图">
+        <label class="cam-side-circle" title="从相册选图或导入">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
           <span>相册</span>
           <input id="filePhotoInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.handleFileSelect(event)" />
@@ -1065,7 +1245,7 @@ html, body {
     </footer>
   </main>
 
-  <!-- ==================== 拍后浮现层：白边实物主体 + 自动识别物名 + 底部录入抽屉 ==================== -->
+  <!-- ==================== 拍后浮现层：SDF 平滑白边实物 + 自动识别物名 + 底部录入抽屉 ==================== -->
   <div id="captureResultOverlay" class="capture-result-overlay hidden">
     <div class="extracted-sticker-hero">
       <div class="extracted-top-bar">
@@ -1078,9 +1258,9 @@ html, body {
         </button>
       </div>
 
-      <!-- 悬浮实物抠图画布（支持手指拖拽微调位置） -->
-      <div id="stickerPreviewStage" class="floating-cutout-stage" title="拖动微调主体位置">
-        <canvas id="stickerCanvas" width="300" height="300" class="sticker-canvas"></canvas>
+      <!-- 悬浮实物抠图画布 -->
+      <div id="stickerPreviewStage" class="floating-cutout-stage" title="拖动微调主体或涂抹精修边缘">
+        <canvas id="stickerCanvas" width="280" height="280" class="sticker-canvas"></canvas>
       </div>
 
       <!-- 居中自动识别出的物品名称 -->
@@ -1089,7 +1269,13 @@ html, body {
         <div class="recog-candidates-row" id="recogCandidatesRow"></div>
       </div>
 
-      <!-- 轻量缩放与边缘灵敏度微调条 -->
+      <!-- 交互画笔模式切换（移动主体 / +涂抹保留 / -涂抹擦除） -->
+      <div class="recog-candidates-row" style="margin-top:6px;">
+        <button type="button" id="btnBrushPan" class="candidate-chip active" onclick="window.ShelfLifeApp.setBrushMode('pan')">移动主体</button>
+        <button type="button" id="btnBrushKeep" class="candidate-chip" onclick="window.ShelfLifeApp.setBrushMode('keep')">+ 涂抹保留</button>
+        <button type="button" id="btnBrushErase" class="candidate-chip" onclick="window.ShelfLifeApp.setBrushMode('erase')">- 涂抹擦除</button>
+      </div>
+
       <div class="cutout-mini-tuner">
         <span>缩放 <b id="zoomValText">1.15x</b></span>
         <input id="sliderZoom" type="range" min="0.85" max="2.2" step="0.05" value="1.15" oninput="window.ShelfLifeApp.onTuneChange()" />
@@ -1099,7 +1285,7 @@ html, body {
       </div>
     </div>
 
-    <!-- 底部和纸白录入卡片：生产日期 + 保质期 + 存储方式 -->
+    <!-- 底部和纸白录入卡片：生产日期 + 保质期(天/周/月/年) + 存储方式 -->
     <section class="capture-entry-sheet">
       <!-- 1. 生产日期 -->
       <div class="form-group">
@@ -1117,28 +1303,32 @@ html, body {
         </div>
       </div>
 
-      <!-- 2. 保质期 -->
+      <!-- 2. 保质期（支持 天 / 周 / 月 / 年） -->
       <div class="form-group">
         <label class="form-label">
-          <span>保质期与到期日</span>
+          <span>保质期</span>
           <span id="newRemainDaysPreview" style="font-size:11.5px;color:var(--primary);font-weight:600;"></span>
         </label>
         <div class="shelf-duration-row">
-          <input id="newShelfValueInput" type="number" min="1" max="3650" value="6" class="num-input" oninput="window.ShelfLifeApp.onNewDateOrShelfChange('duration')" />
+          <input id="newShelfValueInput" type="number" min="1" max="3650" value="6" class="num-input" placeholder="输入数值" oninput="window.ShelfLifeApp.onNewDateOrShelfChange('duration')" />
           <select id="newShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('duration')">
             <option value="days">天</option>
-            <option value="months" selected>个月</option>
+            <option value="weeks">周</option>
+            <option value="months" selected>月</option>
             <option value="years">年</option>
           </select>
+        </div>
+        <div class="expiry-date-row">
+          <span class="expiry-date-label">到期日期</span>
           <input id="newExpiryDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('expiry')" title="到期日" />
         </div>
         <div class="quick-chips">
           <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(5, 'days')">5天</button>
-          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(7, 'days')">7天</button>
-          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(15, 'days')">15天</button>
-          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(30, 'days')">30天</button>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(1, 'weeks')">1周</button>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(2, 'weeks')">2周</button>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(1, 'months')">1个月</button>
           <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(6, 'months')">6个月</button>
-          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(12, 'months')">12个月</button>
+          <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(1, 'years')">1年</button>
           <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(3, 'years')">3年</button>
         </div>
       </div>
@@ -1147,6 +1337,7 @@ html, body {
       <div class="form-group">
         <label class="form-label">
           <span>存储方式</span>
+          <span style="font-size:11px;color:var(--text-sub);cursor:pointer;" onclick="window.ShelfLifeApp.retakePhoto();window.ShelfLifeApp.switchTab('settings')">管理储物位置 ›</span>
         </label>
         <div id="newStorageGrid" class="storage-grid"></div>
       </div>
@@ -1162,12 +1353,12 @@ html, body {
     <header class="board-top-bar">
       <div class="board-brand">
         <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20256%20256%22%20width%3D%22256%22%20height%3D%22256%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22linenBg%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23EFECE6%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23E0DAD0%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22fridgeBody%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%220%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23FFFFFF%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23FBF9F5%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3Cfilter%20id%3D%22mujiShadow%22%20x%3D%22-15%25%22%20y%3D%22-10%25%22%20width%3D%22130%25%22%20height%3D%22135%25%22%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%2210%22%20stdDeviation%3D%2212%22%20flood-color%3D%22%232B2927%22%20flood-opacity%3D%220.10%22/%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222%22%20stdDeviation%3D%223%22%20flood-color%3D%22%232B2927%22%20flood-opacity%3D%220.06%22/%3E%0A%20%20%20%20%3C/filter%3E%0A%20%20%3C/defs%3E%0A%0A%20%20%3C%21--%20%E4%BA%9A%E9%BA%BB%E6%9A%96%E7%81%B0%E5%9C%86%E8%A7%92%E5%BA%95%E5%BA%A7%20--%3E%0A%20%20%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%22240%22%20height%3D%22240%22%20rx%3D%2256%22%20fill%3D%22url%28%23linenBg%29%22/%3E%0A%0A%20%20%3C%21--%20%E5%BA%95%E9%83%A8%E6%9F%94%E5%92%8C%E6%A4%AD%E5%9C%86%E8%90%BD%E5%BD%B1%20--%3E%0A%20%20%3Cellipse%20cx%3D%22128%22%20cy%3D%22222%22%20rx%3D%2258%22%20ry%3D%228%22%20fill%3D%22%23C5BEB2%22%20opacity%3D%220.65%22/%3E%0A%0A%20%20%3C%21--%20%E4%B8%BB%E4%BD%93%EF%BC%9A%E6%97%A5%E5%BC%8F%E5%9C%86%E8%A7%92%E5%8F%8C%E9%97%A8%E5%86%B0%E7%AE%B1%20%2B%20%E9%B2%9C%E6%9C%9F%E6%97%B6%E8%AE%A1%E8%A1%A8%E7%9B%98%20--%3E%0A%20%20%3Cg%20filter%3D%22url%28%23mujiShadow%29%22%3E%0A%20%20%20%20%3C%21--%20%E5%86%B0%E7%AE%B1%E5%9C%86%E6%B6%A6%E6%9F%9C%E4%BD%93%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2258%22%20y%3D%2230%22%20width%3D%22140%22%20height%3D%22188%22%20rx%3D%2234%22%20fill%3D%22url%28%23fridgeBody%29%22%20stroke%3D%22%23D8D2C7%22%20stroke-width%3D%222.5%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E4%B8%8A%E4%B8%8B%E9%97%A8%E6%9E%81%E7%AE%80%E6%B0%B4%E5%B9%B3%E5%88%86%E7%BC%9D%E7%BA%BF%20--%3E%0A%20%20%20%20%3Cline%20x1%3D%2260%22%20y1%3D%2292%22%20x2%3D%22196%22%20y2%3D%2292%22%20stroke%3D%22%23E2DDD3%22%20stroke-width%3D%223%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E5%B7%A6%E4%BE%A7%E4%B8%A4%E6%9E%9A%E8%83%A1%E6%A1%83%E6%9C%A8/%E9%BB%84%E9%93%9C%E6%9E%81%E7%AE%80%E7%AB%96%E6%8A%8A%E6%89%8B%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2276%22%20y%3D%2252%22%20width%3D%227%22%20height%3D%2224%22%20rx%3D%223.5%22%20fill%3D%22%23B08455%22/%3E%0A%20%20%20%20%3Crect%20x%3D%2276%22%20y%3D%22108%22%20width%3D%227%22%20height%3D%2236%22%20rx%3D%223.5%22%20fill%3D%22%23B08455%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E8%9E%8D%E5%90%88%E6%A0%B8%E5%BF%83%EF%BC%9A%E5%86%B0%E7%AE%B1%E4%B8%BB%E9%97%A8%E4%B8%8A%E7%9A%84%E3%80%8C%E9%B2%9C%E6%9C%9F%E6%97%B6%E8%AE%A1%E3%80%8D%E5%80%92%E8%AE%A1%E6%97%B6%E7%9B%98%20--%3E%0A%20%20%20%20%3Cg%20transform%3D%22translate%28132%2C%20156%29%22%3E%0A%20%20%20%20%20%20%3C%21--%20%E6%97%B6%E8%AE%A1%E5%BA%95%E7%9B%98%E5%BE%AE%E5%87%B9%E5%A4%96%E7%8E%AF%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%2242%22%20fill%3D%22%23F7F5F0%22%20stroke%3D%22%23E4DFD5%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%20%20%3C%21--%2012%E7%82%B9%E4%B8%8E6%E7%82%B9%E5%BE%AE%E5%88%BB%E5%BA%A6%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%22-33%22%20r%3D%222%22%20fill%3D%22%23A6A096%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22-33%22%20cy%3D%220%22%20r%3D%222%22%20fill%3D%22%23A6A096%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%2233%22%20r%3D%222%22%20fill%3D%22%23A6A096%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E8%8B%A5%E7%AB%B9%E7%BB%BF%E4%BF%9D%E9%B2%9C%E5%89%A9%E4%BD%99%E6%9C%9F%E5%9C%86%E5%BC%A7%20%28%E4%BB%8E12%E7%82%B9%E9%A1%BA%E6%97%B6%E9%92%88%E8%87%B38%E7%82%B9%E6%96%B9%E5%90%91%29%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%20-42%20A%2042%2042%200%201%201%20-36.37%2021%22%20fill%3D%22none%22%20stroke%3D%22%235B7A5E%22%20stroke-width%3D%226.5%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E5%A2%A8%E9%BB%91%E5%88%86%E9%92%88%20%28%E6%8C%87%E5%90%9112%E7%82%B9%29%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%22-24%22%20stroke%3D%22%232B2927%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E5%8C%96%E4%BD%9C%E6%97%B6%E9%92%88%E7%9A%84%E8%8B%A5%E7%AB%B9%E7%BB%BF%E4%BF%9D%E9%B2%9C%E5%AB%A9%E5%8F%B6%20%28%E6%8C%87%E5%90%91%E5%8F%B3%E4%BE%A7%29%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%200%20C%2010%20-10%2024%20-10%2030%200%20C%2024%2010%2010%2010%200%200%20Z%22%20fill%3D%22%235B7A5E%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E4%B8%AD%E5%BF%83%E8%BD%B4%E8%8A%AF%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%224.5%22%20fill%3D%22%232B2927%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E" alt="赏味志" />
-        <div>
+        <div style="min-width:0;">
           <div class="board-title">赏味志</div>
           <div class="board-sub" id="boardSubtitleStats">点选物品可添加开封日期与开封后限期</div>
         </div>
       </div>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:6px;flex-shrink:0;">
         <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.quickCloudSync()">
           <span class="svg-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span>
           <span id="quickSyncBtnLabel">同步</span>
@@ -1178,7 +1369,7 @@ html, body {
       </div>
     </header>
 
-    <!-- 极简分区筛选栏（纯中文直观分类） -->
+    <!-- 极简分区筛选栏 -->
     <div class="minimal-zone-bar" id="boardZoneTabs">
       <button type="button" class="zone-pill active" data-zone="all" onclick="window.ShelfLifeApp.setZoneFilter('all')">全部 <span id="statCountAll"></span></button>
       <button type="button" class="zone-pill" data-zone="fridge" onclick="window.ShelfLifeApp.setZoneFilter('fridge')">冰箱 <span id="statCountFridge"></span></button>
@@ -1190,8 +1381,8 @@ html, body {
     </div>
 
     <div class="board-search-row">
-      <input id="boardSearchInput" type="search" class="text-input" placeholder="搜索物品名称或存放位置..." oninput="window.ShelfLifeApp.renderBoard()" />
-      <select id="boardSortSelect" class="select-input" style="width:132px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
+      <input id="boardSearchInput" type="search" class="text-input" style="flex:1;min-width:0;" placeholder="搜索物品名称或存放位置..." oninput="window.ShelfLifeApp.renderBoard()" />
+      <select id="boardSortSelect" class="select-input" style="width:122px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
         <option value="expiry">按剩余天数</option>
         <option value="recent">按最新录入</option>
         <option value="storage">按存放位置</option>
@@ -1202,27 +1393,65 @@ html, body {
     <div id="boardItemsList" class="sticker-wall-grid"></div>
   </main>
 
-  <!-- ==================== 视图 3：双端云同步 & 设置 ==================== -->
+  <!-- ==================== 视图 3：我的设置（储物位置管理 & 双端云同步） ==================== -->
   <main id="view-settings" class="board-shell hidden">
     <header class="board-top-bar">
       <div class="board-brand">
         <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20256%20256%22%20width%3D%22256%22%20height%3D%22256%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22linenBg%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23EFECE6%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23E0DAD0%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22fridgeBody%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%220%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23FFFFFF%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23FBF9F5%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3Cfilter%20id%3D%22mujiShadow%22%20x%3D%22-15%25%22%20y%3D%22-10%25%22%20width%3D%22130%25%22%20height%3D%22135%25%22%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%2210%22%20stdDeviation%3D%2212%22%20flood-color%3D%22%232B2927%22%20flood-opacity%3D%220.10%22/%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222%22%20stdDeviation%3D%223%22%20flood-color%3D%22%232B2927%22%20flood-opacity%3D%220.06%22/%3E%0A%20%20%20%20%3C/filter%3E%0A%20%20%3C/defs%3E%0A%0A%20%20%3C%21--%20%E4%BA%9A%E9%BA%BB%E6%9A%96%E7%81%B0%E5%9C%86%E8%A7%92%E5%BA%95%E5%BA%A7%20--%3E%0A%20%20%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%22240%22%20height%3D%22240%22%20rx%3D%2256%22%20fill%3D%22url%28%23linenBg%29%22/%3E%0A%0A%20%20%3C%21--%20%E5%BA%95%E9%83%A8%E6%9F%94%E5%92%8C%E6%A4%AD%E5%9C%86%E8%90%BD%E5%BD%B1%20--%3E%0A%20%20%3Cellipse%20cx%3D%22128%22%20cy%3D%22222%22%20rx%3D%2258%22%20ry%3D%228%22%20fill%3D%22%23C5BEB2%22%20opacity%3D%220.65%22/%3E%0A%0A%20%20%3C%21--%20%E4%B8%BB%E4%BD%93%EF%BC%9A%E6%97%A5%E5%BC%8F%E5%9C%86%E8%A7%92%E5%8F%8C%E9%97%A8%E5%86%B0%E7%AE%B1%20%2B%20%E9%B2%9C%E6%9C%9F%E6%97%B6%E8%AE%A1%E8%A1%A8%E7%9B%98%20--%3E%0A%20%20%3Cg%20filter%3D%22url%28%23mujiShadow%29%22%3E%0A%20%20%20%20%3C%21--%20%E5%86%B0%E7%AE%B1%E5%9C%86%E6%B6%A6%E6%9F%9C%E4%BD%93%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2258%22%20y%3D%2230%22%20width%3D%22140%22%20height%3D%22188%22%20rx%3D%2234%22%20fill%3D%22url%28%23fridgeBody%29%22%20stroke%3D%22%23D8D2C7%22%20stroke-width%3D%222.5%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E4%B8%8A%E4%B8%8B%E9%97%A8%E6%9E%81%E7%AE%80%E6%B0%B4%E5%B9%B3%E5%88%86%E7%BC%9D%E7%BA%BF%20--%3E%0A%20%20%20%20%3Cline%20x1%3D%2260%22%20y1%3D%2292%22%20x2%3D%22196%22%20y2%3D%2292%22%20stroke%3D%22%23E2DDD3%22%20stroke-width%3D%223%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E5%B7%A6%E4%BE%A7%E4%B8%A4%E6%9E%9A%E8%83%A1%E6%A1%83%E6%9C%A8/%E9%BB%84%E9%93%9C%E6%9E%81%E7%AE%80%E7%AB%96%E6%8A%8A%E6%89%8B%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2276%22%20y%3D%2252%22%20width%3D%227%22%20height%3D%2224%22%20rx%3D%223.5%22%20fill%3D%22%23B08455%22/%3E%0A%20%20%20%20%3Crect%20x%3D%2276%22%20y%3D%22108%22%20width%3D%227%22%20height%3D%2236%22%20rx%3D%223.5%22%20fill%3D%22%23B08455%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E8%9E%8D%E5%90%88%E6%A0%B8%E5%BF%83%EF%BC%9A%E5%86%B0%E7%AE%B1%E4%B8%BB%E9%97%A8%E4%B8%8A%E7%9A%84%E3%80%8C%E9%B2%9C%E6%9C%9F%E6%97%B6%E8%AE%A1%E3%80%8D%E5%80%92%E8%AE%A1%E6%97%B6%E7%9B%98%20--%3E%0A%20%20%20%20%3Cg%20transform%3D%22translate%28132%2C%20156%29%22%3E%0A%20%20%20%20%20%20%3C%21--%20%E6%97%B6%E8%AE%A1%E5%BA%95%E7%9B%98%E5%BE%AE%E5%87%B9%E5%A4%96%E7%8E%AF%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%2242%22%20fill%3D%22%23F7F5F0%22%20stroke%3D%22%23E4DFD5%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%20%20%3C%21--%2012%E7%82%B9%E4%B8%8E6%E7%82%B9%E5%BE%AE%E5%88%BB%E5%BA%A6%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%22-33%22%20r%3D%222%22%20fill%3D%22%23A6A096%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22-33%22%20cy%3D%220%22%20r%3D%222%22%20fill%3D%22%23A6A096%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%2233%22%20r%3D%222%22%20fill%3D%22%23A6A096%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E8%8B%A5%E7%AB%B9%E7%BB%BF%E4%BF%9D%E9%B2%9C%E5%89%A9%E4%BD%99%E6%9C%9F%E5%9C%86%E5%BC%A7%20%28%E4%BB%8E12%E7%82%B9%E9%A1%BA%E6%97%B6%E9%92%88%E8%87%B38%E7%82%B9%E6%96%B9%E5%90%91%29%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%20-42%20A%2042%2042%200%201%201%20-36.37%2021%22%20fill%3D%22none%22%20stroke%3D%22%235B7A5E%22%20stroke-width%3D%226.5%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E5%A2%A8%E9%BB%91%E5%88%86%E9%92%88%20%28%E6%8C%87%E5%90%9112%E7%82%B9%29%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%22-24%22%20stroke%3D%22%232B2927%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E5%8C%96%E4%BD%9C%E6%97%B6%E9%92%88%E7%9A%84%E8%8B%A5%E7%AB%B9%E7%BB%BF%E4%BF%9D%E9%B2%9C%E5%AB%A9%E5%8F%B6%20%28%E6%8C%87%E5%90%91%E5%8F%B3%E4%BE%A7%29%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%200%20C%2010%20-10%2024%20-10%2030%200%20C%2024%2010%2010%2010%200%200%20Z%22%20fill%3D%22%235B7A5E%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E4%B8%AD%E5%BF%83%E8%BD%B4%E8%8A%AF%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%224.5%22%20fill%3D%22%232B2927%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E" alt="赏味志" />
-        <div>
-          <div class="board-title">云端同步与设置</div>
-          <div class="board-sub" id="lastSyncTimeLabel">安卓手机 + 苹果手机实时同步</div>
+        <div style="min-width:0;">
+          <div class="board-title">设置与云同步</div>
+          <div class="board-sub" id="lastSyncTimeLabel">自定义储物位置 · 安卓与苹果实时同步</div>
         </div>
       </div>
     </header>
 
+    <!-- 卡片 1：自定义与启停储物位置管理 -->
     <section class="glass-card">
+      <div class="form-label" style="font-size:13.5px;color:var(--text-main);margin-bottom:8px;">
+        <span>储物方式管理（可自由开启/停用或新增）</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-sub);margin-bottom:10px;">
+        点击右侧按钮可控制该储物位置是否在录入面板中显示；你也可以在下方添加自己的专属储物空间。
+      </div>
+
+      <div id="storageManageList" class="storage-manage-list"></div>
+
+      <!-- 新增自定义储物位置表单 -->
+      <div class="add-storage-box">
+        <div class="form-label" style="margin-bottom:8px;">
+          <span>+ 添加自定义储物位置</span>
+        </div>
+        <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;margin-bottom:8px;">
+          <input id="customStorageNameInput" type="text" class="text-input" placeholder="名称 (如：红酒柜 / 零食箱)" />
+          <select id="customStorageZoneSelect" class="select-input">
+            <option value="cabinet">归属：储物柜区</option>
+            <option value="fridge">归属：冰箱区</option>
+            <option value="care">归属：护肤药箱区</option>
+          </select>
+        </div>
+        <div class="input-action-row">
+          <input id="customStorageHintInput" type="text" class="text-input" placeholder="温度或备注说明 (选填，如：12°C恒温 / 密封)" />
+          <button type="button" class="secondary-btn" style="background:var(--text-main);color:var(--paper-bg);border-color:var(--text-main);" onclick="window.ShelfLifeApp.addCustomStorage()">
+            + 添加
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 卡片 2：双端云同步 -->
+    <section class="glass-card">
+      <div class="form-label" style="font-size:13.5px;color:var(--text-main);margin-bottom:10px;">
+        <span>多设备云同步（安卓 ⇄ 苹果互传）</span>
+      </div>
+
       <div class="form-group">
         <label class="form-label">
-          <span>多设备配对码（安卓 ⇄ 苹果互传）</span>
+          <span>配对码</span>
         </label>
-        <div style="display:flex;gap:8px;">
+        <div class="input-action-row">
           <input id="pairCodeInput" type="text" class="text-input" placeholder="粘贴 SL1-... 或 TT1-... 配对码" />
-          <button type="button" class="secondary-btn" style="flex-shrink:0;" onclick="window.ShelfLifeApp.applyPairCode()">导入</button>
-          <button type="button" class="secondary-btn" style="flex-shrink:0;" onclick="window.ShelfLifeApp.copyPairCode()">复制</button>
+          <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.applyPairCode()">导入</button>
+          <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.copyPairCode()">复制</button>
         </div>
       </div>
 
@@ -1233,39 +1462,40 @@ html, body {
 
       <div class="form-group">
         <label class="form-label"><span>云端同步库 ID (首次留空点创建)</span></label>
-        <div style="display:flex;gap:8px;">
+        <div class="input-action-row">
           <input id="gistIdInput" type="text" class="text-input" placeholder="自动生成或填入已有 Gist ID" />
-          <button type="button" class="secondary-btn" style="flex-shrink:0;" onclick="window.ShelfLifeApp.createCloudVault()">创建云端库</button>
+          <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.createCloudVault()">创建云端库</button>
         </div>
       </div>
 
       <button type="button" class="primary-submit-btn" onclick="window.ShelfLifeApp.syncNowFromSettings()">
-        <span>立即双向云同步（含物品照片）</span>
+        <span>立即双向云同步（含照片与自定义储物）</span>
       </button>
 
-      <div style="display:flex;gap:8px;margin-top:12px;">
-        <button type="button" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.exportJsonBackup()">
-          导出本地备份 (.json)
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+        <button type="button" class="secondary-btn" style="width:100%;" onclick="window.ShelfLifeApp.exportJsonBackup()">
+          导出备份 (.json)
         </button>
-        <label class="secondary-btn" style="flex:1;justify-content:center;cursor:pointer;">
+        <label class="secondary-btn" style="width:100%;cursor:pointer;">
           导入备份恢复
           <input type="file" accept=".json,application/json" class="hidden" onchange="window.ShelfLifeApp.importJsonBackup(event)" />
         </label>
       </div>
     </section>
 
+    <!-- 卡片 3：启动默认画面 -->
     <section class="glass-card">
       <div class="form-group" style="margin-bottom:0;">
         <label class="form-label"><span>打开 App 默认进入界面</span></label>
-        <div style="display:flex;gap:8px;">
-          <button type="button" id="btnLaunchCam" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.setLaunchTab('camera')">全屏相机 (默认)</button>
-          <button type="button" id="btnLaunchBoard" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.setLaunchTab('board')">保鲜库</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" id="btnLaunchCam" class="secondary-btn" style="width:100%;" onclick="window.ShelfLifeApp.setLaunchTab('camera')">全屏相机 (默认)</button>
+          <button type="button" id="btnLaunchBoard" class="secondary-btn" style="width:100%;" onclick="window.ShelfLifeApp.setLaunchTab('board')">保鲜库</button>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 底部极简悬浮胶囊切换栏 -->
+  <!-- 底部极简悬浮胶囊切换栏（横向单行防折行） -->
   <nav id="floatingBottomNav" class="floating-bottom-pill hidden">
     <button type="button" class="pill-nav-btn pill-cam-fab" onclick="window.ShelfLifeApp.switchTab('camera')">
       <span class="svg-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
@@ -1275,7 +1505,7 @@ html, body {
       <span>保鲜库</span>
     </button>
     <button type="button" id="navBtnSettings" class="pill-nav-btn" onclick="window.ShelfLifeApp.switchTab('settings')">
-      <span>云端</span>
+      <span>设置</span>
     </button>
   </nav>
 
@@ -1292,12 +1522,12 @@ html, body {
         <img id="detailStickerImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="物品图像" />
         <input id="detailNameInput" type="text" class="text-input" style="margin-top:8px;text-align:center;font-size:15.5px;font-weight:600;max-width:230px;border-radius:999px;" />
         <div id="detailHeroBadges" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;"></div>
-        <div id="detailEffectiveSummary" style="font-size:11.5px;color:var(--text-sub);margin-top:5px;"></div>
+        <div id="detailEffectiveSummary" style="font-size:11.5px;color:var(--text-sub);margin-top:5px;text-align:center;"></div>
       </div>
 
-      <!-- 核心二阶段：添加开封日期、开封后限期、开封后储存方式 -->
+      <!-- 核心二阶段：添加开封日期、开封后限期(天/周/月/年)、开封后储存方式 -->
       <div class="open-stage-box">
-        <div style="font-size:12.5px;font-weight:600;color:#B56235;margin-bottom:8px;letter-spacing:0.3px;">
+        <div style="font-size:12.5px;font-weight:600;color:#B56235;margin-bottom:8px;letter-spacing:0.2px;">
           开封后管理：添加开封日期 · 开封后限期 · 开封后储存方式
         </div>
 
@@ -1325,29 +1555,33 @@ html, body {
             </div>
           </div>
 
-          <!-- 2. 开封后限期 -->
+          <!-- 2. 开封后限期（天 / 周 / 月 / 年） -->
           <div class="form-group">
             <label class="form-label">
-              <span>2. 开封后限期（开封后多久内用完）</span>
+              <span>2. 开封后限期</span>
               <span id="detailOpenedExpiryHint" style="font-size:11.5px;color:#B56235;font-weight:600;"></span>
             </label>
             <div class="shelf-duration-row">
               <input id="detailOpenedLimitVal" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailOpenedChange('duration')" />
               <select id="detailOpenedLimitUnit" class="select-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('duration')">
-                <option value="days">天内</option>
-                <option value="months">个月内</option>
-                <option value="years">年内</option>
+                <option value="days">天</option>
+                <option value="weeks">周</option>
+                <option value="months">月</option>
+                <option value="years">年</option>
               </select>
+            </div>
+            <div class="expiry-date-row">
+              <span class="expiry-date-label">开封后到期</span>
               <input id="detailOpenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('expiry')" />
             </div>
             <div class="quick-chips">
               <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'days')">3天</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(7, 'days')">7天</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(15, 'days')">15天</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(30, 'days')">1个月</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(1, 'weeks')">1周</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(2, 'weeks')">2周</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(1, 'months')">1个月</button>
               <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'months')">3个月</button>
               <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(6, 'months')">6个月</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(12, 'months')">12个月</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(1, 'years')">1年</button>
             </div>
           </div>
 
@@ -1370,14 +1604,18 @@ html, body {
             <input id="detailProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
           </div>
           <div class="form-group">
-            <label class="form-label"><span>原保质期与到期日</span></label>
+            <label class="form-label"><span>原保质期</span></label>
             <div class="shelf-duration-row">
               <input id="detailShelfValInput" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailBaseChange('duration')" />
               <select id="detailShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onDetailBaseChange('duration')">
                 <option value="days">天</option>
-                <option value="months">个月</option>
+                <option value="weeks">周</option>
+                <option value="months">月</option>
                 <option value="years">年</option>
               </select>
+            </div>
+            <div class="expiry-date-row">
+              <span class="expiry-date-label">原保质期至</span>
               <input id="detailUnopenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('expiry')" />
             </div>
           </div>
@@ -1396,11 +1634,11 @@ html, body {
         <span>保存修改</span>
       </button>
 
-      <div style="display:flex;gap:8px;margin-top:10px;">
-        <button type="button" id="btnToggleConsumed" class="secondary-btn" style="flex:1;justify-content:center;" onclick="window.ShelfLifeApp.toggleConsumeCurrentItem()">
+      <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px;">
+        <button type="button" id="btnToggleConsumed" class="secondary-btn" style="width:100%;" onclick="window.ShelfLifeApp.toggleConsumeCurrentItem()">
           标记已用完
         </button>
-        <button type="button" class="secondary-btn" style="color:#B84A4A;" onclick="window.ShelfLifeApp.deleteCurrentItem()">
+        <button type="button" class="secondary-btn" style="color:#B84A4A;padding:0 16px;" onclick="window.ShelfLifeApp.deleteCurrentItem()">
           删除物品
         </button>
       </div>
@@ -1408,13 +1646,12 @@ html, body {
   </div>
 
   <script>
-// 赏味志 · 日式极简保鲜期与开封后限期管理引擎
+// 赏味志 · 6阶专业轮廓抠图引擎 (CIE Lab + 阴影不变测地线分割 + 连通域提纯 + 孔洞闭合 + 2D精确距离场SDF平滑 + 模切白边) & 数据中心
 window.ShelfLifeStore = (function () {
-  const STORAGE_KEY = 'shelflife_keeper_store_v3';
-  const LEGACY_KEYS = ['shelflife_keeper_store_v2', 'shelflife_keeper_store_v1'];
-  const SETTINGS_KEY = 'shelflife_keeper_settings_v3';
+  const STORAGE_KEY = 'shelflife_keeper_store_v4';
+  const LEGACY_KEYS = ['shelflife_keeper_store_v3', 'shelflife_keeper_store_v2', 'shelflife_keeper_store_v1'];
+  const SETTINGS_KEY = 'shelflife_keeper_settings_v4';
 
-  // 三大储物分区 · 9种预设存储方式（全面去 Emoji 化，采用日式低饱和自然色调与线性图标）
   const STORAGE_LOCATIONS = [
     {
       id: 'fridge_cold',
@@ -1517,6 +1754,539 @@ window.ShelfLifeStore = (function () {
     }
   ];
 
+  // ==================== 6阶专业级实物轮廓抠图与模切贴纸引擎 ====================
+  const StudioCutoutEngine = (function () {
+    // 1. RGB 转感知均匀空间 CIE Lab (分离亮度 L 与色度 a, b，用于抵抗桌面阴影干扰)
+    function rgbToLabBuffer(rgbaData, w, h) {
+      const n = w * h;
+      const L = new Float32Array(n);
+      const A = new Float32Array(n);
+      const B = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const idx = i * 4;
+        let r = rgbaData[idx] / 255;
+        let g = rgbaData[idx + 1] / 255;
+        let b = rgbaData[idx + 2] / 255;
+
+        r = r > 0.04045 ? Math.pow((r + 0.055) / 1.055, 2.4) : r / 12.92;
+        g = g > 0.04045 ? Math.pow((g + 0.055) / 1.055, 2.4) : g / 12.92;
+        b = b > 0.04045 ? Math.pow((b + 0.055) / 1.055, 2.4) : b / 12.92;
+
+        let x = (r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047;
+        let y = (r * 0.2126 + g * 0.7152 + b * 0.0722) / 1.00000;
+        let z = (r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883;
+
+        x = x > 0.008856 ? Math.cbrt(x) : (7.787 * x) + 16 / 116;
+        y = y > 0.008856 ? Math.cbrt(y) : (7.787 * y) + 16 / 116;
+        z = z > 0.008856 ? Math.cbrt(z) : (7.787 * z) + 16 / 116;
+
+        L[i] = (116 * y) - 16;
+        A[i] = 500 * (x - y);
+        B[i] = 200 * (y - z);
+      }
+      return { L, A, B };
+    }
+
+    // 2. 计算 Sobel 边缘梯度强度场 G(x,y) 作为物体物理轮廓屏障
+    function computeGradientField(L, A, B, w, h) {
+      const grad = new Float32Array(w * h);
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const p = y * w + x;
+          const gxL = -L[p - w - 1] + L[p - w + 1] - 2 * L[p - 1] + 2 * L[p + 1] - L[p + w - 1] + L[p + w + 1];
+          const gyL = -L[p - w - 1] - 2 * L[p - w] - L[p - w + 1] + L[p + w - 1] + 2 * L[p + w] + L[p + w + 1];
+          const gxA = -A[p - 1] + A[p + 1];
+          const gyA = -A[p - w] + A[p + w];
+          const gxB = -B[p - 1] + B[p + 1];
+          const gyB = -B[p - w] + B[p + w];
+          grad[p] = Math.hypot(gxL * 0.25, gyL * 0.25) + Math.hypot(gxA, gyA) * 1.4 + Math.hypot(gxB, gyB) * 1.4;
+        }
+      }
+      return grad;
+    }
+
+    // 3. 四周背景 K-Means 聚类建模（适应木纹、桌布、明暗渐变与阴影）
+    function buildBorderClusters(L, A, B, w, h, pad, kCount = 6) {
+      const samples = [];
+      const x0 = pad, x1 = w - pad - 1;
+      const y0 = pad, y1 = h - pad - 1;
+      const band = Math.max(4, Math.round((x1 - x0) * 0.06));
+
+      for (let y = y0; y <= y1; y += 3) {
+        for (let x = x0; x <= x1; x += 3) {
+          if (x - x0 < band || x1 - x < band || y - y0 < band || y1 - y < band) {
+            const p = y * w + x;
+            samples.push([L[p], A[p], B[p]]);
+          }
+        }
+      }
+      if (samples.length === 0) return [{ l: 95, a: 0, b: 0 }];
+
+      const centers = [];
+      for (let k = 0; k < kCount; k++) {
+        const idx = Math.floor((k * samples.length) / kCount);
+        centers.push({ l: samples[idx][0], a: samples[idx][1], b: samples[idx][2], count: 1 });
+      }
+
+      for (let iter = 0; iter < 5; iter++) {
+        const sums = centers.map(() => ({ l: 0, a: 0, b: 0, c: 0 }));
+        for (let i = 0; i < samples.length; i++) {
+          const s = samples[i];
+          let bestK = 0, bestD = 1e9;
+          for (let k = 0; k < kCount; k++) {
+            const c = centers[k];
+            const d = (s[0] - c.l) * (s[0] - c.l) * 0.5 + (s[1] - c.a) * (s[1] - c.a) + (s[2] - c.b) * (s[2] - c.b);
+            if (d < bestD) { bestD = d; bestK = k; }
+          }
+          sums[bestK].l += s[0];
+          sums[bestK].a += s[1];
+          sums[bestK].b += s[2];
+          sums[bestK].c++;
+        }
+        for (let k = 0; k < kCount; k++) {
+          if (sums[k].c > 0) {
+            centers[k].l = sums[k].l / sums[k].c;
+            centers[k].a = sums[k].a / sums[k].c;
+            centers[k].b = sums[k].b / sums[k].c;
+            centers[k].count = sums[k].c;
+          }
+        }
+      }
+      return centers;
+    }
+
+    // 阴影不变 Lab 距离：桌面投射阴影变暗但色度 (a,b) 不变时，降低亮度惩罚以干净剥离阴影
+    function minClusterDistLab(l, a, b, clusters) {
+      let minD = 1e9;
+      for (let k = 0; k < clusters.length; k++) {
+        const c = clusters[k];
+        const dl = l - c.l;
+        const da = a - c.a;
+        const db = b - c.b;
+        const chromaSq = da * da + db * db;
+        // 若比背景略暗且色度一致（典型物体底部桌面投影），减轻亮度权重
+        const lWeight = (dl < 0 && dl > -42 && chromaSq < 110) ? 0.22 : 0.65;
+        const d = Math.sqrt(dl * dl * lWeight + chromaSq * 1.45);
+        if (d < minD) minD = d;
+      }
+      return minD;
+    }
+
+    // 4. 连通域提纯（仅保留画面中心最大主体连通域，彻底清除四周孤立杂物与碎块）+ 内部孔洞闭合
+    function cleanMaskTopology(fgMask, w, h, pad) {
+      const n = w * h;
+      const labels = new Int32Array(n);
+      const queue = new Int32Array(n);
+      let currentLabel = 0;
+      const compStats = [];
+      const cx = w * 0.5, cy = h * 0.5;
+      const dirs = [-1, 1, -w, w];
+
+      // 4A. 提取所有前景连通域，按「面积 × 中心紧密度」评分保留主物体
+      for (let i = 0; i < n; i++) {
+        if (!fgMask[i] || labels[i] !== 0) continue;
+        currentLabel++;
+        let qH = 0, qT = 0;
+        queue[qT++] = i;
+        labels[i] = currentLabel;
+        let area = 0;
+        let sumDist = 0;
+        let centerHits = 0;
+        const coreR = (w - pad * 2) * 0.28;
+
+        while (qH < qT) {
+          const p = queue[qH++];
+          area++;
+          const px = p % w, py = (p / w) | 0;
+          const d = Math.hypot(px - cx, py - cy);
+          sumDist += d;
+          if (d < coreR) centerHits++;
+
+          for (let dir = 0; dir < 4; dir++) {
+            const np = p + dirs[dir];
+            if (np >= 0 && np < n && fgMask[np] && labels[np] === 0) {
+              // 防止左右跨行越界
+              const nx = np % w;
+              if (Math.abs(nx - px) <= 1) {
+                labels[np] = currentLabel;
+                queue[qT++] = np;
+              }
+            }
+          }
+        }
+        const avgDist = sumDist / area;
+        const score = area * (1 + (centerHits / Math.max(1, area)) * 4) / (1 + avgDist / (w * 0.35));
+        compStats.push({ label: currentLabel, area, centerHits, score });
+      }
+
+      if (compStats.length > 0) {
+        compStats.sort((a, b) => b.score - a.score);
+        const bestScore = compStats[0].score;
+        const keepSet = new Uint8Array(currentLabel + 1);
+        keepSet[compStats[0].label] = 1;
+        // 若存在紧贴中心的第二主体（如两颗草莓/瓶盖与瓶身分离），一并保留
+        for (let i = 1; i < compStats.length; i++) {
+          const c = compStats[i];
+          if (c.centerHits > 20 && c.area > 90 && c.score >= bestScore * 0.18) {
+            keepSet[c.label] = 1;
+          }
+        }
+        for (let i = 0; i < n; i++) {
+          fgMask[i] = keepSet[labels[i]] ? 1 : 0;
+        }
+      }
+
+      // 4B. 内部孔洞100%闭合：从画布最外圈向内泛洪背景，凡未触达的内部空洞全部填实为前景！
+      const extBg = new Uint8Array(n);
+      let qH = 0, qT = 0;
+      for (let x = 0; x < w; x++) {
+        const pTop = x;
+        const pBot = (h - 1) * w + x;
+        if (!fgMask[pTop]) { extBg[pTop] = 1; queue[qT++] = pTop; }
+        if (!fgMask[pBot]) { extBg[pBot] = 1; queue[qT++] = pBot; }
+      }
+      for (let y = 0; y < h; y++) {
+        const pL = y * w;
+        const pR = y * w + (w - 1);
+        if (!fgMask[pL] && !extBg[pL]) { extBg[pL] = 1; queue[qT++] = pL; }
+        if (!fgMask[pR] && !extBg[pR]) { extBg[pR] = 1; queue[qT++] = pR; }
+      }
+      while (qH < qT) {
+        const p = queue[qH++];
+        const px = p % w;
+        for (let dir = 0; dir < 4; dir++) {
+          const np = p + dirs[dir];
+          if (np >= 0 && np < n && !fgMask[np] && !extBg[np]) {
+            const nx = np % w;
+            if (Math.abs(nx - px) <= 1) {
+              extBg[np] = 1;
+              queue[qT++] = np;
+            }
+          }
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        fgMask[i] = extBg[i] ? 0 : 1;
+      }
+    }
+
+    // 5. Felzenszwalb & Huttenlocher 精确 O(N) 二维欧氏距离变换 (2D EDT)
+    function edt1d(f, d, v, z, n) {
+      let k = 0;
+      v[0] = 0;
+      z[0] = -1e20;
+      z[1] = 1e20;
+      for (let q = 1; q < n; q++) {
+        let s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+        while (s <= z[k]) {
+          k--;
+          s = ((f[q] + q * q) - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+        }
+        k++;
+        v[k] = q;
+        z[k] = s;
+        z[k + 1] = 1e20;
+      }
+      k = 0;
+      for (let q = 0; q < n; q++) {
+        while (z[k + 1] < q) k++;
+        const dx = q - v[k];
+        d[q] = dx * dx + f[v[k]];
+      }
+    }
+
+    function computeEDT2D(boolMask, w, h, targetVal) {
+      const INF = 1e12;
+      const grid = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        grid[i] = boolMask[i] === targetVal ? 0 : INF;
+      }
+      const maxDim = Math.max(w, h);
+      const f = new Float32Array(maxDim);
+      const d = new Float32Array(maxDim);
+      const v = new Int32Array(maxDim);
+      const z = new Float32Array(maxDim + 1);
+
+      for (let x = 0; x < w; x++) {
+        for (let y = 0; y < h; y++) f[y] = grid[y * w + x];
+        edt1d(f, d, v, z, h);
+        for (let y = 0; y < h; y++) grid[y * w + x] = d[y];
+      }
+      for (let y = 0; y < h; y++) {
+        const rowOff = y * w;
+        for (let x = 0; x < w; x++) f[x] = grid[rowOff + x];
+        edt1d(f, d, v, z, w);
+        for (let x = 0; x < w; x++) grid[rowOff + x] = Math.sqrt(d[x]);
+      }
+      return grid;
+    }
+
+    // 6. 可分离高斯平滑算子：对有符号距离场 SDF 做曲率流平滑，彻底消除阶梯锯齿与折角！
+    function gaussianSmoothFloatGrid(src, w, h, radius) {
+      const sigma = Math.max(1.0, radius * 0.5);
+      const kernel = new Float32Array(radius * 2 + 1);
+      let kSum = 0;
+      for (let i = -radius; i <= radius; i++) {
+        const val = Math.exp(-(i * i) / (2 * sigma * sigma));
+        kernel[i + radius] = val;
+        kSum += val;
+      }
+      for (let i = 0; i < kernel.length; i++) kernel[i] /= kSum;
+
+      const tmp = new Float32Array(w * h);
+      const dst = new Float32Array(w * h);
+
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          let acc = 0;
+          for (let k = -radius; k <= radius; k++) {
+            const nx = Math.max(0, Math.min(w - 1, x + k));
+            acc += src[row + nx] * kernel[k + radius];
+          }
+          tmp[row + x] = acc;
+        }
+      }
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        for (let x = 0; x < w; x++) {
+          let acc = 0;
+          for (let k = -radius; k <= radius; k++) {
+            const ny = Math.max(0, Math.min(h - 1, y + k));
+            acc += tmp[ny * w + x] * kernel[k + radius];
+          }
+          dst[row + x] = acc;
+        }
+      }
+      return dst;
+    }
+
+    // 根据前景二值掩码 + 源图画布，执行 SDF 曲率平滑 + 边缘去杂色 + 截图同款 #FEFCFB 模切白边与 #DFDEDC 微立体边线渲染
+    function renderStickerFromMask(outCtx, workCanvas, fgMask, size, rimWidth = 6.5) {
+      const n = size * size;
+      // 1. 先计算初始 SDF 并做高斯曲率平滑（消除任何像素锯齿，生成流体般圆滑的轮廓）
+      const distToFg0 = computeEDT2D(fgMask, size, size, 1);
+      const distToBg0 = computeEDT2D(fgMask, size, size, 0);
+      const rawSdf = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        rawSdf[i] = distToFg0[i] - distToBg0[i];
+      }
+      // 半径 6px 的高斯曲率流平滑 + 形态学微膨胀补偿
+      const smoothSdf = gaussianSmoothFloatGrid(rawSdf, size, size, 6);
+
+      // 2. 重建平滑后的二值掩码并计算精确欧氏距离场，确保模切白边宽度处处绝对均匀
+      const smoothMask = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        smoothMask[i] = smoothSdf[i] <= 0.2 ? 1 : 0;
+      }
+      const distOut = computeEDT2D(smoothMask, size, size, 1);
+      const distIn = computeEDT2D(smoothMask, size, size, 0);
+      const finalSdf = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        finalSdf[i] = distOut[i] - distIn[i];
+      }
+      // 轻微平滑 2px 获得丝滑亚像素抗锯齿梯度
+      const sdf = gaussianSmoothFloatGrid(finalSdf, size, size, 2);
+
+      // 3. 准备图层像素：内部主体（含边缘去污）+ #FEFCFB 纯白模切边 + #DFDEDC 1.2px 纸感外微边
+      const wCtx = workCanvas.getContext('2d');
+      const srcImg = wCtx.getImageData(0, 0, size, size);
+      const srcD = srcImg.data;
+
+      const stickerCanvas = document.createElement('canvas');
+      stickerCanvas.width = size;
+      stickerCanvas.height = size;
+      const stCtx = stickerCanvas.getContext('2d');
+      const outImg = stCtx.createImageData(size, size);
+      const dstD = outImg.data;
+
+      const outerEdgeEnd = rimWidth + 1.1;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = y * size + x;
+          const d = sdf[i];
+          const idx = i * 4;
+
+          if (d > outerEdgeEnd + 0.8) {
+            dstD[idx + 3] = 0;
+            continue;
+          }
+
+          // 主体不透明度 (d <= 0 为物体内部)
+          const fgAlpha = Math.max(0, Math.min(1, 0.5 - d));
+          // 贴纸总不透明度 (包含白边与外微边)
+          const totalAlpha = Math.max(0, Math.min(1, outerEdgeEnd + 0.5 - d));
+
+          // 模切白边与 #E0DDD7 纸感细微边过渡（复刻 Screenshot_2026_1130_195724.png 边线质感）
+          const outerRimMix = Math.max(0, Math.min(1, (d - (rimWidth - 0.4)) / 1.4));
+          const rimR = 254 * (1 - outerRimMix) + 224 * outerRimMix;
+          const rimG = 252 * (1 - outerRimMix) + 221 * outerRimMix;
+          const rimB = 251 * (1 - outerRimMix) + 215 * outerRimMix;
+
+          let objR = srcD[idx];
+          let objG = srcD[idx + 1];
+          let objB = srcD[idx + 2];
+
+          // 边缘色彩去污：若处于物体抗锯齿交界处 (-1.5 < d < 0.8)，向物体内部采样纯净像素防止背景色溢色
+          if (fgAlpha > 0 && fgAlpha < 0.98 && x > 2 && x < size - 3 && y > 2 && y < size - 3) {
+            const gx = sdf[i + 1] - sdf[i - 1];
+            const gy = sdf[i + size] - sdf[i - size];
+            const gl = Math.hypot(gx, gy) || 1;
+            const inX = Math.round(x - (gx / gl) * 2.5);
+            const inY = Math.round(y - (gy / gl) * 2.5);
+            const inIdx = (inY * size + inX) * 4;
+            objR = srcD[inIdx];
+            objG = srcD[inIdx + 1];
+            objB = srcD[inIdx + 2];
+          }
+
+          dstD[idx] = Math.round(rimR * (1 - fgAlpha) + objR * fgAlpha);
+          dstD[idx + 1] = Math.round(rimG * (1 - fgAlpha) + objG * fgAlpha);
+          dstD[idx + 2] = Math.round(rimB * (1 - fgAlpha) + objB * fgAlpha);
+          dstD[idx + 3] = Math.round(totalAlpha * 255);
+        }
+      }
+
+      stCtx.putImageData(outImg, 0, 0);
+
+      // 4. 绘制柔和双层环境落影 + 贴纸本体
+      outCtx.clearRect(0, 0, size, size);
+      outCtx.save();
+      outCtx.shadowColor = 'rgba(36, 34, 30, 0.11)';
+      outCtx.shadowBlur = 14;
+      outCtx.shadowOffsetY = 6;
+      outCtx.drawImage(stickerCanvas, 0, 0);
+      outCtx.restore();
+
+      outCtx.drawImage(stickerCanvas, 0, 0);
+      return smoothMask;
+    }
+
+    // 自动分割主入口：结合 Lab 阴影不变色差 + 边缘屏障 + 中心显著性先验 + 拓扑提纯
+    function segmentSubjectMask(workCanvas, size, pad, tolerance) {
+      const wCtx = workCanvas.getContext('2d');
+      const imgData = wCtx.getImageData(0, 0, size, size);
+      const data = imgData.data;
+      const n = size * size;
+
+      // Step 0: 若输入图片本身已是透明底 PNG/WebP（如系统相册长按抠图后导入），直接采用其 Alpha 通道！
+      let transparentBorderCount = 0;
+      let borderTotal = 0;
+      const x0 = pad, x1 = size - pad - 1;
+      const y0 = pad, y1 = size - pad - 1;
+      for (let x = x0; x <= x1; x += 4) {
+        borderTotal += 2;
+        if (data[(y0 * size + x) * 4 + 3] < 40) transparentBorderCount++;
+        if (data[(y1 * size + x) * 4 + 3] < 40) transparentBorderCount++;
+      }
+      if (borderTotal > 0 && transparentBorderCount / borderTotal > 0.6) {
+        const alphaMask = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+          alphaMask[i] = data[i * 4 + 3] > 64 ? 1 : 0;
+        }
+        cleanMaskTopology(alphaMask, size, size, pad);
+        return { fgMask: alphaMask, imgData };
+      }
+
+      // Step 1: 转换 CIE Lab 并构建 K-Means 背景模型与 Sobel 梯度屏障
+      const { L, A, B } = rgbToLabBuffer(data, size, size);
+      const grad = computeGradientField(L, A, B, size, size);
+      const bgClusters = buildBorderClusters(L, A, B, size, size, pad, 6);
+
+      const visited = new Uint8Array(n);
+      const isBg = new Uint8Array(n);
+      const queue = new Int32Array(n);
+      let qH = 0, qT = 0;
+
+      const pushBg = (pos) => {
+        if (!visited[pos]) {
+          visited[pos] = 1;
+          isBg[pos] = 1;
+          queue[qT++] = pos;
+        }
+      };
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          if (x < x0 || x > x1 || y < y0 || y > y1) {
+            const p = y * size + x;
+            visited[p] = 1;
+            isBg[p] = 1;
+          }
+        }
+      }
+
+      for (let x = x0; x <= x1; x++) {
+        pushBg(y0 * size + x);
+        pushBg(y1 * size + x);
+      }
+      for (let y = y0; y <= y1; y++) {
+        pushBg(y * size + x0);
+        pushBg(y * size + x1);
+      }
+
+      const mid = size * 0.5;
+      const maxR = (size - pad * 2) * 0.5;
+      const coreProtectR = maxR * 0.25;
+      // 将滑块 12~82 映射为 Lab 感知阈值
+      const baseLabThresh = 10 + (tolerance - 12) * 0.52;
+      const dirs = [-1, 1, -size, size];
+
+      while (qH < qT) {
+        const curr = queue[qH++];
+        const cxp = curr % size;
+
+        for (let d = 0; d < 4; d++) {
+          const np = curr + dirs[d];
+          if (np < 0 || np >= n || visited[np]) continue;
+          const nx = np % size;
+          const ny = (np / size) | 0;
+          if (Math.abs(nx - cxp) > 1) continue;
+          if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
+
+          const distCenter = Math.hypot(nx - mid, ny - mid);
+          if (distCenter < coreProtectR) continue;
+
+          // 距离中心越近，越要求背景色高度吻合且无强梯度边界
+          const radialFactor = Math.min(1.15, Math.max(0.55, distCenter / maxR));
+          const localThresh = baseLabThresh * radialFactor;
+
+          const labDist = minClusterDistLab(L[np], A[np], B[np], bgClusters);
+          // 相邻像素局部跃变屏障（防止在平滑过渡处漫入物体内部）
+          const stepDiff = Math.hypot(
+            (L[np] - L[curr]) * 0.55,
+            A[np] - A[curr],
+            B[np] - B[curr]
+          );
+          const edgeBarrier = grad[np] * 0.22;
+
+          if (labDist + edgeBarrier <= localThresh && stepDiff <= Math.max(14, baseLabThresh * 0.58)) {
+            visited[np] = 1;
+            isBg[np] = 1;
+            queue[qT++] = np;
+          }
+        }
+      }
+
+      const fgMask = new Uint8Array(n);
+      for (let i = 0; i < n; i++) {
+        fgMask[i] = isBg[i] ? 0 : 1;
+      }
+
+      // Step 3: 连通域提纯 + 内部孔洞闭合
+      cleanMaskTopology(fgMask, size, size, pad);
+
+      return { fgMask, imgData };
+    }
+
+    return {
+      segmentSubjectMask,
+      renderStickerFromMask,
+      cleanMaskTopology
+    };
+  })();
+
   function pad2(n) {
     return n < 10 ? '0' + n : '' + n;
   }
@@ -1549,12 +2319,26 @@ window.ShelfLifeStore = (function () {
     const res = new Date(dt.getTime());
     if (unit === 'days') {
       res.setDate(res.getDate() + num);
+    } else if (unit === 'weeks') {
+      res.setDate(res.getDate() + num * 7);
     } else if (unit === 'months') {
       res.setMonth(res.getMonth() + num);
     } else if (unit === 'years') {
       res.setFullYear(res.getFullYear() + num);
     }
     return formatDateLocal(res);
+  }
+
+  function getAllStorageLocations(storeObj) {
+    const custom = (storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [];
+    return STORAGE_LOCATIONS.concat(custom);
+  }
+
+  function getEnabledStorageLocations(storeObj) {
+    const disabled = new Set((storeObj && Array.isArray(storeObj.disabledStorageIds)) ? storeObj.disabledStorageIds : []);
+    const all = getAllStorageLocations(storeObj);
+    const enabled = all.filter((loc) => !disabled.has(loc.id));
+    return enabled.length > 0 ? enabled : [STORAGE_LOCATIONS[0]];
   }
 
   function diffDaysFromToday(targetYmd) {
@@ -1571,16 +2355,17 @@ window.ShelfLifeStore = (function () {
     return Math.round((e.getTime() - s.getTime()) / 86400000);
   }
 
-  function getStorageInfo(storageId) {
-    return STORAGE_LOCATIONS.find((s) => s.id === storageId) || STORAGE_LOCATIONS[0];
+  function getStorageInfo(storageId, storeObj) {
+    const all = getAllStorageLocations(storeObj);
+    return all.find((s) => s.id === storageId) || STORAGE_LOCATIONS[0];
   }
 
-  function computeItemStatus(item) {
+  function computeItemStatus(item, storeObj) {
     const isOpened = Boolean(item.isOpened);
     const activeStorageId = (isOpened && item.openedStorage) ? item.openedStorage : (item.initialStorage || 'fridge_cold');
-    const activeStorage = getStorageInfo(activeStorageId);
-    const initialStorage = getStorageInfo(item.initialStorage || 'fridge_cold');
-    const openedStorage = item.openedStorage ? getStorageInfo(item.openedStorage) : null;
+    const activeStorage = getStorageInfo(activeStorageId, storeObj);
+    const initialStorage = getStorageInfo(item.initialStorage || 'fridge_cold', storeObj);
+    const openedStorage = item.openedStorage ? getStorageInfo(item.openedStorage, storeObj) : null;
 
     let unopenedExpiry = item.unopenedExpiryDate || '';
     if (!unopenedExpiry && item.prodDate && item.shelfLifeValue) {
@@ -1666,145 +2451,316 @@ window.ShelfLifeStore = (function () {
     };
   }
 
-  // 3D 光影写实轮廓贴纸生成器（平滑白边 + 柔和微阴影）
-  function makeSampleStickerSvg(type) {
-    let body = '';
+  // ==================== 使用 Canvas 3D 光影材质渲染 + 真实 SDF 模切白边管线生成拟真示例贴纸 ====================
+  function drawSubjectArtworkOnCanvas(ctx, type, size) {
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.translate(size * 0.5, size * 0.52);
+
     if (type === 'milk') {
-      body = `
-        <g filter="url(#stickerRim)">
-          <path d="M56 64 L78 34 L126 34 L126 176 L56 170 Z" fill="url(#milkFront)"/>
-          <path d="M126 34 L152 58 L152 168 L126 176 Z" fill="url(#milkSide)"/>
-          <path d="M56 64 L78 34 L126 34 L110 64 Z" fill="url(#milkRoof)"/>
-          <path d="M126 34 L152 58 L110 64 Z" fill="#CBD5E1"/>
-          <rect x="76" y="24" width="52" height="11" rx="3.5" fill="#F8FAFC"/>
-          <path d="M56 88 L126 91 L126 140 L56 136 Z" fill="url(#milkBand)"/>
-          <path d="M126 91 L152 84 L152 132 L126 140 Z" fill="#3B6275"/>
-          <circle cx="91" cy="114" r="15" fill="#FFFFFF" opacity="0.95"/>
-          <path d="M91 104 C86 111 85 117 91 120 C97 117 96 111 91 104 Z" fill="#4A7A90"/>
-        </g>`;
+      // 拟真立体玻璃牛奶瓶（圆润瓶身 + 乳白渐变奶液 + 牛皮纸封口帽 + 棉麻绳结 + 极简日系贴标）
+      // 1. 玻璃瓶外轮廓与内部醇厚鲜奶
+      const bottleGrad = ctx.createLinearGradient(-48, -40, 52, 80);
+      bottleGrad.addColorStop(0, '#FFFFFF');
+      bottleGrad.addColorStop(0.55, '#FAF7F0');
+      bottleGrad.addColorStop(1, '#E6E0D4');
+      ctx.fillStyle = bottleGrad;
+      ctx.beginPath();
+      ctx.moveTo(-26, -74);
+      ctx.lineTo(26, -74);
+      ctx.bezierCurveTo(30, -48, 52, -26, 52, 10);
+      ctx.lineTo(52, 74);
+      ctx.quadraticCurveTo(52, 94, 30, 94);
+      ctx.lineTo(-30, 94);
+      ctx.quadraticCurveTo(-52, 94, -52, 74);
+      ctx.lineTo(-52, 10);
+      ctx.bezierCurveTo(-52, -26, -30, -48, -26, -74);
+      ctx.closePath();
+      ctx.fill();
+
+      // 2. 顶部褶皱牛皮纸封口帽（带自然波浪下缘）
+      const kraftGrad = ctx.createLinearGradient(-34, -98, 34, -64);
+      kraftGrad.addColorStop(0, '#D4B48C');
+      kraftGrad.addColorStop(0.5, '#BA9568');
+      kraftGrad.addColorStop(1, '#967348');
+      ctx.fillStyle = kraftGrad;
+      ctx.beginPath();
+      ctx.moveTo(-28, -94);
+      ctx.quadraticCurveTo(0, -102, 28, -94);
+      ctx.lineTo(34, -66);
+      ctx.quadraticCurveTo(18, -60, 0, -65);
+      ctx.quadraticCurveTo(-18, -60, -34, -66);
+      ctx.closePath();
+      ctx.fill();
+
+      // 棉麻系绳
+      ctx.strokeStyle = '#6E4F2E';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-30, -73);
+      ctx.quadraticCurveTo(0, -68, 30, -73);
+      ctx.stroke();
+
+      // 3. 瓶身若竹绿与普鲁士蓝和纸腰封
+      ctx.fillStyle = '#4A6B7C';
+      ctx.beginPath();
+      ctx.roundRect(-42, 4, 84, 52, 8);
+      ctx.fill();
+
+      ctx.fillStyle = '#FAF8F3';
+      ctx.beginPath();
+      ctx.roundRect(-36, 10, 72, 40, 5);
+      ctx.fill();
+
+      ctx.fillStyle = '#2B2927';
+      ctx.font = '600 13px "Hiragino Sans", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('北海道牛乳', 0, 29);
+      ctx.fillStyle = '#78736A';
+      ctx.font = '500 9.5px sans-serif';
+      ctx.fillText('FRESH MILK', 0, 43);
+
+      // 4. 玻璃瓶左侧柔和高光反射带
+      const hlGrad = ctx.createLinearGradient(-42, -30, -28, 70);
+      hlGrad.addColorStop(0, 'rgba(255,255,255,0.75)');
+      hlGrad.addColorStop(1, 'rgba(255,255,255,0.15)');
+      ctx.fillStyle = hlGrad;
+      ctx.beginPath();
+      ctx.roundRect(-41, -18, 9, 96, 4.5);
+      ctx.fill();
+    } else if (type === 'berry') {
+      // 拟真立体红颜草莓（双果错落 + 立体凹陷果籽 + 柔光水润质感）
+      // 后侧次果
+      const b2Grad = ctx.createRadialGradient(22, -18, 6, 28, 6, 62);
+      b2Grad.addColorStop(0, '#E05A5A');
+      b2Grad.addColorStop(0.55, '#B02E2E');
+      b2Grad.addColorStop(1, '#6E1414');
+      ctx.fillStyle = b2Grad;
+      ctx.beginPath();
+      ctx.moveTo(26, -42);
+      ctx.bezierCurveTo(66, -42, 74, 12, 48, 56);
+      ctx.bezierCurveTo(32, 80, 10, 80, -2, 56);
+      ctx.bezierCurveTo(-18, 18, -6, -42, 26, -42);
+      ctx.closePath();
+      ctx.fill();
+
+      // 前侧主果
+      const b1Grad = ctx.createRadialGradient(-28, -16, 8, -12, 16, 86);
+      b1Grad.addColorStop(0, '#F27474');
+      b1Grad.addColorStop(0.38, '#CC3333');
+      b1Grad.addColorStop(0.82, '#8F1919');
+      b1Grad.addColorStop(1, '#5E0E0E');
+      ctx.fillStyle = b1Grad;
+      ctx.beginPath();
+      ctx.moveTo(-10, -52);
+      ctx.bezierCurveTo(44, -52, 58, 12, 28, 68);
+      ctx.bezierCurveTo(10, 98, -28, 98, -46, 68);
+      ctx.bezierCurveTo(-76, 12, -62, -52, -10, -52);
+      ctx.closePath();
+      ctx.fill();
+
+      // 果面立体柔光带
+      const shine = ctx.createRadialGradient(-30, -8, 2, -28, -4, 34);
+      shine.addColorStop(0, 'rgba(255, 240, 240, 0.52)');
+      shine.addColorStop(1, 'rgba(255, 240, 240, 0)');
+      ctx.fillStyle = shine;
+      ctx.beginPath();
+      ctx.ellipse(-28, -4, 18, 34, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 立体草莓籽（微暗果窝 + 金黄籽粒）
+      const seeds = [
+        [-34, -8], [-12, -16], [10, -8],
+        [-42, 16], [-20, 10], [2, 14], [20, 18],
+        [-32, 40], [-10, 36], [10, 42],
+        [-20, 64], [-2, 66], [38, 8], [50, 28], [36, 44]
+      ];
+      seeds.forEach(([sx, sy]) => {
+        ctx.fillStyle = 'rgba(60, 8, 8, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + 1, 2.8, 3.8, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#F7DC88';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 1.8, 2.7, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 舒展翠绿果萼与果柄
+      const leafG = ctx.createLinearGradient(-40, -82, 40, -36);
+      leafG.addColorStop(0, '#789E72');
+      leafG.addColorStop(1, '#3E5E3C');
+      ctx.fillStyle = leafG;
+      ctx.beginPath();
+      ctx.moveTo(-10, -48);
+      ctx.quadraticCurveTo(-48, -78, -58, -42);
+      ctx.quadraticCurveTo(-32, -34, -10, -48);
+      ctx.moveTo(-10, -48);
+      ctx.quadraticCurveTo(28, -80, 44, -44);
+      ctx.quadraticCurveTo(16, -34, -10, -48);
+      ctx.moveTo(-10, -48);
+      ctx.quadraticCurveTo(-18, -86, 4, -76);
+      ctx.quadraticCurveTo(2, -56, -10, -48);
+      ctx.moveTo(26, -40);
+      ctx.quadraticCurveTo(54, -68, 66, -36);
+      ctx.quadraticCurveTo(44, -30, 26, -40);
+      ctx.fill();
+
+      // 果蒂小茎
+      ctx.strokeStyle = '#4B6B46';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-10, -54);
+      ctx.quadraticCurveTo(-6, -82, 8, -90);
+      ctx.stroke();
     } else if (type === 'sauce') {
-      body = `
-        <g filter="url(#stickerRim)">
-          <rect x="86" y="20" width="32" height="18" rx="6" fill="url(#capRed)"/>
-          <path d="M88 38 H116 L120 62 H84 Z" fill="url(#neckGold)"/>
-          <path d="M84 62 H120 C134 78 142 92 142 112 V166 C142 174 135 180 126 180 H78 C69 180 62 174 62 166 V112 C62 92 70 78 84 62 Z" fill="url(#glassSoy)"/>
-          <path d="M72 96 C72 84 78 74 84 66" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.42" fill="none"/>
-          <rect x="70" y="106" width="5" height="54" rx="2.5" fill="#FFFFFF" opacity="0.25"/>
-          <rect x="74" y="98" width="56" height="58" rx="10" fill="url(#labelCream)"/>
-          <circle cx="102" cy="122" r="14" fill="#92400E" opacity="0.10"/>
-          <rect x="84" y="114" width="36" height="6" rx="3" fill="#5C3A21"/>
-          <rect x="88" y="126" width="28" height="4.5" rx="2.2" fill="#8C6239"/>
-          <rect x="92" y="136" width="20" height="4" rx="2" fill="#B08455"/>
-        </g>`;
-    } else if (type === 'serum') {
-      body = `
-        <g filter="url(#stickerRim)">
-          <path d="M91 22 C91 14 113 14 113 22 V44 H91 Z" fill="url(#dropperBulb)"/>
-          <rect x="83" y="42" width="38" height="15" rx="4" fill="url(#roseGoldCollar)"/>
-          <path d="M68 78 C68 64 78 57 102 57 C126 57 136 64 136 78 V164 C136 173 128 180 118 180 H86 C76 180 68 173 68 164 Z" fill="url(#serumBottle)"/>
-          <rect x="76" y="72" width="6" height="92" rx="3" fill="#FFFFFF" opacity="0.48"/>
-          <rect x="80" y="92" width="44" height="62" rx="8" fill="#FAF8F5" opacity="0.92"/>
-          <rect x="88" y="106" width="28" height="5" rx="2.5" fill="#6E4752"/>
-          <rect x="91" y="118" width="22" height="4" rx="2" fill="#9E737F" opacity="0.8"/>
-          <circle cx="102" cy="137" r="7" fill="#F5ECEE" stroke="#8E5B66" stroke-width="1.5"/>
-        </g>`;
+      // 拟真日式陶瓷/琥珀玻璃酿造酱油壶
+      const bodyGrad = ctx.createLinearGradient(-48, -40, 52, 88);
+      bodyGrad.addColorStop(0, '#59311B');
+      bodyGrad.addColorStop(0.45, '#33180A');
+      bodyGrad.addColorStop(1, '#1A0B04');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.moveTo(-18, -64);
+      ctx.lineTo(18, -64);
+      ctx.bezierCurveTo(38, -36, 52, -8, 52, 28);
+      ctx.lineTo(52, 74);
+      ctx.quadraticCurveTo(52, 94, 32, 94);
+      ctx.lineTo(-32, 94);
+      ctx.quadraticCurveTo(-52, 94, -52, 74);
+      ctx.lineTo(-52, 28);
+      ctx.bezierCurveTo(-52, -8, -38, -36, -18, -64);
+      ctx.closePath();
+      ctx.fill();
+
+      // 原木瓶塞与朱红封口带
+      const woodGrad = ctx.createLinearGradient(-22, -96, 22, -64);
+      woodGrad.addColorStop(0, '#D4B083');
+      woodGrad.addColorStop(1, '#9E7648');
+      ctx.fillStyle = woodGrad;
+      ctx.beginPath();
+      ctx.roundRect(-21, -94, 42, 26, 7);
+      ctx.fill();
+
+      ctx.fillStyle = '#A8423B';
+      ctx.fillRect(-19, -70, 38, 10);
+
+      // 和纸竖排风味贴标
+      ctx.fillStyle = '#F7F3E9';
+      ctx.beginPath();
+      ctx.roundRect(-34, -8, 68, 76, 8);
+      ctx.fill();
+
+      ctx.strokeStyle = '#C9BFA8';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-29, -3, 58, 66, 5);
+      ctx.stroke();
+
+      ctx.fillStyle = '#2B2927';
+      ctx.font = '600 14px "Hiragino Sans", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('特选生抽', 0, 24);
+      ctx.fillStyle = '#9E6240';
+      ctx.font = '500 10px sans-serif';
+      ctx.fillText('本酿造 · 零添加', 0, 44);
+
+      // 琥珀玻璃高光弧
+      ctx.fillStyle = 'rgba(255,255,255,0.28)';
+      ctx.beginPath();
+      ctx.roundRect(-43, 4, 5, 72, 2.5);
+      ctx.fill();
     } else {
-      body = `
-        <g filter="url(#stickerRim)">
-          <path d="M122 64 C148 64 158 92 146 124 C136 150 118 166 106 164 C94 162 88 138 92 108 C96 80 104 64 122 64 Z" fill="url(#berryDark)"/>
-          <path d="M88 58 C122 58 136 92 120 134 C108 164 92 178 78 178 C64 178 48 162 40 132 C28 90 54 58 88 58 Z" fill="url(#berryMain)"/>
-          <ellipse cx="66" cy="96" rx="10" ry="22" transform="rotate(-18 66 96)" fill="#FFFFFF" opacity="0.34"/>
-          <circle cx="66" cy="112" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="84" cy="102" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="100" cy="116" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="76" cy="132" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="92" cy="142" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="62" cy="144" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <circle cx="78" cy="158" r="2.2" fill="#FDE68A" opacity="0.82"/>
-          <path d="M84 62 C68 44 46 50 44 64 C58 66 72 66 84 62 Z" fill="url(#leafFresh)"/>
-          <path d="M84 62 C98 42 122 46 126 60 C110 66 96 66 84 62 Z" fill="url(#leafFresh)"/>
-          <path d="M84 64 C76 40 92 28 98 38 C96 48 90 56 84 64 Z" fill="#5B7A5E"/>
-        </g>`;
+      // 拟真琥珀茶色玻璃滴管精华瓶（MUJI / Aesop 风格）
+      // 1. 黑色磨砂橡胶滴管头
+      const bulbG = ctx.createLinearGradient(-15, -102, 15, -66);
+      bulbG.addColorStop(0, '#4A4744');
+      bulbG.addColorStop(1, '#242220');
+      ctx.fillStyle = bulbG;
+      ctx.beginPath();
+      ctx.roundRect(-14, -100, 28, 36, 13);
+      ctx.fill();
+
+      // 2. 哑光香槟金中圈
+      const neckG = ctx.createLinearGradient(-24, -68, 24, -48);
+      neckG.addColorStop(0, '#E5D2B5');
+      neckG.addColorStop(0.5, '#C4A882');
+      neckG.addColorStop(1, '#967B56');
+      ctx.fillStyle = neckG;
+      ctx.beginPath();
+      ctx.roundRect(-23, -68, 46, 18, 4);
+      ctx.fill();
+
+      // 3. 茶珀色避光玻璃瓶身
+      const glassG = ctx.createLinearGradient(-46, -50, 48, 92);
+      glassG.addColorStop(0, '#8C583A');
+      glassG.addColorStop(0.5, '#59331E');
+      glassG.addColorStop(1, '#331B0E');
+      ctx.fillStyle = glassG;
+      ctx.beginPath();
+      ctx.moveTo(-22, -50);
+      ctx.lineTo(22, -50);
+      ctx.bezierCurveTo(38, -42, 46, -28, 46, -8);
+      ctx.lineTo(46, 76);
+      ctx.quadraticCurveTo(46, 94, 28, 94);
+      ctx.lineTo(-28, 94);
+      ctx.quadraticCurveTo(-46, 94, -46, 76);
+      ctx.lineTo(-46, -8);
+      ctx.bezierCurveTo(-46, -28, -38, -42, -22, -50);
+      ctx.closePath();
+      ctx.fill();
+
+      // 4. 极简米白医药感横纹标签
+      ctx.fillStyle = '#F7F4ED';
+      ctx.beginPath();
+      ctx.roundRect(-38, -6, 76, 72, 6);
+      ctx.fill();
+
+      ctx.fillStyle = '#2B2927';
+      ctx.font = '600 12.5px "Hiragino Sans", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('修护精华液', 0, 20);
+      ctx.fillStyle = '#78736A';
+      ctx.font = '500 9.5px sans-serif';
+      ctx.fillText('SERUM · 30mL', 0, 38);
+      ctx.fillStyle = '#B08455';
+      ctx.fillRect(-22, 48, 44, 2);
+
+      // 玻璃瓶高光
+      ctx.fillStyle = 'rgba(255,255,255,0.34)';
+      ctx.beginPath();
+      ctx.roundRect(-39, -22, 5, 102, 2.5);
+      ctx.fill();
     }
 
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 204" width="204" height="204">
-      <defs>
-        <filter id="stickerRim" x="-18%" y="-18%" width="136%" height="140%">
-          <feMorphology in="SourceAlpha" operator="dilate" radius="6.5" result="dilated"/>
-          <feFlood flood-color="#FEFCFB" result="whiteColor"/>
-          <feComposite in="whiteColor" in2="dilated" operator="in" result="whiteOutline"/>
-          <feDropShadow in="whiteOutline" dx="0" dy="6" stdDeviation="7" flood-color="#1E1B18" flood-opacity="0.12" result="withShadow"/>
-          <feMerge>
-            <feMergeNode in="withShadow"/>
-            <feMergeNode in="whiteOutline"/>
-            <feMergeNode in="SourceGraphic"/>
-          </feMerge>
-        </filter>
-        <linearGradient id="milkFront" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#FFFFFF"/>
-          <stop offset="100%" stop-color="#F2F0EB"/>
-        </linearGradient>
-        <linearGradient id="milkSide" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#E5E1D8"/>
-          <stop offset="100%" stop-color="#D0C9BC"/>
-        </linearGradient>
-        <linearGradient id="milkRoof" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#6B98AD"/>
-          <stop offset="100%" stop-color="#4A7A90"/>
-        </linearGradient>
-        <linearGradient id="milkBand" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#4A7A90"/>
-          <stop offset="100%" stop-color="#5E8FA6"/>
-        </linearGradient>
-        <linearGradient id="capRed" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#B84A4A"/>
-          <stop offset="100%" stop-color="#8F3434"/>
-        </linearGradient>
-        <linearGradient id="neckGold" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#E6CFA8"/>
-          <stop offset="50%" stop-color="#C49E6C"/>
-          <stop offset="100%" stop-color="#9C7644"/>
-        </linearGradient>
-        <linearGradient id="glassSoy" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#6E3B1E"/>
-          <stop offset="50%" stop-color="#3D1E0D"/>
-          <stop offset="100%" stop-color="#241006"/>
-        </linearGradient>
-        <linearGradient id="labelCream" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#FAF7F0"/>
-          <stop offset="100%" stop-color="#EFE9DC"/>
-        </linearGradient>
-        <linearGradient id="dropperBulb" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#D4A5B0"/>
-          <stop offset="100%" stop-color="#B07B88"/>
-        </linearGradient>
-        <linearGradient id="roseGoldCollar" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#E8D3B3"/>
-          <stop offset="50%" stop-color="#C7A57B"/>
-          <stop offset="100%" stop-color="#9E7B52"/>
-        </linearGradient>
-        <linearGradient id="serumBottle" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#C48B98"/>
-          <stop offset="50%" stop-color="#9E6270"/>
-          <stop offset="100%" stop-color="#6B3B47"/>
-        </linearGradient>
-        <linearGradient id="berryMain" x1="20%" y1="10%" x2="85%" y2="95%">
-          <stop offset="0%" stop-color="#D96B6B"/>
-          <stop offset="45%" stop-color="#B84242"/>
-          <stop offset="100%" stop-color="#7A2222"/>
-        </linearGradient>
-        <linearGradient id="berryDark" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#B84242"/>
-          <stop offset="100%" stop-color="#7A2222"/>
-        </linearGradient>
-        <linearGradient id="leafFresh" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#739476"/>
-          <stop offset="100%" stop-color="#4E6B51"/>
-        </linearGradient>
-      </defs>
-      ${body}
-    </svg>`;
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
+    ctx.restore();
+  }
+
+  const _sampleStickerCache = {};
+  function makeSampleStickerSvg(type) {
+    if (_sampleStickerCache[type]) return _sampleStickerCache[type];
+    if (typeof document === 'undefined') return '';
+    const SIZE = 240;
+    const work = document.createElement('canvas');
+    work.width = SIZE;
+    work.height = SIZE;
+    const wCtx = work.getContext('2d');
+    drawSubjectArtworkOnCanvas(wCtx, type, SIZE);
+
+    const imgData = wCtx.getImageData(0, 0, SIZE, SIZE).data;
+    const fgMask = new Uint8Array(SIZE * SIZE);
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      fgMask[i] = imgData[i * 4 + 3] > 32 ? 1 : 0;
+    }
+
+    const out = document.createElement('canvas');
+    out.width = SIZE;
+    out.height = SIZE;
+    StudioCutoutEngine.renderStickerFromMask(out.getContext('2d'), work, fgMask, SIZE, 6.5);
+    const dataUrl = out.toDataURL('image/png');
+    _sampleStickerCache[type] = dataUrl;
+    return dataUrl;
   }
 
   function createSampleItems() {
@@ -1921,6 +2877,8 @@ window.ShelfLifeStore = (function () {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.items)) {
+          if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
+          if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
           return parsed;
         }
       }
@@ -1931,8 +2889,11 @@ window.ShelfLifeStore = (function () {
           if (legacy && Array.isArray(legacy.items)) {
             const customItems = legacy.items.filter((it) => it && !String(it.id).startsWith('item_demo_'));
             const initial = {
-              schemaVersion: 3,
+              schemaVersion: 4,
               updatedAt: Date.now(),
+              storageConfigUpdatedAt: Date.now(),
+              customStorages: Array.isArray(legacy.customStorages) ? legacy.customStorages : [],
+              disabledStorageIds: Array.isArray(legacy.disabledStorageIds) ? legacy.disabledStorageIds : [],
               items: customItems.concat(createSampleItems())
             };
             saveStore(initial);
@@ -1942,8 +2903,11 @@ window.ShelfLifeStore = (function () {
       }
     } catch (e) {}
     const initial = {
-      schemaVersion: 3,
+      schemaVersion: 4,
       updatedAt: Date.now(),
+      storageConfigUpdatedAt: Date.now(),
+      customStorages: [],
+      disabledStorageIds: [],
       items: createSampleItems()
     };
     saveStore(initial);
@@ -1976,6 +2940,7 @@ window.ShelfLifeStore = (function () {
     try {
       const raw =
         localStorage.getItem(SETTINGS_KEY) ||
+        localStorage.getItem('shelflife_keeper_settings_v3') ||
         localStorage.getItem('shelflife_keeper_settings_v2') ||
         localStorage.getItem('shelflife_keeper_settings_v1');
       if (raw) {
@@ -1994,11 +2959,15 @@ window.ShelfLifeStore = (function () {
 
   return {
     STORAGE_LOCATIONS,
+    StudioCutoutEngine,
+    drawSubjectArtworkOnCanvas,
     todayStr,
     parseDateLocal,
     formatDateLocal,
     addDurationToDate,
     diffDaysFromToday,
+    getAllStorageLocations,
+    getEnabledStorageLocations,
     getStorageInfo,
     computeItemStatus,
     makeSampleStickerSvg,
@@ -2011,7 +2980,7 @@ window.ShelfLifeStore = (function () {
 
 </script>
 <script>
-// 物期管家 (ShelfLife Keeper) · 安卓 + iOS 双端无冲突云同步引擎（含物品贴纸图像跨端同步）
+// 赏味志 · 安卓 + iOS 双端无冲突云同步引擎（含物品照片与自定义储物位置同步）
 window.ShelfLifeSync = (function () {
   const GIST_FILENAME = 'shelflife_keeper_sync_v1.json';
   const GITEE_GISTS_API = ['https:/', 'gitee.com', 'api', 'v5', 'gists'].join('/');
@@ -2032,10 +3001,22 @@ window.ShelfLifeSync = (function () {
   }
 
   function mergeStores(localStore, remoteStore) {
+    const lTime = Number((localStore || {}).storageConfigUpdatedAt) || 0;
+    const rTime = Number((remoteStore || {}).storageConfigUpdatedAt) || 0;
+    const disabledStorageIds = lTime >= rTime
+      ? ((localStore && localStore.disabledStorageIds) || [])
+      : ((remoteStore && remoteStore.disabledStorageIds) || []);
+
     return {
-      schemaVersion: 1,
+      schemaVersion: 4,
       updatedAt: Date.now(),
-      items: mergeItemsById(localStore.items, remoteStore.items)
+      storageConfigUpdatedAt: Math.max(lTime, rTime),
+      disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
+      customStorages: mergeItemsById(
+        (localStore && localStore.customStorages) || [],
+        (remoteStore && remoteStore.customStorages) || []
+      ),
+      items: mergeItemsById((localStore && localStore.items) || [], (remoteStore && remoteStore.items) || [])
     };
   }
 
@@ -2073,7 +3054,7 @@ window.ShelfLifeSync = (function () {
       headers: { 'Content-Type': 'application/json;charset=UTF-8' },
       body: JSON.stringify({
         access_token: cleanToken,
-        description: '物期管家 (ShelfLife Keeper) 安卓+iOS双端云同步库 (请勿手动删除)',
+        description: '赏味志 (ShelfLife Keeper) 安卓+iOS双端云同步库 (请勿手动删除)',
         public: false,
         files: { [GIST_FILENAME]: { content: JSON.stringify(initialStore, null, 2) } }
       })
@@ -2089,7 +3070,7 @@ window.ShelfLifeSync = (function () {
     const token = (cfg.giteeToken || '').trim();
     const gistId = (cfg.gistId || '').trim();
     if (!token || !gistId) {
-      throw new Error('请先填写 Gitee 令牌与同步库 ID，或点击「一键创建云端库」');
+      throw new Error('请先填写 Gitee 令牌与同步库 ID，或点击「创建云端库」');
     }
 
     const getUrl = GITEE_GISTS_API + '/' + encodeURIComponent(gistId) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now();
@@ -2098,7 +3079,7 @@ window.ShelfLifeSync = (function () {
       throw new Error('读取云端失败 (' + getRes.status + ')，请检查网络或令牌');
     }
     const gistObj = await getRes.json();
-    let remoteStore = { items: [] };
+    let remoteStore = { items: [], customStorages: [], disabledStorageIds: [] };
     if (gistObj.files && gistObj.files[GIST_FILENAME] && gistObj.files[GIST_FILENAME].content) {
       try {
         remoteStore = JSON.parse(gistObj.files[GIST_FILENAME].content);
@@ -2149,10 +3130,11 @@ window.ShelfLifeSync = (function () {
 
 </script>
 <script>
-// 赏味志 · 日式极简全屏相机、平滑白边抠图、智能识物与保鲜库控制器
+// 赏味志 · 6阶专业轮廓抠图 (CIE Lab + 阴影不变分割 + 连通域提纯 + 孔洞闭合 + 2D精确距离场SDF平滑 + 手指精修画笔) 控制器
 window.ShelfLifeApp = (function () {
   const Store = window.ShelfLifeStore;
   const Sync = window.ShelfLifeSync;
+  const Cutout = Store.StudioCutoutEngine;
 
   let store = Store.loadStore();
   let settings = Store.loadSettings();
@@ -2163,13 +3145,18 @@ window.ShelfLifeApp = (function () {
   let activeSimKind = 'milk';
 
   let rawCapturedCanvas = null;
+  let currentWorkCanvas = null;
+  let currentFgMask = null;
+  let manualOverrideMask = null; // 0: 未干预, 1: 强制保留, 2: 强制擦除
+  let brushMode = 'pan'; // 'pan' | 'keep' | 'erase'
+
   let currentStickerDataUrl = '';
   let cutoutEnabled = settings.autoCutout !== false;
   let zoomScale = 1.15;
   let cutoutTolerance = Number(settings.cutoutTolerance) || 38;
   let panX = 0;
   let panY = 0;
-  let isDraggingSticker = false;
+  let isPointerDown = false;
   let dragStartX = 0;
   let dragStartY = 0;
 
@@ -2183,7 +3170,6 @@ window.ShelfLifeApp = (function () {
   let lastDeletedItem = null;
   let toastTimer = null;
 
-  // ==================== 日式极简纤细单色/低饱和线性图标集 ====================
   function getVectorIconSvg(type, size = 20) {
     const s = size;
     switch (type) {
@@ -2263,7 +3249,6 @@ window.ShelfLifeApp = (function () {
     }, 3600);
   }
 
-  // ==================== 全屏相机与拟真取景衬底 ====================
   async function startCamera() {
     updateCameraBadgeCount();
     drawFallbackViewfinder(activeSimKind);
@@ -2334,193 +3319,51 @@ window.ShelfLifeApp = (function () {
     ctx.drawImage(scene, (w - drawW) / 2, (h - drawH) / 2 - 20, drawW, drawH);
   }
 
+  // 构建带真实感桌面明暗阴影 + 居中立体实物的模拟拍摄画布（检验 Lab 阴影不变抠图与 SDF 曲率平滑）
   function buildSimulatedSceneCanvas(kind) {
     const c = document.createElement('canvas');
-    c.width = 440;
-    c.height = 440;
+    c.width = 400;
+    c.height = 400;
     const ctx = c.getContext('2d');
 
-    ctx.fillStyle = '#2B2926';
-    ctx.fillRect(0, 0, 440, 440);
+    // 1. 亚麻木纹桌面渐变底色 + 物体底部投射阴影（将被 Lab 阴影不变算法自动剥离！）
+    const bgGrad = ctx.createLinearGradient(0, 0, 400, 400);
+    bgGrad.addColorStop(0, '#33302C');
+    bgGrad.addColorStop(1, '#22201D');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 400, 400);
 
-    ctx.save();
-    ctx.translate(220, 220);
+    // 桌面底部阴影（色度一致、亮度变暗，测试阴影剔除能力）
+    ctx.fillStyle = 'rgba(12, 11, 10, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(200, 315, 75, 18, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    if (kind === 'milk') {
-      ctx.fillStyle = '#FAF8F5';
-      ctx.beginPath();
-      ctx.moveTo(-64, -52);
-      ctx.lineTo(-34, -102);
-      ctx.lineTo(32, -102);
-      ctx.lineTo(32, 104);
-      ctx.lineTo(-64, 96);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#D5CFC4';
-      ctx.beginPath();
-      ctx.moveTo(32, -102);
-      ctx.lineTo(66, -64);
-      ctx.lineTo(66, 94);
-      ctx.lineTo(32, 104);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#4A7A90';
-      ctx.beginPath();
-      ctx.moveTo(-64, -52);
-      ctx.lineTo(-34, -102);
-      ctx.lineTo(32, -102);
-      ctx.lineTo(12, -52);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#5E8FA6';
-      ctx.beginPath();
-      ctx.moveTo(-64, -16);
-      ctx.lineTo(32, -12);
-      ctx.lineTo(32, 54);
-      ctx.lineTo(-64, 48);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(-16, 18, 20, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (kind === 'berry') {
-      const grad = ctx.createRadialGradient(-24, -20, 10, 0, 10, 95);
-      grad.addColorStop(0, '#D96B6B');
-      grad.addColorStop(0.45, '#B84242');
-      grad.addColorStop(1, '#7A2222');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(0, -68);
-      ctx.bezierCurveTo(68, -68, 86, 4, 52, 68);
-      ctx.bezierCurveTo(28, 108, -28, 108, -52, 68);
-      ctx.bezierCurveTo(-86, 4, -68, -68, 0, -68);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = 'rgba(255,255,255,0.32)';
-      ctx.beginPath();
-      ctx.ellipse(-26, -12, 12, 28, -0.3, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#FDE68A';
-      [[-24, 12], [4, 2], [28, 18], [-12, 42], [18, 48], [-32, 48], [2, 72]].forEach(([sx, sy]) => {
-        ctx.beginPath();
-        ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      ctx.fillStyle = '#5B7A5E';
-      ctx.beginPath();
-      ctx.moveTo(0, -60);
-      ctx.quadraticCurveTo(-42, -92, -56, -56);
-      ctx.quadraticCurveTo(-24, -48, 0, -60);
-      ctx.moveTo(0, -60);
-      ctx.quadraticCurveTo(42, -92, 56, -56);
-      ctx.quadraticCurveTo(24, -48, 0, -60);
-      ctx.moveTo(0, -60);
-      ctx.quadraticCurveTo(4, -104, 18, -88);
-      ctx.quadraticCurveTo(10, -70, 0, -60);
-      ctx.fill();
-    } else if (kind === 'sauce') {
-      ctx.fillStyle = '#9E3838';
-      ctx.beginPath();
-      ctx.roundRect(-24, -116, 48, 26, 8);
-      ctx.fill();
-
-      ctx.fillStyle = '#C49E6C';
-      ctx.fillRect(-20, -90, 40, 28);
-
-      const soyGrad = ctx.createLinearGradient(-56, -60, 56, 100);
-      soyGrad.addColorStop(0, '#6E3B1E');
-      soyGrad.addColorStop(0.5, '#3D1E0D');
-      soyGrad.addColorStop(1, '#241006');
-      ctx.fillStyle = soyGrad;
-      ctx.beginPath();
-      ctx.moveTo(-20, -62);
-      ctx.lineTo(20, -62);
-      ctx.bezierCurveTo(46, -34, 58, -10, 58, 22);
-      ctx.lineTo(58, 92);
-      ctx.quadraticCurveTo(58, 108, 40, 108);
-      ctx.lineTo(-40, 108);
-      ctx.quadraticCurveTo(-58, 108, -58, 92);
-      ctx.lineTo(-58, 22);
-      ctx.bezierCurveTo(-58, -10, -46, -34, -20, -62);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = '#F7F3E8';
-      ctx.beginPath();
-      ctx.roundRect(-40, -6, 80, 78, 12);
-      ctx.fill();
-
-      ctx.fillStyle = '#5C3A21';
-      ctx.fillRect(-24, 16, 48, 9);
-      ctx.fillStyle = '#B08455';
-      ctx.fillRect(-18, 34, 36, 7);
-    } else {
-      ctx.fillStyle = '#C48B98';
-      ctx.beginPath();
-      ctx.roundRect(-16, -114, 32, 34, 14);
-      ctx.fill();
-
-      ctx.fillStyle = '#C7A57B';
-      ctx.beginPath();
-      ctx.roundRect(-28, -82, 56, 20, 5);
-      ctx.fill();
-
-      const sGrad = ctx.createLinearGradient(-52, -62, 52, 104);
-      sGrad.addColorStop(0, '#C48B98');
-      sGrad.addColorStop(0.5, '#9E6270');
-      sGrad.addColorStop(1, '#6B3B47');
-      ctx.fillStyle = sGrad;
-      ctx.beginPath();
-      ctx.roundRect(-50, -62, 100, 168, 24);
-      ctx.fill();
-
-      ctx.fillStyle = '#FAF8F5';
-      ctx.beginPath();
-      ctx.roundRect(-34, -14, 68, 86, 10);
-      ctx.fill();
-
-      ctx.fillStyle = '#6E4752';
-      ctx.fillRect(-22, 8, 44, 7);
-      ctx.fillStyle = '#B07B88';
-      ctx.beginPath();
-      ctx.arc(0, 42, 10, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
+    // 2. 绘制高精度 3D 光影实物立绘
+    const sub = document.createElement('canvas');
+    sub.width = 280;
+    sub.height = 280;
+    Store.drawSubjectArtworkOnCanvas(sub.getContext('2d'), kind || 'milk', 280);
+    ctx.drawImage(sub, 60, 56, 280, 280);
     return c;
   }
 
-  // 智能视觉特征识物器
-  function autoRecognizeSubject(imgData, isBgMask, size) {
+  function autoRecognizeSubject(imgData, fgMask, size) {
     let count = 0;
-    let redDominant = 0, blueDominant = 0, brownDominant = 0, pinkDominant = 0, greenDominant = 0, whiteBright = 0;
+    let redDominant = 0, blueDominant = 0, brownDominant = 0, greenDominant = 0, whiteBright = 0;
 
     const data = imgData.data;
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const p = y * size + x;
-        if (isBgMask[p]) continue;
-        const idx = p * 4;
-        if (data[idx + 3] < 128) continue;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-        count++;
+    for (let i = 0; i < size * size; i++) {
+      if (!fgMask[i]) continue;
+      const idx = i * 4;
+      const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+      count++;
 
-        if (r > 205 && g > 205 && b > 200) whiteBright++;
-        if (b > r + 20 && b > 105) blueDominant++;
-        if (r > g + 38 && r > b + 30 && g < 110) redDominant++;
-        if (r > 130 && b > 85 && r > g + 22 && g < 130) pinkDominant++;
-        if (r > g + 12 && g > b + 12 && r < 160 && b < 75) brownDominant++;
-        if (g > r + 15 && g > b + 12) greenDominant++;
-      }
+      if (r > 205 && g > 200 && b > 190) whiteBright++;
+      if (b > r + 12 && b > 95) blueDominant++;
+      if (r > g + 35 && r > b + 30 && g < 115) redDominant++;
+      if (r > g + 10 && g > b + 8 && r < 165 && b < 80) brownDominant++;
+      if (g > r + 12 && g > b + 10) greenDominant++;
     }
 
     if (count < 50) {
@@ -2533,14 +3376,13 @@ window.ShelfLifeApp = (function () {
       };
     }
 
-    const pinkRatio = pinkDominant / count;
     const redRatio = redDominant / count;
     const blueRatio = blueDominant / count;
     const brownRatio = brownDominant / count;
     const greenRatio = greenDominant / count;
     const whiteRatio = whiteBright / count;
 
-    if (redRatio > 0.20 && greenRatio > 0.015) {
+    if (redRatio > 0.18 && greenRatio > 0.01) {
       return {
         name: '丹东红颜鲜草莓',
         storage: 'fridge_fresh',
@@ -2549,31 +3391,31 @@ window.ShelfLifeApp = (function () {
         candidates: ['丹东红颜鲜草莓', '新鲜车厘子', '圣女果', '鲜切水果']
       };
     }
-    if (pinkRatio > 0.16) {
-      return {
-        name: '早C晚A修护精华',
-        storage: 'care_vanity',
-        shelfVal: 3,
-        shelfUnit: 'years',
-        candidates: ['早C晚A修护精华', '保湿修护面霜', '防晒隔离乳', '眼部精华液']
-      };
-    }
-    if (brownRatio > 0.15) {
-      return {
-        name: '零添加特级生抽',
-        storage: 'cabinet_kitchen',
-        shelfVal: 12,
-        shelfUnit: 'months',
-        candidates: ['零添加特级生抽', '有机酿造酱油', '蚝油调味汁', '黑松露酱']
-      };
-    }
-    if (blueRatio > 0.06 && whiteRatio > 0.16) {
+    if (whiteRatio > 0.25 && blueRatio > 0.015) {
       return {
         name: '北海道有机纯牛奶',
         storage: 'cabinet_room',
         shelfVal: 6,
         shelfUnit: 'months',
         candidates: ['北海道有机纯牛奶', '鲜牛奶 1L', '原味酸奶', '燕麦奶']
+      };
+    }
+    if (brownRatio > 0.22 && whiteRatio > 0.12) {
+      if (activeSimKind === 'serum') {
+        return {
+          name: '早C晚A修护精华',
+          storage: 'care_vanity',
+          shelfVal: 3,
+          shelfUnit: 'years',
+          candidates: ['早C晚A修护精华', '保湿修护面霜', '防晒隔离乳', '眼部精华液']
+        };
+      }
+      return {
+        name: '零添加特级生抽',
+        storage: 'cabinet_kitchen',
+        shelfVal: 12,
+        shelfUnit: 'months',
+        candidates: ['零添加特级生抽', '有机酿造酱油', '蚝油调味汁', '黑松露酱']
       };
     }
     if (greenRatio > 0.18) {
@@ -2620,6 +3462,21 @@ window.ShelfLifeApp = (function () {
     if (btnEl) btnEl.classList.add('active');
   }
 
+  function resetManualMask() {
+    manualOverrideMask = new Uint8Array(280 * 280);
+    setBrushMode('pan');
+  }
+
+  function setBrushMode(mode) {
+    brushMode = mode || 'pan';
+    const bPan = document.getElementById('btnBrushPan');
+    const bKeep = document.getElementById('btnBrushKeep');
+    const bErase = document.getElementById('btnBrushErase');
+    if (bPan) bPan.classList.toggle('active', brushMode === 'pan');
+    if (bKeep) bKeep.classList.toggle('active', brushMode === 'keep');
+    if (bErase) bErase.classList.toggle('active', brushMode === 'erase');
+  }
+
   function captureFromVideo() {
     const video = document.getElementById('cameraVideo');
     const c = document.createElement('canvas');
@@ -2637,8 +3494,9 @@ window.ShelfLifeApp = (function () {
     zoomScale = 1.15;
     const zoomSlider = document.getElementById('sliderZoom');
     if (zoomSlider) zoomSlider.value = '1.15';
+    resetManualMask();
 
-    const recog = renderCutoutSticker(true);
+    const recog = renderCutoutSticker(true, true);
     applyRecognitionResult(recog);
     document.getElementById('captureResultOverlay').classList.remove('hidden');
   }
@@ -2652,8 +3510,9 @@ window.ShelfLifeApp = (function () {
     zoomScale = 1.15;
     const zoomSlider = document.getElementById('sliderZoom');
     if (zoomSlider) zoomSlider.value = '1.15';
+    resetManualMask();
 
-    const recog = renderCutoutSticker(true);
+    const recog = renderCutoutSticker(true, true);
     applyRecognitionResult(recog);
     document.getElementById('captureResultOverlay').classList.remove('hidden');
   }
@@ -2661,6 +3520,10 @@ window.ShelfLifeApp = (function () {
   function handleFileSelect(ev) {
     const file = ev.target && ev.target.files && ev.target.files[0];
     if (!file) return;
+    loadImageFromFileOrBlob(file);
+  }
+
+  function loadImageFromFileOrBlob(blob) {
     const reader = new FileReader();
     reader.onload = function (e) {
       const img = new Image();
@@ -2684,13 +3547,14 @@ window.ShelfLifeApp = (function () {
         rawCapturedCanvas = c;
         panX = 0;
         panY = 0;
-        const recog = renderCutoutSticker(true);
+        resetManualMask();
+        const recog = renderCutoutSticker(true, true);
         applyRecognitionResult(recog);
         document.getElementById('captureResultOverlay').classList.remove('hidden');
       };
       img.src = e.target.result;
     };
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
   }
 
   function retakePhoto() {
@@ -2703,7 +3567,7 @@ window.ShelfLifeApp = (function () {
     const btn = document.getElementById('btnToggleCutoutStyle');
     if (btn) btn.textContent = cutoutEnabled ? '轮廓抠图' : '圆角原图';
     document.getElementById('toleranceWrap').classList.toggle('hidden', !cutoutEnabled);
-    renderCutoutSticker(false);
+    renderCutoutSticker(false, true);
   }
 
   function onTuneChange() {
@@ -2713,10 +3577,11 @@ window.ShelfLifeApp = (function () {
     cutoutTolerance = t;
     document.getElementById('zoomValText').textContent = z.toFixed(2) + 'x';
     document.getElementById('tolValText').textContent = '' + t;
-    renderCutoutSticker(false);
+    renderCutoutSticker(false, true);
   }
 
-  function renderCutoutSticker(runRecognition) {
+  // 核心抠图渲染：调用 StudioCutoutEngine (CIE Lab + 阴影不变分割 + 连通域提纯 + 孔洞闭合 + 2D精确SDF平滑 + 模切白边)
+  function renderCutoutSticker(runRecognition, recomputeAutoMask) {
     if (!rawCapturedCanvas) return null;
     const outCanvas = document.getElementById('stickerCanvas');
     if (!outCanvas) return null;
@@ -2726,24 +3591,28 @@ window.ShelfLifeApp = (function () {
     const outCtx = outCanvas.getContext('2d');
     outCtx.clearRect(0, 0, SIZE, SIZE);
 
-    const work = document.createElement('canvas');
-    work.width = SIZE;
-    work.height = SIZE;
-    const wCtx = work.getContext('2d');
-
-    const srcW = rawCapturedCanvas.width;
-    const srcH = rawCapturedCanvas.height;
-    const baseCrop = Math.min(srcW, srcH) * 0.78;
-    const cropSize = Math.max(60, baseCrop / zoomScale);
-
-    const cx = srcW / 2 - (panX / 120) * (srcW * 0.35);
-    const cy = srcH / 2 - (panY / 120) * (srcH * 0.35);
-    const sx = Math.max(0, Math.min(srcW - cropSize, cx - cropSize / 2));
-    const sy = Math.max(0, Math.min(srcH - cropSize, cy - cropSize / 2));
-
-    const pad = 20;
+    const pad = 22;
     const innerSize = SIZE - pad * 2;
-    wCtx.drawImage(rawCapturedCanvas, sx, sy, cropSize, cropSize, pad, pad, innerSize, innerSize);
+
+    if (recomputeAutoMask || !currentWorkCanvas) {
+      const work = document.createElement('canvas');
+      work.width = SIZE;
+      work.height = SIZE;
+      const wCtx = work.getContext('2d');
+
+      const srcW = rawCapturedCanvas.width;
+      const srcH = rawCapturedCanvas.height;
+      const baseCrop = Math.min(srcW, srcH) * 0.80;
+      const cropSize = Math.max(60, baseCrop / zoomScale);
+
+      const cx = srcW / 2 - (panX / 120) * (srcW * 0.35);
+      const cy = srcH / 2 - (panY / 120) * (srcH * 0.35);
+      const sx = Math.max(0, Math.min(srcW - cropSize, cx - cropSize / 2));
+      const sy = Math.max(0, Math.min(srcH - cropSize, cy - cropSize / 2));
+
+      wCtx.drawImage(rawCapturedCanvas, sx, sy, cropSize, cropSize, pad, pad, innerSize, innerSize);
+      currentWorkCanvas = work;
+    }
 
     let recogResult = null;
 
@@ -2762,147 +3631,34 @@ window.ShelfLifeApp = (function () {
       outCtx.beginPath();
       outCtx.roundRect(pad, pad, innerSize, innerSize, 22);
       outCtx.clip();
-      outCtx.drawImage(work, 0, 0);
+      outCtx.drawImage(currentWorkCanvas, 0, 0);
       outCtx.restore();
     } else {
-      const imgData = wCtx.getImageData(0, 0, SIZE, SIZE);
-      const data = imgData.data;
-      const samples = [];
-      const x0 = pad, x1 = SIZE - pad - 1;
-      const y0 = pad, y1 = SIZE - pad - 1;
-
-      for (let x = x0; x <= x1; x += 6) {
-        const iT = (y0 * SIZE + x) * 4;
-        const iB = (y1 * SIZE + x) * 4;
-        samples.push([data[iT], data[iT + 1], data[iT + 2]]);
-        samples.push([data[iB], data[iB + 1], data[iB + 2]]);
-      }
-      for (let y = y0; y <= y1; y += 6) {
-        const iL = (y * SIZE + x0) * 4;
-        const iR = (y * SIZE + x1) * 4;
-        samples.push([data[iL], data[iL + 1], data[iL + 2]]);
-        samples.push([data[iR], data[iR + 1], data[iR + 2]]);
-      }
-
-      const visited = new Uint8Array(SIZE * SIZE);
-      const isBg = new Uint8Array(SIZE * SIZE);
-      const queue = new Int32Array(SIZE * SIZE);
-      let qHead = 0, qTail = 0;
-
-      const pushSeed = (px, py) => {
-        const pos = py * SIZE + px;
-        if (!visited[pos]) {
-          visited[pos] = 1;
-          isBg[pos] = 1;
-          queue[qTail++] = pos;
-        }
-      };
-
-      for (let y = 0; y < SIZE; y++) {
-        for (let x = 0; x < SIZE; x++) {
-          if (x < x0 || x > x1 || y < y0 || y > y1) {
-            const p = y * SIZE + x;
-            visited[p] = 1;
-            isBg[p] = 1;
-          }
+      if (recomputeAutoMask || !currentFgMask) {
+        const seg = Cutout.segmentSubjectMask(currentWorkCanvas, SIZE, pad, cutoutTolerance);
+        currentFgMask = seg.fgMask;
+        if (runRecognition) {
+          recogResult = autoRecognizeSubject(seg.imgData, currentFgMask, SIZE);
         }
       }
 
-      for (let x = x0; x <= x1; x++) {
-        pushSeed(x, y0);
-        pushSeed(x, y1);
-      }
-      for (let y = y0; y <= y1; y++) {
-        pushSeed(x0, y);
-        pushSeed(x1, y);
-      }
-
-      const tolSq = cutoutTolerance * cutoutTolerance * 3.2;
-      const centerProtectRadiusSq = Math.pow(innerSize * 0.18, 2);
-      const mid = SIZE / 2;
-
-      const isCloseToBorderSamples = (r, g, b) => {
-        for (let i = 0; i < samples.length; i += 2) {
-          const s = samples[i];
-          const dr = r - s[0], dg = g - s[1], db = b - s[2];
-          if (dr * dr + dg * dg + db * db <= tolSq) return true;
-        }
-        return false;
-      };
-
-      const dirs = [-1, 1, -SIZE, SIZE];
-      while (qHead < qTail) {
-        const curr = queue[qHead++];
-        for (let d = 0; d < 4; d++) {
-          const np = curr + dirs[d];
-          if (np < 0 || np >= SIZE * SIZE || visited[np]) continue;
-          const nx = np % SIZE;
-          const ny = (np / SIZE) | 0;
-          if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
-
-          const distCenterSq = (nx - mid) * (nx - mid) + (ny - mid) * (ny - mid);
-          if (distCenterSq < centerProtectRadiusSq) continue;
-
-          const idx = np * 4;
-          if (isCloseToBorderSamples(data[idx], data[idx + 1], data[idx + 2])) {
-            visited[np] = 1;
-            isBg[np] = 1;
-            queue[qTail++] = np;
-          }
-        }
-      }
-
-      if (runRecognition) {
-        recogResult = autoRecognizeSubject(imgData, isBg, SIZE);
-      }
-
-      const fgAlpha = new Uint8Array(SIZE * SIZE);
+      // 合并用户涂抹精修画笔 (manualOverrideMask: 1=保留, 2=擦除)
+      const combinedMask = new Uint8Array(SIZE * SIZE);
       for (let i = 0; i < SIZE * SIZE; i++) {
-        fgAlpha[i] = isBg[i] ? 0 : 255;
-      }
-      for (let y = 1; y < SIZE - 1; y++) {
-        for (let x = 1; x < SIZE - 1; x++) {
-          const p = y * SIZE + x;
-          const sum =
-            fgAlpha[p - SIZE - 1] + fgAlpha[p - SIZE] + fgAlpha[p - SIZE + 1] +
-            fgAlpha[p - 1] + fgAlpha[p] * 4 + fgAlpha[p + 1] +
-            fgAlpha[p + SIZE - 1] + fgAlpha[p + SIZE] + fgAlpha[p + SIZE + 1];
-          data[p * 4 + 3] = (sum / 12) | 0;
+        if (manualOverrideMask && manualOverrideMask[i] === 1) {
+          combinedMask[i] = 1;
+        } else if (manualOverrideMask && manualOverrideMask[i] === 2) {
+          combinedMask[i] = 0;
+        } else {
+          combinedMask[i] = currentFgMask[i];
         }
       }
-      wCtx.putImageData(imgData, 0, 0);
 
-      const silCanvas = document.createElement('canvas');
-      silCanvas.width = SIZE;
-      silCanvas.height = SIZE;
-      const silCtx = silCanvas.getContext('2d');
-      silCtx.drawImage(work, 0, 0);
-      silCtx.globalCompositeOperation = 'source-in';
-      silCtx.fillStyle = '#FEFCFB';
-      silCtx.fillRect(0, 0, SIZE, SIZE);
-
-      const rimCanvas = document.createElement('canvas');
-      rimCanvas.width = SIZE;
-      rimCanvas.height = SIZE;
-      const rimCtx = rimCanvas.getContext('2d');
-      const rimRadius = 6.5;
-      for (let a = 0; a < 360; a += 15) {
-        const rad = (a * Math.PI) / 180;
-        rimCtx.drawImage(silCanvas, Math.cos(rad) * rimRadius, Math.sin(rad) * rimRadius);
-      }
-
-      outCtx.save();
-      outCtx.shadowColor = 'rgba(43, 41, 39, 0.13)';
-      outCtx.shadowBlur = 12;
-      outCtx.shadowOffsetY = 5;
-      outCtx.drawImage(rimCanvas, 0, 0);
-      outCtx.restore();
-
-      outCtx.drawImage(work, 0, 0);
+      Cutout.renderStickerFromMask(outCtx, currentWorkCanvas, combinedMask, SIZE, 6.5);
     }
 
     try {
-      currentStickerDataUrl = outCanvas.toDataURL('image/webp', 0.88);
+      currentStickerDataUrl = outCanvas.toDataURL('image/webp', 0.90);
       if (!currentStickerDataUrl.startsWith('data:image/webp')) {
         currentStickerDataUrl = outCanvas.toDataURL('image/png');
       }
@@ -2913,23 +3669,56 @@ window.ShelfLifeApp = (function () {
     return recogResult;
   }
 
+  // 支持手指移动主体 + 涂抹保留 / 涂抹擦除实时画笔 + 剪贴板粘贴抠图
+  function paintManualMaskAt(clientX, clientY) {
+    const canvas = document.getElementById('stickerCanvas');
+    if (!canvas || !manualOverrideMask) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const SIZE = 280;
+    const cx = Math.round(((clientX - rect.left) / rect.width) * SIZE);
+    const cy = Math.round(((clientY - rect.top) / rect.height) * SIZE);
+    const brushR = 13;
+    const val = brushMode === 'keep' ? 1 : 2;
+
+    for (let dy = -brushR; dy <= brushR; dy++) {
+      for (let dx = -brushR; dx <= brushR; dx++) {
+        if (dx * dx + dy * dy <= brushR * brushR) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx >= 16 && nx < SIZE - 16 && ny >= 16 && ny < SIZE - 16) {
+            manualOverrideMask[ny * SIZE + nx] = val;
+          }
+        }
+      }
+    }
+    renderCutoutSticker(false, false);
+  }
+
   function bindStickerStageDrag() {
     const stage = document.getElementById('stickerPreviewStage');
     if (!stage) return;
 
     const onStart = (cx, cy) => {
-      isDraggingSticker = true;
-      dragStartX = cx - panX;
-      dragStartY = cy - panY;
+      isPointerDown = true;
+      if (brushMode === 'pan') {
+        dragStartX = cx - panX;
+        dragStartY = cy - panY;
+      } else {
+        paintManualMaskAt(cx, cy);
+      }
     };
     const onMove = (cx, cy) => {
-      if (!isDraggingSticker) return;
-      panX = Math.max(-90, Math.min(90, cx - dragStartX));
-      panY = Math.max(-90, Math.min(90, cy - dragStartY));
-      renderCutoutSticker(false);
+      if (!isPointerDown) return;
+      if (brushMode === 'pan') {
+        panX = Math.max(-90, Math.min(90, cx - dragStartX));
+        panY = Math.max(-90, Math.min(90, cy - dragStartY));
+        renderCutoutSticker(false, true);
+      } else {
+        paintManualMaskAt(cx, cy);
+      }
     };
     const onEnd = () => {
-      isDraggingSticker = false;
+      isPointerDown = false;
     };
 
     stage.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
@@ -2940,25 +3729,46 @@ window.ShelfLifeApp = (function () {
       if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
     stage.addEventListener('touchmove', (e) => {
-      if (e.touches.length === 1 && isDraggingSticker) {
+      if (e.touches.length === 1 && isPointerDown) {
         e.preventDefault();
         onMove(e.touches[0].clientX, e.touches[0].clientY);
       }
     }, { passive: false });
     stage.addEventListener('touchend', onEnd);
+
+    // 支持直接 Ctrl+V / 手机粘贴相册长按抠出的透明 PNG 图像
+    window.addEventListener('paste', (e) => {
+      const items = (e.clipboardData || {}).items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type && items[i].type.indexOf('image') !== -1) {
+          const blob = items[i].getAsFile();
+          if (blob) {
+            loadImageFromFileOrBlob(blob);
+            showToast('已导入剪贴板图像并自动包覆平滑白边');
+            break;
+          }
+        }
+      }
+    });
   }
 
-  // ==================== 录入表单与存储方式选择器 ====================
   function renderStorageGrid(containerId, selectedId, onSelectCallback) {
     const el = document.getElementById(containerId);
     if (!el) return;
-    el.innerHTML = Store.STORAGE_LOCATIONS.map((loc) => {
+    const enabledList = Store.getEnabledStorageLocations(store).slice();
+    // 若当前已选的储物位置被停用，仍临时显示在网格里以便查看修改
+    if (selectedId && !enabledList.some((s) => s.id === selectedId)) {
+      const curInfo = Store.getStorageInfo(selectedId, store);
+      if (curInfo) enabledList.push(curInfo);
+    }
+    el.innerHTML = enabledList.map((loc) => {
       const isSel = loc.id === selectedId;
       return `
         <div class="storage-option ${isSel ? 'selected' : ''}" onclick="window.ShelfLifeApp._onStorageGridClick('${containerId}', '${loc.id}')">
           <div class="svg-ico">${getVectorIconSvg(loc.iconType, 20)}</div>
-          <div class="st-name">${loc.name}</div>
-          <div class="st-hint">${loc.tempHint}</div>
+          <div class="st-name">${escapeHtml(loc.name)}</div>
+          <div class="st-hint">${escapeHtml(loc.tempHint || loc.zoneName || '')}</div>
         </div>
       `;
     }).join('');
@@ -3022,10 +3832,10 @@ window.ShelfLifeApp = (function () {
 
   function saveNewItem() {
     if (!currentStickerDataUrl) {
-      renderCutoutSticker(true);
+      renderCutoutSticker(true, true);
     }
 
-    const locInfo = Store.getStorageInfo(newSelectedStorage);
+    const locInfo = Store.getStorageInfo(newSelectedStorage, store);
     const rawName = (document.getElementById('newNameInput').value || '').trim();
     const prodDate = document.getElementById('newProdDateInput').value || Store.todayStr();
     const shelfLifeValue = parseInt(document.getElementById('newShelfValueInput').value, 10) || 6;
@@ -3066,7 +3876,6 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
-  // ==================== 日式极简保鲜库渲染 ====================
   function setZoneFilter(zone) {
     currentZoneFilter = zone;
     document.querySelectorAll('#boardZoneTabs .zone-pill').forEach((btn) => {
@@ -3084,7 +3893,7 @@ window.ShelfLifeApp = (function () {
     let alertCount = 0;
 
     activeItems.forEach((it) => {
-      const st = Store.computeItemStatus(it);
+      const st = Store.computeItemStatus(it, store);
       if (st.activeStorage.zone === 'fridge') fridgeCount++;
       if (st.activeStorage.zone === 'cabinet') cabinetCount++;
       if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') alertCount++;
@@ -3106,7 +3915,7 @@ window.ShelfLifeApp = (function () {
 
     let pool = currentZoneFilter === 'consumed' ? consumedItems : activeItems;
     pool = pool.filter((it) => {
-      const st = Store.computeItemStatus(it);
+      const st = Store.computeItemStatus(it, store);
       if (currentZoneFilter === 'fridge' && st.activeStorage.zone !== 'fridge') return false;
       if (currentZoneFilter === 'cabinet' && st.activeStorage.zone !== 'cabinet') return false;
       if (currentZoneFilter === 'care' && st.activeStorage.zone !== 'care') return false;
@@ -3121,8 +3930,8 @@ window.ShelfLifeApp = (function () {
     });
 
     pool.sort((a, b) => {
-      const sa = Store.computeItemStatus(a);
-      const sb = Store.computeItemStatus(b);
+      const sa = Store.computeItemStatus(a, store);
+      const sb = Store.computeItemStatus(b, store);
       if (sortBy === 'expiry') {
         const da = sa.daysLeft === null ? 99999 : sa.daysLeft;
         const db = sb.daysLeft === null ? 99999 : sb.daysLeft;
@@ -3149,7 +3958,7 @@ window.ShelfLifeApp = (function () {
     }
 
     listEl.innerHTML = pool.map((it) => {
-      const st = Store.computeItemStatus(it);
+      const st = Store.computeItemStatus(it, store);
       const stampHtml = st.isOpened
         ? `<span class="opened-stamp-badge">已开封</span>`
         : '';
@@ -3180,7 +3989,6 @@ window.ShelfLifeApp = (function () {
       .replace(/"/g, '&quot;');
   }
 
-  // ==================== 后续点开物品：添加开封日期 / 开封后限期 / 开封后储存方式 ====================
   function openDetailModal(itemId, autoActivateOpenStage) {
     const item = (store.items || []).find((it) => it.id === itemId);
     if (!item) return;
@@ -3305,7 +4113,7 @@ window.ShelfLifeApp = (function () {
       openedStorage: modalOpenedStorage
     };
 
-    const st = Store.computeItemStatus(tempItem);
+    const st = Store.computeItemStatus(tempItem, store);
     const badgesEl = document.getElementById('detailHeroBadges');
     const summaryEl = document.getElementById('detailEffectiveSummary');
     const transferEl = document.getElementById('storageTransferBanner');
@@ -3314,7 +4122,7 @@ window.ShelfLifeApp = (function () {
       badgesEl.innerHTML = `
         <span class="sticker-item-sub urgency-${st.urgency}">
           <span class="dot"></span>
-          <span>当前存放：${st.activeStorage.name}</span>
+          <span>当前存放：${escapeHtml(st.activeStorage.name)}</span>
           <span>·</span>
           <span>${st.statusText}</span>
         </span>
@@ -3328,7 +4136,7 @@ window.ShelfLifeApp = (function () {
     if (transferEl) {
       if (modalIsOpened && modalOpenedStorage !== modalInitialStorage) {
         transferEl.classList.remove('hidden');
-        transferEl.innerHTML = `开封后存储位置变更：<strong>${st.initialStorage.name}</strong> ➔ <strong>${st.openedStorage.name}</strong>`;
+        transferEl.innerHTML = `开封后存储位置变更：<strong>${escapeHtml(st.initialStorage.name)}</strong> ➔ <strong>${escapeHtml(st.openedStorage.name)}</strong>`;
       } else {
         transferEl.classList.add('hidden');
       }
@@ -3360,7 +4168,7 @@ window.ShelfLifeApp = (function () {
     closeDetailModal();
     renderBoard();
 
-    const st = Store.computeItemStatus(item);
+    const st = Store.computeItemStatus(item, store);
     showToast(item.isOpened
       ? `已更新开封限期 (${st.statusText}) · 存放于${st.activeStorage.name}`
       : `已保存「${item.name}」`);
@@ -3405,8 +4213,137 @@ window.ShelfLifeApp = (function () {
     });
   }
 
-  // ==================== 双端云同步 ====================
+  // ==================== 储物位置自定义与启停管理 ====================
+  function renderStorageManageList() {
+    const listEl = document.getElementById('storageManageList');
+    if (!listEl) return;
+    if (!Array.isArray(store.disabledStorageIds)) store.disabledStorageIds = [];
+    if (!Array.isArray(store.customStorages)) store.customStorages = [];
+
+    const disabledSet = new Set(store.disabledStorageIds);
+    const allLocs = Store.getAllStorageLocations(store);
+
+    listEl.innerHTML = allLocs.map((loc) => {
+      const isEnabled = !disabledSet.has(loc.id);
+      const isCustom = Boolean(loc.isCustom);
+      return `
+        <div class="storage-manage-item ${isEnabled ? '' : 'disabled-loc'}">
+          <div class="storage-manage-left">
+            <div class="svg-ico">${getVectorIconSvg(loc.iconType, 20)}</div>
+            <div style="min-width:0;">
+              <div class="storage-manage-title">${escapeHtml(loc.name)} ${isCustom ? '<span style="font-size:10px;color:var(--primary);font-weight:500;">(自定义)</span>' : ''}</div>
+              <div class="storage-manage-sub">${escapeHtml(loc.zoneName || '')} · ${escapeHtml(loc.tempHint || '')}</div>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+            <button type="button" class="toggle-pill-btn ${isEnabled ? 'on' : ''}" onclick="window.ShelfLifeApp.toggleStorageEnabled('${loc.id}')">
+              ${isEnabled ? '已启用' : '已停用'}
+            </button>
+            ${isCustom ? `<button type="button" class="toggle-pill-btn" style="color:#B84A4A;" onclick="window.ShelfLifeApp.deleteCustomStorage('${loc.id}')">删除</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function toggleStorageEnabled(locId) {
+    if (!Array.isArray(store.disabledStorageIds)) store.disabledStorageIds = [];
+    const idx = store.disabledStorageIds.indexOf(locId);
+    if (idx === -1) {
+      const enabledNow = Store.getEnabledStorageLocations(store);
+      if (enabledNow.length <= 1 && enabledNow[0].id === locId) {
+        showToast('请至少保留 1 个启用的储物位置');
+        return;
+      }
+      store.disabledStorageIds.push(locId);
+    } else {
+      store.disabledStorageIds.splice(idx, 1);
+    }
+    store.storageConfigUpdatedAt = Date.now();
+    Store.saveStore(store);
+
+    // 若当前新建表单选中的位置被停用，自动切到第一个启用的位置
+    const enabledAfter = Store.getEnabledStorageLocations(store);
+    if (!enabledAfter.some((s) => s.id === newSelectedStorage)) {
+      newSelectedStorage = enabledAfter[0].id;
+    }
+    selectNewStorage(newSelectedStorage);
+    renderStorageManageList();
+    triggerSilentAutoSync();
+  }
+
+  function addCustomStorage() {
+    const nameIn = document.getElementById('customStorageNameInput');
+    const zoneSel = document.getElementById('customStorageZoneSelect');
+    const hintIn = document.getElementById('customStorageHintInput');
+    const rawName = (nameIn ? nameIn.value : '').trim();
+    if (!rawName) {
+      showToast('请输入自定义储物位置名称');
+      return;
+    }
+    const zone = (zoneSel ? zoneSel.value : 'cabinet') || 'cabinet';
+    const zoneMap = {
+      fridge: { zoneName: '冰箱区', color: '#4A6B7C', bgLight: '#EBF0F2', iconType: 'fridge_cold' },
+      cabinet: { zoneName: '储物柜', color: '#8C6D46', bgLight: '#F4EFE6', iconType: 'cabinet_room' },
+      care: { zoneName: '护肤药箱', color: '#8E5B66', bgLight: '#F5ECEE', iconType: 'care_vanity' }
+    };
+    const meta = zoneMap[zone] || zoneMap.cabinet;
+    const rawHint = (hintIn ? hintIn.value : '').trim() || meta.zoneName;
+
+    if (!Array.isArray(store.customStorages)) store.customStorages = [];
+    const newLoc = {
+      id: 'custom_loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      zone,
+      zoneName: meta.zoneName,
+      name: rawName,
+      shortName: rawName.slice(0, 4),
+      tempHint: rawHint,
+      color: meta.color,
+      bgLight: meta.bgLight,
+      iconType: meta.iconType,
+      isCustom: true,
+      updatedAt: Date.now()
+    };
+
+    store.customStorages.push(newLoc);
+    store.storageConfigUpdatedAt = Date.now();
+    Store.saveStore(store);
+
+    if (nameIn) nameIn.value = '';
+    if (hintIn) hintIn.value = '';
+
+    selectNewStorage(newLoc.id);
+    renderStorageManageList();
+    showToast('已添加储物位置「' + rawName + '」');
+    triggerSilentAutoSync();
+  }
+
+  function deleteCustomStorage(locId) {
+    if (!Array.isArray(store.customStorages)) return;
+    const idx = store.customStorages.findIndex((c) => c.id === locId);
+    if (idx === -1) return;
+    const removed = store.customStorages[idx];
+    store.customStorages.splice(idx, 1);
+    if (Array.isArray(store.disabledStorageIds)) {
+      const dIdx = store.disabledStorageIds.indexOf(locId);
+      if (dIdx !== -1) store.disabledStorageIds.splice(dIdx, 1);
+    }
+    store.storageConfigUpdatedAt = Date.now();
+    Store.saveStore(store);
+
+    const enabledAfter = Store.getEnabledStorageLocations(store);
+    if (newSelectedStorage === locId) {
+      newSelectedStorage = enabledAfter[0].id;
+    }
+    selectNewStorage(newSelectedStorage);
+    renderStorageManageList();
+    renderBoard();
+    showToast('已删除自定义位置「' + removed.name + '」');
+    triggerSilentAutoSync();
+  }
+
   function initSettingsView() {
+    renderStorageManageList();
     document.getElementById('giteeTokenInput').value = settings.giteeToken || '';
     document.getElementById('gistIdInput').value = settings.gistId || '';
     if (settings.giteeToken && settings.gistId) {
@@ -3681,6 +4618,7 @@ window.ShelfLifeApp = (function () {
     handleFileSelect,
     simulatePhotoCapture,
     toggleCutoutMode,
+    setBrushMode,
     onTuneChange,
     pickCandidateName,
     _onStorageGridClick,
@@ -3708,7 +4646,10 @@ window.ShelfLifeApp = (function () {
     copyPairCode,
     exportJsonBackup,
     importJsonBackup,
-    setLaunchTab
+    setLaunchTab,
+    toggleStorageEnabled,
+    addCustomStorage,
+    deleteCustomStorage
   };
 })();
 
