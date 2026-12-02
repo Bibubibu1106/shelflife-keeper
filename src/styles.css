@@ -312,23 +312,18 @@ html, body {
   transform: scale(0.88);
 }
 
-/* ==================== 2. 拍后浮现层 ==================== */
+/* ==================== 2. 拍后浮现层（采用原生文档流滚动，彻底杜绝 iOS Safari 固定层卡死无法滑动） ==================== */
 .capture-result-overlay {
-  position: fixed;
-  inset: 0;
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
   z-index: 120;
-  background: rgba(20, 20, 19, 0.66);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow-x: hidden;
-  overflow-y: auto;
+  background: #232220;
+  display: block;
 }
 
 .extracted-sticker-hero {
-  padding: calc(var(--safe-top) + 12px) 14px 10px;
+  padding: calc(var(--safe-top) + 12px) 14px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -342,7 +337,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .ai-recog-pill {
@@ -356,12 +351,12 @@ html, body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 52vw;
+  max-width: 48vw;
 }
 
 .floating-cutout-stage {
-  width: 176px;
-  height: 176px;
+  width: 156px;
+  height: 156px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -383,7 +378,7 @@ html, body {
 }
 
 .recog-name-wrap {
-  margin-top: 4px;
+  margin-top: 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -395,10 +390,10 @@ html, body {
   background: rgba(250, 248, 243, 0.14);
   border: 1px solid rgba(250, 248, 243, 0.28);
   color: #FAF8F3;
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 600;
   text-align: center;
-  padding: 6px 14px;
+  padding: 5px 14px;
   border-radius: 999px;
   width: min(230px, 82vw);
   outline: none;
@@ -409,7 +404,7 @@ html, body {
   gap: 6px;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: 7px;
+  margin-top: 6px;
   max-width: 100%;
 }
 
@@ -430,16 +425,16 @@ html, body {
 }
 
 .cutout-mini-tuner {
-  margin-top: 8px;
+  margin-top: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  background: rgba(20, 20, 19, 0.52);
+  background: rgba(255, 255, 255, 0.08);
   padding: 5px 12px;
   border-radius: 999px;
-  color: rgba(250, 248, 243, 0.82);
+  color: rgba(250, 248, 243, 0.86);
   font-size: 11px;
   max-width: 94vw;
 }
@@ -457,9 +452,8 @@ html, body {
   background: var(--paper-bg);
   border-top-left-radius: 26px;
   border-top-right-radius: 26px;
-  padding: 18px 16px calc(var(--safe-bot) + 20px);
+  padding: 18px 16px calc(var(--safe-bot) + 110px);
   box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.24);
-  overflow: hidden;
 }
 
 /* ==================== 3. 保鲜库与设置页容器 ==================== */

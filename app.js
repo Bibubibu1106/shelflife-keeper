@@ -218,7 +218,7 @@ window.ShelfLifeApp = (function () {
 
   function autoRecognizeSubject(imgData, fgMask, size) {
     let count = 0;
-    let redDominant = 0, blueDominant = 0, brownDominant = 0, greenDominant = 0, whiteBright = 0;
+    let redDominant = 0, yellowDominant = 0, blueDominant = 0, brownDominant = 0, greenDominant = 0, whiteBright = 0;
 
     const data = imgData.data;
     for (let i = 0; i < size * size; i++) {
@@ -228,6 +228,7 @@ window.ShelfLifeApp = (function () {
       count++;
 
       if (r > 205 && g > 200 && b > 190) whiteBright++;
+      if (r > 135 && g > 115 && b < 95 && (r + g) > b * 2.9 && Math.abs(r - g) < 55) yellowDominant++;
       if (b > r + 12 && b > 95) blueDominant++;
       if (r > g + 35 && r > b + 30 && g < 115) redDominant++;
       if (r > g + 10 && g > b + 8 && r < 165 && b < 80) brownDominant++;
@@ -244,12 +245,22 @@ window.ShelfLifeApp = (function () {
       };
     }
 
+    const yellowRatio = yellowDominant / count;
     const redRatio = redDominant / count;
     const blueRatio = blueDominant / count;
     const brownRatio = brownDominant / count;
     const greenRatio = greenDominant / count;
     const whiteRatio = whiteBright / count;
 
+    if (yellowRatio > 0.22) {
+      return {
+        name: '新鲜香蕉',
+        storage: 'cabinet_room',
+        shelfVal: 5,
+        shelfUnit: 'days',
+        candidates: ['新鲜香蕉', '黄柠檬', '熟透芒果', '黄油糕点']
+      };
+    }
     if (redRatio > 0.18 && greenRatio > 0.01) {
       return {
         name: '丹东红颜鲜草莓',
@@ -345,6 +356,12 @@ window.ShelfLifeApp = (function () {
     if (bErase) bErase.classList.toggle('active', brushMode === 'erase');
   }
 
+  function showCaptureResultScreen() {
+    document.getElementById('view-camera').classList.add('hidden');
+    document.getElementById('captureResultOverlay').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
   function captureFromVideo() {
     const video = document.getElementById('cameraVideo');
     const c = document.createElement('canvas');
@@ -366,7 +383,7 @@ window.ShelfLifeApp = (function () {
 
     const recog = renderCutoutSticker(true, true);
     applyRecognitionResult(recog);
-    document.getElementById('captureResultOverlay').classList.remove('hidden');
+    showCaptureResultScreen();
   }
 
   function simulatePhotoCapture(kind) {
@@ -382,7 +399,7 @@ window.ShelfLifeApp = (function () {
 
     const recog = renderCutoutSticker(true, true);
     applyRecognitionResult(recog);
-    document.getElementById('captureResultOverlay').classList.remove('hidden');
+    showCaptureResultScreen();
   }
 
   function handleFileSelect(ev) {
@@ -418,7 +435,7 @@ window.ShelfLifeApp = (function () {
         resetManualMask();
         const recog = renderCutoutSticker(true, true);
         applyRecognitionResult(recog);
-        document.getElementById('captureResultOverlay').classList.remove('hidden');
+        showCaptureResultScreen();
       };
       img.src = e.target.result;
     };
@@ -427,13 +444,17 @@ window.ShelfLifeApp = (function () {
 
   function retakePhoto() {
     document.getElementById('captureResultOverlay').classList.add('hidden');
+    document.getElementById('view-camera').classList.remove('hidden');
     startCamera();
   }
 
   function toggleCutoutMode() {
     cutoutEnabled = !cutoutEnabled;
     const btn = document.getElementById('btnToggleCutoutStyle');
-    if (btn) btn.textContent = cutoutEnabled ? '轮廓抠图' : '圆角原图';
+    if (btn) {
+      btn.textContent = cutoutEnabled ? '轮廓抠图' : '圆角原图';
+      btn.classList.toggle('active', cutoutEnabled);
+    }
     document.getElementById('toleranceWrap').classList.toggle('hidden', !cutoutEnabled);
     renderCutoutSticker(false, true);
   }
@@ -1436,6 +1457,7 @@ window.ShelfLifeApp = (function () {
 
   function switchTab(tab) {
     currentTab = tab;
+    document.getElementById('captureResultOverlay').classList.add('hidden');
     document.getElementById('view-camera').classList.toggle('hidden', tab !== 'camera');
     document.getElementById('view-board').classList.toggle('hidden', tab !== 'board');
     document.getElementById('view-settings').classList.toggle('hidden', tab !== 'settings');

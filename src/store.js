@@ -273,18 +273,9 @@ window.ShelfLifeStore = (function () {
 
       if (compStats.length > 0) {
         compStats.sort((a, b) => b.score - a.score);
-        const bestScore = compStats[0].score;
-        const keepSet = new Uint8Array(currentLabel + 1);
-        keepSet[compStats[0].label] = 1;
-        // 若存在紧贴中心的第二主体（如两颗草莓/瓶盖与瓶身分离），一并保留
-        for (let i = 1; i < compStats.length; i++) {
-          const c = compStats[i];
-          if (c.centerHits > 20 && c.area > 90 && c.score >= bestScore * 0.18) {
-            keepSet[c.label] = 1;
-          }
-        }
+        const bestLabel = compStats[0].label;
         for (let i = 0; i < n; i++) {
-          fgMask[i] = keepSet[labels[i]] ? 1 : 0;
+          fgMask[i] = labels[i] === bestLabel ? 1 : 0;
         }
       }
 
@@ -580,8 +571,7 @@ window.ShelfLifeStore = (function () {
 
       const mid = size * 0.5;
       const maxR = (size - pad * 2) * 0.5;
-      const coreProtectR = maxR * 0.25;
-      // 将滑块 12~82 映射为 Lab 感知阈值
+      // 将滑块 12~82 映射为 Lab 感知阈值（彻底取消中心死圆保护区，避免弯曲物品如香蕉旁残留圆形背景块）
       const baseLabThresh = 10 + (tolerance - 12) * 0.52;
       const dirs = [-1, 1, -size, size];
 
@@ -598,10 +588,7 @@ window.ShelfLifeStore = (function () {
           if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
 
           const distCenter = Math.hypot(nx - mid, ny - mid);
-          if (distCenter < coreProtectR) continue;
-
-          // 距离中心越近，越要求背景色高度吻合且无强梯度边界
-          const radialFactor = Math.min(1.15, Math.max(0.55, distCenter / maxR));
+          const radialFactor = Math.min(1.12, Math.max(0.72, distCenter / maxR));
           const localThresh = baseLabThresh * radialFactor;
 
           const labDist = minClusterDistLab(L[np], A[np], B[np], bgClusters);

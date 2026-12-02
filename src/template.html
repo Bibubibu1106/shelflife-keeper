@@ -93,8 +93,8 @@
           <span>‹ 重拍</span>
         </button>
         <span class="ai-recog-pill" id="recogBadgeText">已提取中心物品</span>
-        <button type="button" class="cam-glass-btn" id="btnToggleCutoutStyle" onclick="window.ShelfLifeApp.toggleCutoutMode()">
-          轮廓抠图
+        <button type="button" class="cam-glass-btn" style="background:#5B7A5E;border-color:#739476;font-weight:600;" onclick="window.ShelfLifeApp.saveNewItem()">
+          ✓ 存入
         </button>
       </div>
 
@@ -109,8 +109,9 @@
         <div class="recog-candidates-row" id="recogCandidatesRow"></div>
       </div>
 
-      <!-- 交互画笔模式切换（移动主体 / +涂抹保留 / -涂抹擦除） -->
+      <!-- 交互画笔模式切换（轮廓抠图 / 移动主体 / +涂抹保留 / -涂抹擦除） -->
       <div class="recog-candidates-row" style="margin-top:6px;">
+        <button type="button" id="btnToggleCutoutStyle" class="candidate-chip active" onclick="window.ShelfLifeApp.toggleCutoutMode()">轮廓抠图</button>
         <button type="button" id="btnBrushPan" class="candidate-chip active" onclick="window.ShelfLifeApp.setBrushMode('pan')">移动主体</button>
         <button type="button" id="btnBrushKeep" class="candidate-chip" onclick="window.ShelfLifeApp.setBrushMode('keep')">+ 涂抹保留</button>
         <button type="button" id="btnBrushErase" class="candidate-chip" onclick="window.ShelfLifeApp.setBrushMode('erase')">- 涂抹擦除</button>

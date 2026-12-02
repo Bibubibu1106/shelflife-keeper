@@ -326,23 +326,18 @@ html, body {
   transform: scale(0.88);
 }
 
-/* ==================== 2. 拍后浮现层 ==================== */
+/* ==================== 2. 拍后浮现层（采用原生文档流滚动，彻底杜绝 iOS Safari 固定层卡死无法滑动） ==================== */
 .capture-result-overlay {
-  position: fixed;
-  inset: 0;
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
   z-index: 120;
-  background: rgba(20, 20, 19, 0.66);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow-x: hidden;
-  overflow-y: auto;
+  background: #232220;
+  display: block;
 }
 
 .extracted-sticker-hero {
-  padding: calc(var(--safe-top) + 12px) 14px 10px;
+  padding: calc(var(--safe-top) + 12px) 14px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -356,7 +351,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .ai-recog-pill {
@@ -370,12 +365,12 @@ html, body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 52vw;
+  max-width: 48vw;
 }
 
 .floating-cutout-stage {
-  width: 176px;
-  height: 176px;
+  width: 156px;
+  height: 156px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -397,7 +392,7 @@ html, body {
 }
 
 .recog-name-wrap {
-  margin-top: 4px;
+  margin-top: 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -409,10 +404,10 @@ html, body {
   background: rgba(250, 248, 243, 0.14);
   border: 1px solid rgba(250, 248, 243, 0.28);
   color: #FAF8F3;
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 600;
   text-align: center;
-  padding: 6px 14px;
+  padding: 5px 14px;
   border-radius: 999px;
   width: min(230px, 82vw);
   outline: none;
@@ -423,7 +418,7 @@ html, body {
   gap: 6px;
   flex-wrap: wrap;
   justify-content: center;
-  margin-top: 7px;
+  margin-top: 6px;
   max-width: 100%;
 }
 
@@ -444,16 +439,16 @@ html, body {
 }
 
 .cutout-mini-tuner {
-  margin-top: 8px;
+  margin-top: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  background: rgba(20, 20, 19, 0.52);
+  background: rgba(255, 255, 255, 0.08);
   padding: 5px 12px;
   border-radius: 999px;
-  color: rgba(250, 248, 243, 0.82);
+  color: rgba(250, 248, 243, 0.86);
   font-size: 11px;
   max-width: 94vw;
 }
@@ -471,9 +466,8 @@ html, body {
   background: var(--paper-bg);
   border-top-left-radius: 26px;
   border-top-right-radius: 26px;
-  padding: 18px 16px calc(var(--safe-bot) + 20px);
+  padding: 18px 16px calc(var(--safe-bot) + 110px);
   box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.24);
-  overflow: hidden;
 }
 
 /* ==================== 3. 保鲜库与设置页容器 ==================== */
@@ -1253,8 +1247,8 @@ input[type="date"].date-input {
           <span>‹ 重拍</span>
         </button>
         <span class="ai-recog-pill" id="recogBadgeText">已提取中心物品</span>
-        <button type="button" class="cam-glass-btn" id="btnToggleCutoutStyle" onclick="window.ShelfLifeApp.toggleCutoutMode()">
-          轮廓抠图
+        <button type="button" class="cam-glass-btn" style="background:#5B7A5E;border-color:#739476;font-weight:600;" onclick="window.ShelfLifeApp.saveNewItem()">
+          ✓ 存入
         </button>
       </div>
 
@@ -1269,8 +1263,9 @@ input[type="date"].date-input {
         <div class="recog-candidates-row" id="recogCandidatesRow"></div>
       </div>
 
-      <!-- 交互画笔模式切换（移动主体 / +涂抹保留 / -涂抹擦除） -->
+      <!-- 交互画笔模式切换（轮廓抠图 / 移动主体 / +涂抹保留 / -涂抹擦除） -->
       <div class="recog-candidates-row" style="margin-top:6px;">
+        <button type="button" id="btnToggleCutoutStyle" class="candidate-chip active" onclick="window.ShelfLifeApp.toggleCutoutMode()">轮廓抠图</button>
         <button type="button" id="btnBrushPan" class="candidate-chip active" onclick="window.ShelfLifeApp.setBrushMode('pan')">移动主体</button>
         <button type="button" id="btnBrushKeep" class="candidate-chip" onclick="window.ShelfLifeApp.setBrushMode('keep')">+ 涂抹保留</button>
         <button type="button" id="btnBrushErase" class="candidate-chip" onclick="window.ShelfLifeApp.setBrushMode('erase')">- 涂抹擦除</button>
@@ -1921,18 +1916,9 @@ window.ShelfLifeStore = (function () {
 
       if (compStats.length > 0) {
         compStats.sort((a, b) => b.score - a.score);
-        const bestScore = compStats[0].score;
-        const keepSet = new Uint8Array(currentLabel + 1);
-        keepSet[compStats[0].label] = 1;
-        // 若存在紧贴中心的第二主体（如两颗草莓/瓶盖与瓶身分离），一并保留
-        for (let i = 1; i < compStats.length; i++) {
-          const c = compStats[i];
-          if (c.centerHits > 20 && c.area > 90 && c.score >= bestScore * 0.18) {
-            keepSet[c.label] = 1;
-          }
-        }
+        const bestLabel = compStats[0].label;
         for (let i = 0; i < n; i++) {
-          fgMask[i] = keepSet[labels[i]] ? 1 : 0;
+          fgMask[i] = labels[i] === bestLabel ? 1 : 0;
         }
       }
 
@@ -2228,8 +2214,7 @@ window.ShelfLifeStore = (function () {
 
       const mid = size * 0.5;
       const maxR = (size - pad * 2) * 0.5;
-      const coreProtectR = maxR * 0.25;
-      // 将滑块 12~82 映射为 Lab 感知阈值
+      // 将滑块 12~82 映射为 Lab 感知阈值（彻底取消中心死圆保护区，避免弯曲物品如香蕉旁残留圆形背景块）
       const baseLabThresh = 10 + (tolerance - 12) * 0.52;
       const dirs = [-1, 1, -size, size];
 
@@ -2246,10 +2231,7 @@ window.ShelfLifeStore = (function () {
           if (nx < x0 || nx > x1 || ny < y0 || ny > y1) continue;
 
           const distCenter = Math.hypot(nx - mid, ny - mid);
-          if (distCenter < coreProtectR) continue;
-
-          // 距离中心越近，越要求背景色高度吻合且无强梯度边界
-          const radialFactor = Math.min(1.15, Math.max(0.55, distCenter / maxR));
+          const radialFactor = Math.min(1.12, Math.max(0.72, distCenter / maxR));
           const localThresh = baseLabThresh * radialFactor;
 
           const labDist = minClusterDistLab(L[np], A[np], B[np], bgClusters);
@@ -3350,7 +3332,7 @@ window.ShelfLifeApp = (function () {
 
   function autoRecognizeSubject(imgData, fgMask, size) {
     let count = 0;
-    let redDominant = 0, blueDominant = 0, brownDominant = 0, greenDominant = 0, whiteBright = 0;
+    let redDominant = 0, yellowDominant = 0, blueDominant = 0, brownDominant = 0, greenDominant = 0, whiteBright = 0;
 
     const data = imgData.data;
     for (let i = 0; i < size * size; i++) {
@@ -3360,6 +3342,7 @@ window.ShelfLifeApp = (function () {
       count++;
 
       if (r > 205 && g > 200 && b > 190) whiteBright++;
+      if (r > 135 && g > 115 && b < 95 && (r + g) > b * 2.9 && Math.abs(r - g) < 55) yellowDominant++;
       if (b > r + 12 && b > 95) blueDominant++;
       if (r > g + 35 && r > b + 30 && g < 115) redDominant++;
       if (r > g + 10 && g > b + 8 && r < 165 && b < 80) brownDominant++;
@@ -3376,12 +3359,22 @@ window.ShelfLifeApp = (function () {
       };
     }
 
+    const yellowRatio = yellowDominant / count;
     const redRatio = redDominant / count;
     const blueRatio = blueDominant / count;
     const brownRatio = brownDominant / count;
     const greenRatio = greenDominant / count;
     const whiteRatio = whiteBright / count;
 
+    if (yellowRatio > 0.22) {
+      return {
+        name: '新鲜香蕉',
+        storage: 'cabinet_room',
+        shelfVal: 5,
+        shelfUnit: 'days',
+        candidates: ['新鲜香蕉', '黄柠檬', '熟透芒果', '黄油糕点']
+      };
+    }
     if (redRatio > 0.18 && greenRatio > 0.01) {
       return {
         name: '丹东红颜鲜草莓',
@@ -3477,6 +3470,12 @@ window.ShelfLifeApp = (function () {
     if (bErase) bErase.classList.toggle('active', brushMode === 'erase');
   }
 
+  function showCaptureResultScreen() {
+    document.getElementById('view-camera').classList.add('hidden');
+    document.getElementById('captureResultOverlay').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
   function captureFromVideo() {
     const video = document.getElementById('cameraVideo');
     const c = document.createElement('canvas');
@@ -3498,7 +3497,7 @@ window.ShelfLifeApp = (function () {
 
     const recog = renderCutoutSticker(true, true);
     applyRecognitionResult(recog);
-    document.getElementById('captureResultOverlay').classList.remove('hidden');
+    showCaptureResultScreen();
   }
 
   function simulatePhotoCapture(kind) {
@@ -3514,7 +3513,7 @@ window.ShelfLifeApp = (function () {
 
     const recog = renderCutoutSticker(true, true);
     applyRecognitionResult(recog);
-    document.getElementById('captureResultOverlay').classList.remove('hidden');
+    showCaptureResultScreen();
   }
 
   function handleFileSelect(ev) {
@@ -3550,7 +3549,7 @@ window.ShelfLifeApp = (function () {
         resetManualMask();
         const recog = renderCutoutSticker(true, true);
         applyRecognitionResult(recog);
-        document.getElementById('captureResultOverlay').classList.remove('hidden');
+        showCaptureResultScreen();
       };
       img.src = e.target.result;
     };
@@ -3559,13 +3558,17 @@ window.ShelfLifeApp = (function () {
 
   function retakePhoto() {
     document.getElementById('captureResultOverlay').classList.add('hidden');
+    document.getElementById('view-camera').classList.remove('hidden');
     startCamera();
   }
 
   function toggleCutoutMode() {
     cutoutEnabled = !cutoutEnabled;
     const btn = document.getElementById('btnToggleCutoutStyle');
-    if (btn) btn.textContent = cutoutEnabled ? '轮廓抠图' : '圆角原图';
+    if (btn) {
+      btn.textContent = cutoutEnabled ? '轮廓抠图' : '圆角原图';
+      btn.classList.toggle('active', cutoutEnabled);
+    }
     document.getElementById('toleranceWrap').classList.toggle('hidden', !cutoutEnabled);
     renderCutoutSticker(false, true);
   }
@@ -4568,6 +4571,7 @@ window.ShelfLifeApp = (function () {
 
   function switchTab(tab) {
     currentTab = tab;
+    document.getElementById('captureResultOverlay').classList.add('hidden');
     document.getElementById('view-camera').classList.toggle('hidden', tab !== 'camera');
     document.getElementById('view-board').classList.toggle('hidden', tab !== 'board');
     document.getElementById('view-settings').classList.toggle('hidden', tab !== 'settings');
