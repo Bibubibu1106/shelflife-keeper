@@ -102,9 +102,13 @@
         <canvas id="stickerCanvas" width="280" height="280" class="sticker-canvas"></canvas>
       </div>
 
-      <!-- 居中物品名称输入框（无预设词条干扰） -->
-      <div class="recog-name-wrap">
-        <input id="newNameInput" type="text" class="recog-name-input" placeholder="输入物品名称（选填）" />
+      <!-- 居中物品名称输入框 + 右侧轻量扫码填名按钮 -->
+      <div class="recog-name-wrap" style="flex-direction:row;justify-content:center;gap:6px;">
+        <input id="newNameInput" type="text" class="recog-name-input" style="width:min(200px,68vw);" placeholder="输入物品名称（选填）" />
+        <button type="button" class="cam-glass-btn" style="height:33px;padding:0 10px;font-size:11.5px;" onclick="window.ShelfLifeApp.triggerBarcodeLookupPrompt()" title="扫描或输入条形码自动填商品名">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5v14M7 5v14M11 5v14M16 5v14M20 5v14"/></svg>
+          <span>条码</span>
+        </button>
       </div>
 
       <!-- 交互画笔模式切换（轮廓抠图 / 移动主体 / +涂抹保留 / -涂抹擦除） -->
@@ -124,31 +128,8 @@
       </div>
     </div>
 
-    <!-- 底部和纸白录入卡片：数量 + 生产日期 + 保质期(天/周/月/年) + 存储方式 -->
+    <!-- 底部和纸白录入卡片：生产日期 + 保质期(天/周/月/年) + 存储方式 -->
     <section class="capture-entry-sheet">
-      <!-- 0. 改进 B：物品数量步进器 -->
-      <div class="form-group">
-        <label class="form-label">
-          <span>物品数量</span>
-          <span style="font-size:11px;color:var(--text-sub);font-weight:500;">多件可每次点「-1」扣减</span>
-        </label>
-        <div class="qty-stepper-row">
-          <div class="qty-stepper-box">
-            <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepNewQuantity(-1)">−</button>
-            <input id="newQuantityInput" type="number" min="1" max="999" value="1" class="qty-step-input" />
-            <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepNewQuantity(1)">+</button>
-          </div>
-          <div class="quick-chips" style="margin-top:0;">
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(1)">1个</button>
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(2)">2个</button>
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(5)">5个</button>
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(6)">6个</button>
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(10)">10个</button>
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(12)">12个</button>
-          </div>
-        </div>
-      </div>
-
       <!-- 1. 生产日期 -->
       <div class="form-group">
         <label class="form-label">
@@ -473,16 +454,16 @@
         <div id="detailEffectiveSummary" style="font-size:11.5px;color:var(--text-sub);margin-top:5px;text-align:center;"></div>
       </div>
 
-      <!-- 核心快捷操作按钮：支持「用掉1个(-1)」、「全部吃完/用完」与「登记开封限期」 -->
-      <div style="display:flex;gap:8px;margin-bottom:14px;">
-        <button type="button" id="btnMinusOneModal" class="secondary-btn hidden" style="height:42px;flex:1;font-size:13px;font-weight:700;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.35);" onclick="window.ShelfLifeApp.consumeOneFromModal()">
-          −1 用掉一个
+      <!-- 核心快捷操作三按钮：1. ✓ 已用完 2. ✕ 已丢弃 3. + 登记开封限期 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:7px;margin-bottom:14px;">
+        <button type="button" id="btnMarkConsumed" class="primary-submit-btn" style="height:40px;background:#2E82C4;color:#FFFFFF;font-size:12.5px;" onclick="window.ShelfLifeApp.finishCurrentItem('consumed')">
+          ✓ 已用完
         </button>
-        <button type="button" id="btnToggleConsumed" class="primary-submit-btn" style="height:42px;flex:1;background:#2E82C4;color:#FFFFFF;font-size:13.5px;" onclick="window.ShelfLifeApp.toggleConsumeCurrentItem()">
-          ✓ 已吃完 / 用完
+        <button type="button" id="btnMarkDiscarded" class="secondary-btn" style="height:40px;width:100%;font-size:12.5px;font-weight:600;color:#C94A4A;border-color:rgba(201,74,74,0.32);background:#FDF4F4;" onclick="window.ShelfLifeApp.finishCurrentItem('discarded')">
+          ✕ 已丢弃
         </button>
-        <button type="button" id="btnToggleOpenPanel" class="secondary-btn" style="height:42px;flex:1;font-size:13px;font-weight:600;" onclick="window.ShelfLifeApp.toggleModalOpenState()">
-          + 登记开封限期
+        <button type="button" id="btnToggleOpenPanel" class="secondary-btn" style="height:40px;width:100%;font-size:12.5px;font-weight:600;" onclick="window.ShelfLifeApp.toggleModalOpenState()">
+          + 登记开封
         </button>
       </div>
 
@@ -546,24 +527,8 @@
         </div>
       </div>
 
-      <!-- 基础保质期、数量与存储位置（直接展示，方便随时查看修改） -->
+      <!-- 基础保质期与存储位置（直接展示，方便随时查看修改） -->
       <div class="glass-card" style="padding:14px;margin-bottom:12px;">
-        <div class="form-group">
-          <label class="form-label"><span>当前剩余数量</span></label>
-          <div class="qty-stepper-row">
-            <div class="qty-stepper-box">
-              <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepDetailQuantity(-1)">−</button>
-              <input id="detailQuantityInput" type="number" min="1" max="999" value="1" class="qty-step-input" />
-              <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepDetailQuantity(1)">+</button>
-            </div>
-            <div class="quick-chips" style="margin-top:0;">
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(1)">1</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(2)">2</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(5)">5</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(10)">10</button>
-            </div>
-          </div>
-        </div>
         <div class="form-group">
           <label class="form-label"><span>生产/购入日期</span></label>
           <input id="detailProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />

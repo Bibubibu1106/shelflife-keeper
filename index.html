@@ -1703,9 +1703,13 @@ input[type="date"].date-input {
         <canvas id="stickerCanvas" width="280" height="280" class="sticker-canvas"></canvas>
       </div>
 
-      <!-- 居中物品名称输入框（无预设词条干扰） -->
-      <div class="recog-name-wrap">
-        <input id="newNameInput" type="text" class="recog-name-input" placeholder="输入物品名称（选填）" />
+      <!-- 居中物品名称输入框 + 右侧轻量扫码填名按钮 -->
+      <div class="recog-name-wrap" style="flex-direction:row;justify-content:center;gap:6px;">
+        <input id="newNameInput" type="text" class="recog-name-input" style="width:min(200px,68vw);" placeholder="输入物品名称（选填）" />
+        <button type="button" class="cam-glass-btn" style="height:33px;padding:0 10px;font-size:11.5px;" onclick="window.ShelfLifeApp.triggerBarcodeLookupPrompt()" title="扫描或输入条形码自动填商品名">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5v14M7 5v14M11 5v14M16 5v14M20 5v14"/></svg>
+          <span>条码</span>
+        </button>
       </div>
 
       <!-- 交互画笔模式切换（轮廓抠图 / 移动主体 / +涂抹保留 / -涂抹擦除） -->
@@ -1725,31 +1729,8 @@ input[type="date"].date-input {
       </div>
     </div>
 
-    <!-- 底部和纸白录入卡片：数量 + 生产日期 + 保质期(天/周/月/年) + 存储方式 -->
+    <!-- 底部和纸白录入卡片：生产日期 + 保质期(天/周/月/年) + 存储方式 -->
     <section class="capture-entry-sheet">
-      <!-- 0. 改进 B：物品数量步进器 -->
-      <div class="form-group">
-        <label class="form-label">
-          <span>物品数量</span>
-          <span style="font-size:11px;color:var(--text-sub);font-weight:500;">多件可每次点「-1」扣减</span>
-        </label>
-        <div class="qty-stepper-row">
-          <div class="qty-stepper-box">
-            <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepNewQuantity(-1)">−</button>
-            <input id="newQuantityInput" type="number" min="1" max="999" value="1" class="qty-step-input" />
-            <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepNewQuantity(1)">+</button>
-          </div>
-          <div class="quick-chips" style="margin-top:0;">
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(1)">1个</button>
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(2)">2个</button>
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(5)">5个</button>
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(6)">6个</button>
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(10)">10个</button>
-            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(12)">12个</button>
-          </div>
-        </div>
-      </div>
-
       <!-- 1. 生产日期 -->
       <div class="form-group">
         <label class="form-label">
@@ -2074,16 +2055,16 @@ input[type="date"].date-input {
         <div id="detailEffectiveSummary" style="font-size:11.5px;color:var(--text-sub);margin-top:5px;text-align:center;"></div>
       </div>
 
-      <!-- 核心快捷操作按钮：支持「用掉1个(-1)」、「全部吃完/用完」与「登记开封限期」 -->
-      <div style="display:flex;gap:8px;margin-bottom:14px;">
-        <button type="button" id="btnMinusOneModal" class="secondary-btn hidden" style="height:42px;flex:1;font-size:13px;font-weight:700;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.35);" onclick="window.ShelfLifeApp.consumeOneFromModal()">
-          −1 用掉一个
+      <!-- 核心快捷操作三按钮：1. ✓ 已用完 2. ✕ 已丢弃 3. + 登记开封限期 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:7px;margin-bottom:14px;">
+        <button type="button" id="btnMarkConsumed" class="primary-submit-btn" style="height:40px;background:#2E82C4;color:#FFFFFF;font-size:12.5px;" onclick="window.ShelfLifeApp.finishCurrentItem('consumed')">
+          ✓ 已用完
         </button>
-        <button type="button" id="btnToggleConsumed" class="primary-submit-btn" style="height:42px;flex:1;background:#2E82C4;color:#FFFFFF;font-size:13.5px;" onclick="window.ShelfLifeApp.toggleConsumeCurrentItem()">
-          ✓ 已吃完 / 用完
+        <button type="button" id="btnMarkDiscarded" class="secondary-btn" style="height:40px;width:100%;font-size:12.5px;font-weight:600;color:#C94A4A;border-color:rgba(201,74,74,0.32);background:#FDF4F4;" onclick="window.ShelfLifeApp.finishCurrentItem('discarded')">
+          ✕ 已丢弃
         </button>
-        <button type="button" id="btnToggleOpenPanel" class="secondary-btn" style="height:42px;flex:1;font-size:13px;font-weight:600;" onclick="window.ShelfLifeApp.toggleModalOpenState()">
-          + 登记开封限期
+        <button type="button" id="btnToggleOpenPanel" class="secondary-btn" style="height:40px;width:100%;font-size:12.5px;font-weight:600;" onclick="window.ShelfLifeApp.toggleModalOpenState()">
+          + 登记开封
         </button>
       </div>
 
@@ -2147,24 +2128,8 @@ input[type="date"].date-input {
         </div>
       </div>
 
-      <!-- 基础保质期、数量与存储位置（直接展示，方便随时查看修改） -->
+      <!-- 基础保质期与存储位置（直接展示，方便随时查看修改） -->
       <div class="glass-card" style="padding:14px;margin-bottom:12px;">
-        <div class="form-group">
-          <label class="form-label"><span>当前剩余数量</span></label>
-          <div class="qty-stepper-row">
-            <div class="qty-stepper-box">
-              <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepDetailQuantity(-1)">−</button>
-              <input id="detailQuantityInput" type="number" min="1" max="999" value="1" class="qty-step-input" />
-              <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepDetailQuantity(1)">+</button>
-            </div>
-            <div class="quick-chips" style="margin-top:0;">
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(1)">1</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(2)">2</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(5)">5</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(10)">10</button>
-            </div>
-          </div>
-        </div>
         <div class="form-group">
           <label class="form-label"><span>生产/购入日期</span></label>
           <input id="detailProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
@@ -3617,6 +3582,12 @@ window.ShelfLifeSync = (function () {
       newerCfgStore.presetCustomIcons || {}
     );
 
+    const barcodeMemory = Object.assign(
+      {},
+      (remoteStore && remoteStore.barcodeMemory) || {},
+      (localStore && localStore.barcodeMemory) || {}
+    );
+
     return {
       schemaVersion: 4,
       updatedAt: Date.now(),
@@ -3624,6 +3595,7 @@ window.ShelfLifeSync = (function () {
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
       deletedPresetIds: Array.isArray(deletedPresetIds) ? deletedPresetIds : [],
       presetCustomIcons,
+      barcodeMemory,
       customStorages: mergeItemsById(
         (localStore && localStore.customStorages) || [],
         (remoteStore && remoteStore.customStorages) || []
@@ -3753,11 +3725,14 @@ window.ShelfLifeApp = (function () {
 
   let currentTab = settings.launchTab || 'camera';
   let currentZoneFilter = 'all';
-  let selectedPlaceId = null; // null = 一级储物位置大图标总览页；非null = 二级某具体储物位置内物品陈列
+  let selectedPlaceId = null;
   let customSelectedIconType = 'cabinet_room';
   let newUploadedCustomIconUrl = '';
   let replacingIconLocId = null;
   let videoStream = null;
+  let barcodeTimer = null;
+  let currentScannedBarcode = '';
+  let pendingBarcodeMeta = null;
   let activeSimKind = 'milk';
 
   let rawCapturedCanvas = null;
@@ -3904,7 +3879,8 @@ window.ShelfLifeApp = (function () {
       video.srcObject = videoStream;
       video.style.opacity = '1';
       await video.play().catch(() => {});
-      if (hint) hint.textContent = '将物品对准中心 · 轻触快门自动提取并识别';
+      if (hint) hint.textContent = '将物品对准中心 · 轻触快门自动提取（经过条码自动识名）';
+      startBarcodeDetectorLoop();
     } catch (err) {
       video.style.opacity = '0';
       if (hint) hint.textContent = '轻触快门体验抠图识物 · 或从左下角相册选图';
@@ -3912,14 +3888,116 @@ window.ShelfLifeApp = (function () {
   }
 
   function stopCamera() {
+    if (barcodeTimer) {
+      clearInterval(barcodeTimer);
+      barcodeTimer = null;
+    }
     if (videoStream) {
       videoStream.getTracks().forEach((t) => t.stop());
       videoStream = null;
     }
   }
 
+  // 取景过程静默顺带扫描商品条形码（不增加额外拍照步骤）
+  function startBarcodeDetectorLoop() {
+    if (barcodeTimer) clearInterval(barcodeTimer);
+    if (!('BarcodeDetector' in window)) return;
+    let detector = null;
+    try {
+      detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
+    } catch (e) {
+      return;
+    }
+    barcodeTimer = setInterval(async () => {
+      if (currentTab !== 'camera' || !videoStream) return;
+      const video = document.getElementById('cameraVideo');
+      if (!video || video.readyState < 2) return;
+      try {
+        const codes = await detector.detect(video);
+        if (codes && codes.length > 0 && codes[0].rawValue) {
+          const rawCode = String(codes[0].rawValue).trim();
+          if (rawCode && rawCode !== currentScannedBarcode) {
+            currentScannedBarcode = rawCode;
+            lookupProductByBarcode(rawCode, true);
+          }
+        }
+      } catch (e) {}
+    }, 750);
+  }
+
+  async function lookupProductByBarcode(code, isSilentFromCam) {
+    const clean = String(code || '').trim();
+    if (!clean) return;
+    currentScannedBarcode = clean;
+
+    // 1. 优先查询本机/云端常买商品记忆库（复购同款 1 秒自动带出名称、保质期与储物位置）
+    if (store.barcodeMemory && store.barcodeMemory[clean]) {
+      const mem = store.barcodeMemory[clean];
+      pendingBarcodeMeta = mem;
+      const nameIn = document.getElementById('newNameInput');
+      if (nameIn) nameIn.value = mem.name || '';
+      if (mem.shelfLifeValue && mem.shelfLifeUnit) {
+        setQuickShelfLife(mem.shelfLifeValue, mem.shelfLifeUnit);
+      }
+      if (mem.initialStorage) {
+        selectNewStorage(mem.initialStorage);
+      }
+      const hint = document.getElementById('camStatusHint');
+      if (hint && isSilentFromCam) {
+        hint.textContent = '✓ 已识常买条码：' + mem.name + '（拍完自动带出配置）';
+      }
+      showToast('✓ 已识常买商品：' + mem.name);
+      return;
+    }
+
+    // 2. 查询公开商品条码库 (OpenFoodFacts)
+    try {
+      if (!isSilentFromCam) showToast('正在查询条形码 ' + clean + '...');
+      const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(clean) + '.json?fields=product_name,product_name_zh,brands,quantity');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.product) {
+          const p = data.product;
+          const pName = (p.product_name_zh || p.product_name || '').trim();
+          const brand = (p.brands || '').split(',')[0].trim();
+          const spec = (p.quantity || '').trim();
+          const fullName = [brand && !pName.includes(brand) ? brand : '', pName, spec].filter(Boolean).join(' ').trim();
+          if (fullName) {
+            pendingBarcodeMeta = { name: fullName };
+            const nameIn = document.getElementById('newNameInput');
+            if (nameIn) nameIn.value = fullName;
+            const hint = document.getElementById('camStatusHint');
+            if (hint && isSilentFromCam) {
+              hint.textContent = '✓ 已识条码：' + fullName;
+            }
+            showToast('✓ 已识别条码商品：' + fullName);
+            return;
+          }
+        }
+      }
+      if (!isSilentFromCam) {
+        showToast('未在公开库查到该条码，直接输入名称后下次复购将自动记忆');
+      }
+    } catch (e) {
+      if (!isSilentFromCam) {
+        showToast('已记录条码 ' + clean + '，填入名称后下次复购将自动记忆');
+      }
+    }
+  }
+
+  function triggerBarcodeLookupPrompt() {
+    const code = window.prompt('扫描或输入商品 13 位条形码（常买商品扫过一次后下次自动带出名称与保质期）：', currentScannedBarcode || '');
+    if (code && code.trim()) {
+      lookupProductByBarcode(code.trim(), false);
+    }
+  }
+
+  function isItemArchived(it) {
+    return it && (it.status === 'consumed' || it.status === 'discarded');
+  }
+
   function updateCameraBadgeCount() {
-    const activeCount = (store.items || []).filter((it) => it && it.status !== 'consumed').length;
+    const activeCount = (store.items || []).filter((it) => it && !isItemArchived(it)).length;
     const badge = document.getElementById('camBadgeCount');
     if (badge) badge.textContent = activeCount;
   }
@@ -3941,46 +4019,14 @@ window.ShelfLifeApp = (function () {
 
   function prepareCleanCaptureHeader() {
     const nameInput = document.getElementById('newNameInput');
-    if (nameInput) nameInput.value = '';
-    const qtyInput = document.getElementById('newQuantityInput');
-    if (qtyInput) qtyInput.value = '1';
+    if (nameInput) {
+      nameInput.value = (pendingBarcodeMeta && pendingBarcodeMeta.name) ? pendingBarcodeMeta.name : '';
+    }
     const badge = document.getElementById('recogBadgeText');
-    if (badge) badge.textContent = '已提取中心物品';
-  }
-
-  function stepNewQuantity(delta) {
-    const el = document.getElementById('newQuantityInput');
-    if (!el) return;
-    const cur = parseInt(el.value, 10) || 1;
-    el.value = Math.max(1, Math.min(999, cur + delta));
-  }
-
-  function setNewQuantity(val) {
-    const el = document.getElementById('newQuantityInput');
-    if (el) el.value = Math.max(1, parseInt(val, 10) || 1);
-  }
-
-  function stepDetailQuantity(delta) {
-    const el = document.getElementById('detailQuantityInput');
-    if (!el) return;
-    const cur = parseInt(el.value, 10) || 1;
-    el.value = Math.max(1, Math.min(999, cur + delta));
-    updateDetailQuantityButtons();
-  }
-
-  function setDetailQuantity(val) {
-    const el = document.getElementById('detailQuantityInput');
-    if (el) el.value = Math.max(1, parseInt(val, 10) || 1);
-    updateDetailQuantityButtons();
-  }
-
-  function updateDetailQuantityButtons() {
-    const el = document.getElementById('detailQuantityInput');
-    const qty = el ? (parseInt(el.value, 10) || 1) : 1;
-    const minusBtn = document.getElementById('btnMinusOneModal');
-    if (minusBtn) {
-      minusBtn.classList.toggle('hidden', qty <= 1);
-      minusBtn.textContent = `−1 用掉一个 (剩${qty})`;
+    if (badge) {
+      badge.textContent = (pendingBarcodeMeta && pendingBarcodeMeta.name)
+        ? ('已关联条码：' + pendingBarcodeMeta.name)
+        : '已提取中心物品';
     }
   }
 
@@ -4358,12 +4404,11 @@ window.ShelfLifeApp = (function () {
     const unopenedExpiryDate = document.getElementById('newExpiryDateInput').value || Store.addDurationToDate(prodDate, shelfLifeValue, shelfLifeUnit);
 
     const itemName = rawName || (locInfo.shortName + '物品');
-    const quantity = Math.max(1, parseInt((document.getElementById('newQuantityInput') || {}).value, 10) || 1);
 
     const newItem = {
       id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       name: itemName,
-      quantity,
+      barcode: currentScannedBarcode || '',
       stickerDataUrl: currentStickerDataUrl || Store.makeSampleStickerSvg('milk'),
       prodDate,
       shelfLifeValue,
@@ -4381,6 +4426,23 @@ window.ShelfLifeApp = (function () {
       createdAt: Date.now(),
       updatedAt: Date.now()
     };
+
+    if (currentScannedBarcode) {
+      if (!store.barcodeMemory || typeof store.barcodeMemory !== 'object') {
+        store.barcodeMemory = {};
+      }
+      store.barcodeMemory[currentScannedBarcode] = {
+        code: currentScannedBarcode,
+        name: itemName,
+        shelfLifeValue,
+        shelfLifeUnit,
+        initialStorage: newSelectedStorage,
+        updatedAt: Date.now()
+      };
+    }
+
+    currentScannedBarcode = '';
+    pendingBarcodeMeta = null;
 
     store.items.unshift(newItem);
     Store.saveStore(store);
@@ -4487,8 +4549,10 @@ window.ShelfLifeApp = (function () {
   }
 
   function renderBoard() {
-    const activeItems = (store.items || []).filter((it) => it && it.status !== 'consumed');
-    const consumedItems = (store.items || []).filter((it) => it && it.status === 'consumed');
+    const activeItems = (store.items || []).filter((it) => it && !isItemArchived(it));
+    const archivedItems = (store.items || []).filter((it) => isItemArchived(it));
+    const consumedCount = archivedItems.filter((it) => it.status === 'consumed').length;
+    const discardedCount = archivedItems.filter((it) => it.status === 'discarded').length;
 
     updateExpiryAlertsAndNotify(activeItems);
     updateCameraBadgeCount();
@@ -4519,7 +4583,7 @@ window.ShelfLifeApp = (function () {
       const expBadge = document.getElementById('expiringCountBadge');
       const expList = document.getElementById('expiringDirectList');
       if (expBadge) {
-        expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件需优先享用` : '全部状态良好';
+        expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件需优先处理` : '全部状态良好';
       }
       if (expList) {
         if (expiringSoon.length === 0) {
@@ -4530,20 +4594,18 @@ window.ShelfLifeApp = (function () {
           `;
         } else {
           expList.innerHTML = expiringSoon.slice(0, 6).map(({ it, st }) => {
-            const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
-            const qtyStr = qty > 1 ? ` ×${qty}` : '';
             return `
               <div class="expiring-direct-row" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
                 <div class="expiring-row-left">
                   <img class="expiring-row-thumb" src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
                   <div style="min-width:0;">
-                    <div class="expiring-row-name">${escapeHtml(it.name)}${qtyStr}</div>
-                    <div class="expiring-row-loc">位于：${escapeHtml(st.activeStorage.name)}${st.isOpened ? ' · 已开封' : ''}</div>
+                    <div class="expiring-row-name">${escapeHtml(it.name)}</div>
+                    <div class="expiring-row-loc">${escapeHtml(st.activeStorage.name)} · ${st.statusText}</div>
                   </div>
                 </div>
-                <div class="sticker-item-sub urgency-${st.urgency}" style="flex-shrink:0;">
-                  <span class="dot"></span>
-                  <span>${st.statusText}</span>
+                <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                  <button type="button" class="toggle-pill-btn on" style="height:26px;padding:0 8px;font-size:11px;" onclick="event.stopPropagation();window.ShelfLifeApp.quickFinishItem('${it.id}', 'consumed')">✓ 已用完</button>
+                  <button type="button" class="toggle-pill-btn" style="height:26px;padding:0 8px;font-size:11px;color:#C94A4A;" onclick="event.stopPropagation();window.ShelfLifeApp.quickFinishItem('${it.id}', 'discarded')">✕ 已丢弃</button>
                 </div>
               </div>
             `;
@@ -4611,8 +4673,8 @@ window.ShelfLifeApp = (function () {
             <div class="spatial-place-icon-circle" style="background:var(--paper-card);color:var(--text-sub);">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </div>
-            <div class="spatial-place-title">已吃完 / 归档</div>
-            <div class="spatial-place-meta">${consumedItems.length} 件记录</div>
+            <div class="spatial-place-title">已用完 / 已丢弃</div>
+            <div class="spatial-place-meta">用完 ${consumedCount} · 丢弃 ${discardedCount}</div>
           </div>
         `;
       }
@@ -4630,8 +4692,8 @@ window.ShelfLifeApp = (function () {
 
     let basePool = activeItems;
     if (selectedPlaceId === '__consumed__') {
-      basePool = consumedItems;
-      if (headerTitleEl) headerTitleEl.innerHTML = `<span>已吃完 / 用完归档 (${consumedItems.length})</span>`;
+      basePool = archivedItems;
+      if (headerTitleEl) headerTitleEl.innerHTML = `<span>已用完 / 已丢弃记录 (${archivedItems.length})</span>`;
       if (snapBtn) snapBtn.classList.add('hidden');
       if (zoneTabs) zoneTabs.classList.add('hidden');
     } else if (selectedPlaceId && selectedPlaceId !== '__all_active__') {
@@ -4704,31 +4766,31 @@ window.ShelfLifeApp = (function () {
 
     listEl.innerHTML = pool.map((it) => {
       const st = Store.computeItemStatus(it, store);
-      const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
-      const qtyHtml = qty > 1 ? `<span class="qty-floating-badge">×${qty}</span>` : '';
-      const minusBtnHtml = (qty > 1 && it.status !== 'consumed')
-        ? `<button type="button" class="qty-minus-pill" onclick="event.stopPropagation();window.ShelfLifeApp.quickDecrementItem('${it.id}')" title="用掉1个">−1</button>`
-        : '';
-      const stampHtml = st.isOpened
-        ? `<span class="opened-stamp-badge">已开封</span>`
-        : '';
+      let stampHtml = '';
+      if (it.status === 'consumed') {
+        stampHtml = `<span class="opened-stamp-badge" style="color:var(--primary-dark);border-color:rgba(46,130,196,0.4);">✓ 已用完</span>`;
+      } else if (it.status === 'discarded') {
+        stampHtml = `<span class="opened-stamp-badge" style="color:#C94A4A;border-color:rgba(201,74,74,0.4);">✕ 已丢弃</span>`;
+      } else if (st.isOpened) {
+        stampHtml = `<span class="opened-stamp-badge">已开封</span>`;
+      }
+
+      const subText = it.status === 'consumed'
+        ? '已正常用完'
+        : (it.status === 'discarded' ? '已过期丢弃' : st.statusText);
 
       return `
         <div class="sticker-wall-item" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
           <div class="sticker-figure-wrap">
             <img class="sticker-figure-img" src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
-            ${qtyHtml}
             ${stampHtml}
           </div>
           <div class="sticker-item-title">${escapeHtml(it.name)}</div>
-          <div style="display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;">
-            <div class="sticker-item-sub urgency-${st.urgency}">
-              <span class="dot"></span>
-              <span>${st.activeStorage.shortName}</span>
-              <span>·</span>
-              <span>${st.statusText}</span>
-            </div>
-            ${minusBtnHtml}
+          <div class="sticker-item-sub ${isItemArchived(it) ? '' : ('urgency-' + st.urgency)}">
+            <span class="dot"></span>
+            <span>${st.activeStorage.shortName}</span>
+            <span>·</span>
+            <span>${subText}</span>
           </div>
         </div>
       `;
@@ -4751,9 +4813,6 @@ window.ShelfLifeApp = (function () {
     document.getElementById('detailStickerImg').src = item.stickerDataUrl;
     document.getElementById('detailNameInput').value = item.name || '';
     document.getElementById('detailNoteInput').value = item.note || '';
-    const detailQtyIn = document.getElementById('detailQuantityInput');
-    if (detailQtyIn) detailQtyIn.value = Math.max(1, parseInt(item.quantity, 10) || 1);
-    updateDetailQuantityButtons();
 
     document.getElementById('detailProdDateInput').value = item.prodDate || Store.todayStr();
     document.getElementById('detailShelfValInput').value = item.shelfLifeValue || 6;
@@ -4774,9 +4833,16 @@ window.ShelfLifeApp = (function () {
 
     modalOpenedStorage = item.openedStorage || (modalInitialStorage.startsWith('cabinet') ? 'fridge_cold' : modalInitialStorage);
 
-    const consumeBtn = document.getElementById('btnToggleConsumed');
-    if (consumeBtn) {
-      consumeBtn.textContent = item.status === 'consumed' ? '↩ 恢复在库' : '✓ 已吃完 / 用完';
+    const btnConsumed = document.getElementById('btnMarkConsumed');
+    const btnDiscarded = document.getElementById('btnMarkDiscarded');
+    if (btnConsumed && btnDiscarded) {
+      if (isItemArchived(item)) {
+        btnConsumed.textContent = '↩ 恢复在库';
+        btnDiscarded.classList.add('hidden');
+      } else {
+        btnConsumed.textContent = '✓ 已用完';
+        btnDiscarded.classList.remove('hidden');
+      }
     }
 
     renderDetailStorageGrids();
@@ -4923,7 +4989,6 @@ window.ShelfLifeApp = (function () {
 
     const item = store.items[idx];
     item.name = (document.getElementById('detailNameInput').value || '').trim() || item.name;
-    item.quantity = Math.max(1, parseInt((document.getElementById('detailQuantityInput') || {}).value, 10) || 1);
     item.note = (document.getElementById('detailNoteInput').value || '').trim();
     item.prodDate = document.getElementById('detailProdDateInput').value;
     item.shelfLifeValue = parseInt(document.getElementById('detailShelfValInput').value, 10) || 6;
@@ -4950,51 +5015,38 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
-  function quickDecrementItem(itemId) {
+  // 物品唯一双结局：'consumed' (✓ 已用完) 或 'discarded' (✕ 已丢弃)
+  function quickFinishItem(itemId, endingType) {
     const item = (store.items || []).find((it) => it.id === itemId);
     if (!item) return;
-    const prevQty = Math.max(1, parseInt(item.quantity, 10) || 1);
-    if (prevQty <= 1) {
-      quickToggleConsume(itemId);
-      return;
-    }
-    item.quantity = prevQty - 1;
+    const prevStatus = item.status || 'active';
+    const nextStatus = isItemArchived(item) ? 'active' : (endingType || 'consumed');
+    item.status = nextStatus;
+    item.finishedAt = nextStatus === 'active' ? 0 : Date.now();
     item.updatedAt = Date.now();
     Store.saveStore(store);
     renderBoard();
-    showToast(`「${item.name}」已减 1，还剩 ${item.quantity} 个`, '撤销', () => {
-      item.quantity = prevQty;
+
+    const labelMap = {
+      consumed: `✓「${item.name}」已标记用完`,
+      discarded: `✕「${item.name}」已标记丢弃`,
+      active: `↩「${item.name}」已恢复在库`
+    };
+    showToast(labelMap[nextStatus] || '已更新', '撤销', () => {
+      item.status = prevStatus;
       item.updatedAt = Date.now();
       Store.saveStore(store);
       renderBoard();
-      showToast('已恢复数量');
+      triggerSilentAutoSync();
     });
     triggerSilentAutoSync();
   }
 
-  function consumeOneFromModal() {
+  function finishCurrentItem(endingType) {
     if (!editingItemId) return;
     const id = editingItemId;
     closeDetailModal();
-    quickDecrementItem(id);
-  }
-
-  function quickToggleConsume(itemId) {
-    const item = (store.items || []).find((it) => it.id === itemId);
-    if (!item) return;
-    item.status = item.status === 'consumed' ? 'active' : 'consumed';
-    item.updatedAt = Date.now();
-    Store.saveStore(store);
-    renderBoard();
-    showToast(item.status === 'consumed' ? `「${item.name}」已标记用完` : `「${item.name}」已恢复在库`);
-    triggerSilentAutoSync();
-  }
-
-  function toggleConsumeCurrentItem() {
-    if (!editingItemId) return;
-    const id = editingItemId;
-    closeDetailModal();
-    quickToggleConsume(id);
+    quickFinishItem(id, endingType);
   }
 
   function deleteCurrentItem() {
@@ -5402,17 +5454,17 @@ window.ShelfLifeApp = (function () {
     try {
       const decoded = Sync.decodePairCode(raw);
       settings.giteeToken = decoded.giteeToken;
-      if (raw.startsWith('TT1-')) {
+      if (decoded.gistId) {
+        // 直接复用同一个 Gist ID（无论是 SL1- 还是时光待办的 TT1-，两个 App 存储在同一 Gist 的不同文件中，天然实现双 App 联动！）
+        settings.gistId = decoded.gistId;
+        Store.saveSettings(settings);
         document.getElementById('giteeTokenInput').value = settings.giteeToken;
-        showToast('已识别令牌，正在创建专属云同步库...');
-        await createCloudVault();
+        document.getElementById('gistIdInput').value = settings.gistId;
+        await quickCloudSync();
         return;
       }
-      settings.gistId = decoded.gistId;
-      Store.saveSettings(settings);
       document.getElementById('giteeTokenInput').value = settings.giteeToken;
-      document.getElementById('gistIdInput').value = settings.gistId;
-      await quickCloudSync();
+      await createCloudVault();
     } catch (err) {
       showToast(err.message || '配对码无效');
     }
@@ -5615,20 +5667,15 @@ window.ShelfLifeApp = (function () {
     onDetailOpenedChange,
     onDetailBaseChange,
     saveDetailModal,
-    stepNewQuantity,
-    setNewQuantity,
-    stepDetailQuantity,
-    setDetailQuantity,
-    quickDecrementItem,
-    consumeOneFromModal,
+    quickFinishItem,
+    finishCurrentItem,
+    triggerBarcodeLookupPrompt,
     jumpToExpiringItems,
     enterStorageLocation,
     exitStorageLocation,
     snapForActivePlace,
     onBoardSearchInput,
     selectCustomIconType,
-    quickToggleConsume,
-    toggleConsumeCurrentItem,
     deleteCurrentItem,
     createCloudVault,
     syncNowFromSettings,
