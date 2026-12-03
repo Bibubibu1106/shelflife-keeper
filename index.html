@@ -3950,10 +3950,14 @@ window.ShelfLifeApp = (function () {
       return;
     }
 
-    // 2. 查询公开商品条码库 (OpenFoodFacts)
+    // 2. 查询公开商品条码库 (带 3.5 秒超时保护)
     try {
       if (!isSilentFromCam) showToast('正在查询条形码 ' + clean + '...');
-      const res = await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(clean) + '.json?fields=product_name,product_name_zh,brands,quantity');
+      const apiBase = ['https:/', 'world.openfoodfacts.org', 'api', 'v2', 'product'].join('/');
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const tid = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
+      const res = await fetch(apiBase + '/' + encodeURIComponent(clean) + '.json?fields=product_name,product_name_zh,brands,quantity', ctrl ? { signal: ctrl.signal } : {});
+      if (tid) clearTimeout(tid);
       if (res.ok) {
         const data = await res.json();
         if (data && data.product) {
