@@ -75,37 +75,37 @@ def make_fridge_dial_png(size: int) -> bytes:
                 d_seam = abs(ny - 0.360) - 0.0055
                 col = blend(col, (216, 234, 246), smoothCov(d_seam))
 
-            # 5. 清透雾蓝竖把手 (x = 0.31)
+            # 5. 温润暖木金竖把手 (x = 0.31)
             d_h1 = sd_round_rect(nx, ny, 0.310, 0.250, 0.014, 0.046, 0.014)
-            col = blend(col, (86, 146, 184), smoothCov(d_h1))
+            col = blend(col, (201, 142, 78), smoothCov(d_h1))
             d_h2 = sd_round_rect(nx, ny, 0.310, 0.490, 0.014, 0.070, 0.014)
-            col = blend(col, (86, 146, 184), smoothCov(d_h2))
+            col = blend(col, (201, 142, 78), smoothCov(d_h2))
 
-            # 6. 下门「鲜期时计」倒计时圆盘 (center 0.516, 0.610, r = 0.164)
+            # 6. 下门「鲜期时计」倒计时圆盘：暖米白底盘 + 暖琥珀橙金钟表圈 + 翠绿鲜叶 (center 0.516, 0.610, r = 0.164)
             dcx, dcy, dr = 0.516, 0.610, 0.164
             d_dial = math.hypot(nx - dcx, ny - dcy) - dr
-            col = blend(col, (242, 248, 252), smoothCov(d_dial))
-            # 表盘细环与晴空蔚蓝保鲜进度弧
+            col = blend(col, (255, 253, 248), smoothCov(d_dial))
+            # 表盘细环与暖琥珀橙金 (#E08A3C) 保鲜进度弧
             d_ring = abs(math.hypot(nx - dcx, ny - dcy) - dr) - 0.012
             if d_ring < aa:
                 ang = math.atan2(ny - dcy, nx - dcx)
                 in_arc = (ang >= -math.pi * 0.5) or (ang <= -math.pi * 0.85)
-                ring_c = (46, 130, 196) if in_arc else (210, 230, 244)
+                ring_c = (224, 138, 60) if in_arc else (239, 228, 210)
                 col = blend(col, ring_c, smoothCov(d_ring))
 
-            # 深海墨蓝分针 (指向 12 点)
+            # 深炭褐分针 (指向 12 点)
             d_hand = sd_segment(nx, ny, dcx, dcy, dcx, dcy - 0.095) - 0.009
-            col = blend(col, (27, 48, 66), smoothCov(d_hand))
+            col = blend(col, (45, 49, 52), smoothCov(d_hand))
 
-            # 清爽水蓝保鲜嫩叶时针 (指向 3 点方向)
+            # 翠绿色保鲜嫩叶时针 (#349B60, 指向 3 点方向)
             d_l1 = math.hypot(nx - (dcx + 0.058), ny - (dcy - 0.036)) - 0.068
             d_l2 = math.hypot(nx - (dcx + 0.058), ny - (dcy + 0.036)) - 0.068
             d_leaf = max(d_l1, d_l2)
-            col = blend(col, (56, 148, 212), smoothCov(d_leaf))
+            col = blend(col, (52, 155, 96), smoothCov(d_leaf))
 
             # 中心轴芯
             d_dot = math.hypot(nx - dcx, ny - dcy) - 0.018
-            col = blend(col, (27, 48, 66), smoothCov(d_dot))
+            col = blend(col, (45, 49, 52), smoothCov(d_dot))
 
             raw.extend((col[0], col[1], col[2], 255))
 

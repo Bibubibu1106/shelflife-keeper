@@ -31,42 +31,42 @@
         android:strokeWidth="1.5"
         android:pathData="M29,42h50" />
 
-    <!-- 清透雾蓝竖把手 -->
+    <!-- 温润暖木金竖把手 -->
     <path
-        android:fillColor="#5692B8"
+        android:fillColor="#C98E4E"
         android:pathData="M35.5,26h3a1.5,1.5 0,0 1,1.5 1.5v7a1.5,1.5 0,0 1,-1.5 1.5h-3a1.5,1.5 0,0 1,-1.5 -1.5v-7a1.5,1.5 0,0 1,1.5 -1.5z" />
     <path
-        android:fillColor="#5692B8"
+        android:fillColor="#C98E4E"
         android:pathData="M35.5,48h3a1.5,1.5 0,0 1,1.5 1.5v11a1.5,1.5 0,0 1,-1.5 1.5h-3a1.5,1.5 0,0 1,-1.5 -1.5v-11a1.5,1.5 0,0 1,1.5 -1.5z" />
 
-    <!-- 冰箱下门中央：「鲜期时计」倒计时圆盘 (圆心 56, 66, 半径 15.5) -->
+    <!-- 冰箱下门中央：暖米白底盘钟表 (圆心 56, 66, 半径 15.5) -->
     <path
-        android:fillColor="#F2F8FC"
-        android:strokeColor="#D2E6F4"
+        android:fillColor="#FFFDF8"
+        android:strokeColor="#EFE4D2"
         android:strokeWidth="1.2"
         android:pathData="M56,66m-15.5,0a15.5,15.5 0,1 1,31 0a15.5,15.5 0,1 1,-31 0" />
 
-    <!-- 晴空蔚蓝保鲜进度圆弧 -->
+    <!-- 暖琥珀橙金钟表倒计时圆弧 -->
     <path
-        android:strokeColor="#2E82C4"
+        android:strokeColor="#E08A3C"
         android:strokeWidth="2.8"
         android:strokeLineCap="round"
         android:pathData="M56,50.5A15.5,15.5 0,1 1,42.6,73.7" />
 
-    <!-- 深海墨蓝分针 (指向12点) -->
+    <!-- 深炭褐分针 (指向12点) -->
     <path
-        android:strokeColor="#1B3042"
+        android:strokeColor="#2D3134"
         android:strokeWidth="2.0"
         android:strokeLineCap="round"
         android:pathData="M56,66v-9.5" />
 
-    <!-- 化作时针的水蓝保鲜嫩叶 -->
+    <!-- 化作时针的翠绿色鲜叶 -->
     <path
-        android:fillColor="#3894D4"
-        android:pathData="M56,66C60,62 65.5,62 68,66C65.5,70 60,70 56,66Z" />
+        android:fillColor="#349B60"
+        android:pathData="M56,66C60,61.5 66,61.5 68.8,66C66,70.5 60,70.5 56,66Z" />
 
     <!-- 中心轴芯 -->
     <path
-        android:fillColor="#1B3042"
+        android:fillColor="#2D3134"
         android:pathData="M56,66m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
 </vector>
