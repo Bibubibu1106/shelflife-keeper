@@ -739,7 +739,7 @@ window.ShelfLifeApp = (function () {
 
     const consumeBtn = document.getElementById('btnToggleConsumed');
     if (consumeBtn) {
-      consumeBtn.textContent = item.status === 'consumed' ? '恢复在库' : '标记已用完';
+      consumeBtn.textContent = item.status === 'consumed' ? '↩ 恢复在库' : '✓ 已吃完 / 用完';
     }
 
     renderDetailStorageGrids();
@@ -767,11 +767,28 @@ window.ShelfLifeApp = (function () {
     });
   }
 
+  function toggleModalOpenState() {
+    setModalOpenState(!modalIsOpened);
+  }
+
   function setModalOpenState(isOpened) {
     modalIsOpened = Boolean(isOpened);
-    document.getElementById('btnToggleUnopened').classList.toggle('active', !modalIsOpened);
-    document.getElementById('btnToggleOpened').classList.toggle('active', modalIsOpened);
-    document.getElementById('openedDetailFields').classList.toggle('hidden', !modalIsOpened);
+    const openPanel = document.getElementById('openedDetailFields');
+    if (openPanel) openPanel.classList.toggle('hidden', !modalIsOpened);
+
+    const btnOpen = document.getElementById('btnToggleOpenPanel');
+    if (btnOpen) {
+      btnOpen.textContent = modalIsOpened ? '已开启开封限期' : '+ 登记开封限期';
+      btnOpen.style.background = modalIsOpened ? '#F9EFE8' : '';
+      btnOpen.style.color = modalIsOpened ? '#B56235' : '';
+      btnOpen.style.borderColor = modalIsOpened ? 'rgba(181, 98, 53, 0.45)' : '';
+    }
+
+    const baseLbl = document.getElementById('detailBaseStorageLabel');
+    if (baseLbl) {
+      baseLbl.textContent = modalIsOpened ? '未开封初始存储方式' : '存储方式';
+    }
+
     onDetailOpenedChange('date');
     updateDetailHeroPreview();
   }
@@ -1350,6 +1367,7 @@ window.ShelfLifeApp = (function () {
     openDetailModal,
     closeDetailModal,
     setModalOpenState,
+    toggleModalOpenState,
     setDetailOpenedQuickDate,
     setDetailQuickOpenLimit,
     onDetailOpenedChange,

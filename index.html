@@ -1496,11 +1496,11 @@ input[type="date"].date-input {
     </button>
   </nav>
 
-  <!-- ==================== 弹窗：后续点开物品 · 添加开封日期 / 开封后限期 / 开封后储存方式 ==================== -->
+  <!-- ==================== 弹窗：点开物品 · 直接标记吃完/用完 或 可选登记开封 ==================== -->
   <div id="itemDetailModal" class="modal-backdrop" onclick="if(event.target===this)window.ShelfLifeApp.closeDetailModal()">
     <div class="modal-sheet">
       <div class="modal-header">
-        <span style="font-size:15px;font-weight:600;letter-spacing:0.4px;">物品详情与开封登记</span>
+        <span style="font-size:15px;font-weight:600;letter-spacing:0.4px;">物品详情</span>
         <button type="button" class="close-btn" onclick="window.ShelfLifeApp.closeDetailModal()">✕</button>
       </div>
 
@@ -1512,121 +1512,114 @@ input[type="date"].date-input {
         <div id="detailEffectiveSummary" style="font-size:11.5px;color:var(--text-sub);margin-top:5px;text-align:center;"></div>
       </div>
 
-      <!-- 核心二阶段：添加开封日期、开封后限期(天/周/月/年)、开封后储存方式 -->
-      <div class="open-stage-box">
-        <div style="font-size:12.5px;font-weight:600;color:#B56235;margin-bottom:8px;letter-spacing:0.2px;">
-          开封后管理：添加开封日期 · 开封后限期 · 开封后储存方式
+      <!-- 核心快捷操作双按钮：1. 直接吃完/用完（如香蕉等无需开封的物品） 2. 登记开封（需分次用完的瓶罐/包装物品） -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
+        <button type="button" id="btnToggleConsumed" class="primary-submit-btn" style="height:42px;background:#5B7A5E;color:#FAF8F3;font-size:13.5px;" onclick="window.ShelfLifeApp.toggleConsumeCurrentItem()">
+          ✓ 已吃完 / 用完
+        </button>
+        <button type="button" id="btnToggleOpenPanel" class="secondary-btn" style="height:42px;width:100%;font-size:13px;font-weight:600;" onclick="window.ShelfLifeApp.toggleModalOpenState()">
+          + 登记开封限期
+        </button>
+      </div>
+
+      <!-- 可选展开区：仅对需要「开封后限期」的物品展开（未开封时默认收起，不干扰香蕉/生鲜等即食弧品） -->
+      <div id="openedDetailFields" class="open-stage-box hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-size:12.5px;font-weight:600;color:#B56235;">已启用开封后追踪</span>
+          <button type="button" class="mini-chip" style="color:#B56235;border-color:rgba(181,98,53,0.35);" onclick="window.ShelfLifeApp.setModalOpenState(false)">
+            取消开封状态
+          </button>
         </div>
 
-        <div class="open-toggle-bar">
-          <button type="button" id="btnToggleUnopened" class="open-toggle-btn unopened-mode" onclick="window.ShelfLifeApp.setModalOpenState(false)">
-            未开封
-          </button>
-          <button type="button" id="btnToggleOpened" class="open-toggle-btn opened-mode" onclick="window.ShelfLifeApp.setModalOpenState(true)">
-            已开封
-          </button>
+        <div id="storageTransferBanner" class="transfer-banner hidden"></div>
+
+        <!-- 1. 开封日期 -->
+        <div class="form-group">
+          <label class="form-label"><span>开封日期</span></label>
+          <input id="detailOpenedDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('date')" />
+          <div class="quick-chips">
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(0)">今天开封</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(1)">昨天开封</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(3)">3天前</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(7)">1周前</button>
+          </div>
         </div>
 
-        <div id="openedDetailFields">
-          <div id="storageTransferBanner" class="transfer-banner hidden"></div>
-
-          <!-- 1. 开封日期 -->
-          <div class="form-group">
-            <label class="form-label"><span>1. 开封日期</span></label>
-            <input id="detailOpenedDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('date')" />
-            <div class="quick-chips">
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(0)">今天开封</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(1)">昨天开封</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(3)">3天前</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(7)">1周前</button>
-            </div>
+        <!-- 2. 开封后限期（天 / 周 / 月 / 年） -->
+        <div class="form-group">
+          <label class="form-label">
+            <span>开封后限期</span>
+            <span id="detailOpenedExpiryHint" style="font-size:11.5px;color:#B56235;font-weight:600;"></span>
+          </label>
+          <div class="shelf-duration-row">
+            <input id="detailOpenedLimitVal" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailOpenedChange('duration')" />
+            <select id="detailOpenedLimitUnit" class="select-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('duration')">
+              <option value="days">天</option>
+              <option value="weeks">周</option>
+              <option value="months">月</option>
+              <option value="years">年</option>
+            </select>
           </div>
-
-          <!-- 2. 开封后限期（天 / 周 / 月 / 年） -->
-          <div class="form-group">
-            <label class="form-label">
-              <span>2. 开封后限期</span>
-              <span id="detailOpenedExpiryHint" style="font-size:11.5px;color:#B56235;font-weight:600;"></span>
-            </label>
-            <div class="shelf-duration-row">
-              <input id="detailOpenedLimitVal" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailOpenedChange('duration')" />
-              <select id="detailOpenedLimitUnit" class="select-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('duration')">
-                <option value="days">天</option>
-                <option value="weeks">周</option>
-                <option value="months">月</option>
-                <option value="years">年</option>
-              </select>
-            </div>
-            <div class="expiry-date-row">
-              <span class="expiry-date-label">开封后到期</span>
-              <input id="detailOpenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('expiry')" />
-            </div>
-            <div class="quick-chips">
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'days')">3天</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(1, 'weeks')">1周</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(2, 'weeks')">2周</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(1, 'months')">1个月</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'months')">3个月</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(6, 'months')">6个月</button>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(1, 'years')">1年</button>
-            </div>
+          <div class="expiry-date-row">
+            <span class="expiry-date-label">开封后到期</span>
+            <input id="detailOpenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('expiry')" />
           </div>
-
-          <!-- 3. 开封后储存方式 -->
-          <div class="form-group" style="margin-bottom:2px;">
-            <label class="form-label"><span>3. 开封后储存方式</span></label>
-            <div id="detailOpenedStorageGrid" class="storage-grid"></div>
+          <div class="quick-chips">
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'days')">3天</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(1, 'weeks')">1周</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(2, 'weeks')">2周</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(1, 'months')">1个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'months')">3个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(6, 'months')">6个月</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(1, 'years')">1年</button>
           </div>
+        </div>
+
+        <!-- 3. 开封后储存方式 -->
+        <div class="form-group" style="margin-bottom:2px;">
+          <label class="form-label"><span>开封后储存方式</span></label>
+          <div id="detailOpenedStorageGrid" class="storage-grid"></div>
         </div>
       </div>
 
-      <!-- 初始入库信息折叠区 -->
-      <details class="glass-card" style="padding:12px;margin-bottom:12px;">
-        <summary style="font-size:12px;font-weight:600;cursor:pointer;color:var(--text-sub);">
-          查看 / 修改未开封初始信息（生产日期 · 原保质期 · 初始存储方式）
-        </summary>
-        <div style="margin-top:12px;">
-          <div class="form-group">
-            <label class="form-label"><span>生产日期</span></label>
-            <input id="detailProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
+      <!-- 基础保质期与存储位置（直接展示，方便随时查看修改） -->
+      <div class="glass-card" style="padding:14px;margin-bottom:12px;">
+        <div class="form-group">
+          <label class="form-label"><span>生产/购入日期</span></label>
+          <input id="detailProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
+        </div>
+        <div class="form-group">
+          <label class="form-label"><span>保质期</span></label>
+          <div class="shelf-duration-row">
+            <input id="detailShelfValInput" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailBaseChange('duration')" />
+            <select id="detailShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onDetailBaseChange('duration')">
+              <option value="days">天</option>
+              <option value="weeks">周</option>
+              <option value="months">月</option>
+              <option value="years">年</option>
+            </select>
           </div>
-          <div class="form-group">
-            <label class="form-label"><span>原保质期</span></label>
-            <div class="shelf-duration-row">
-              <input id="detailShelfValInput" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailBaseChange('duration')" />
-              <select id="detailShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onDetailBaseChange('duration')">
-                <option value="days">天</option>
-                <option value="weeks">周</option>
-                <option value="months">月</option>
-                <option value="years">年</option>
-              </select>
-            </div>
-            <div class="expiry-date-row">
-              <span class="expiry-date-label">原保质期至</span>
-              <input id="detailUnopenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('expiry')" />
-            </div>
-          </div>
-          <div class="form-group" style="margin-bottom:0;">
-            <label class="form-label"><span>未开封初始存储方式</span></label>
-            <div id="detailInitialStorageGrid" class="storage-grid"></div>
+          <div class="expiry-date-row">
+            <span class="expiry-date-label">到期日期</span>
+            <input id="detailUnopenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('expiry')" />
           </div>
         </div>
-      </details>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label"><span id="detailBaseStorageLabel">存储方式</span></label>
+          <div id="detailInitialStorageGrid" class="storage-grid"></div>
+        </div>
+      </div>
 
       <div class="form-group">
-        <input id="detailNoteInput" type="text" class="text-input" placeholder="备注（如：放冰箱门第二层、开封后需密封）" />
+        <input id="detailNoteInput" type="text" class="text-input" placeholder="备注（选填）" />
       </div>
 
-      <button type="button" class="primary-submit-btn" onclick="window.ShelfLifeApp.saveDetailModal()">
-        <span>保存修改</span>
-      </button>
-
       <div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px;">
-        <button type="button" id="btnToggleConsumed" class="secondary-btn" style="width:100%;" onclick="window.ShelfLifeApp.toggleConsumeCurrentItem()">
-          标记已用完
+        <button type="button" class="primary-submit-btn" onclick="window.ShelfLifeApp.saveDetailModal()">
+          <span>保存修改</span>
         </button>
-        <button type="button" class="secondary-btn" style="color:#B84A4A;padding:0 16px;" onclick="window.ShelfLifeApp.deleteCurrentItem()">
-          删除物品
+        <button type="button" class="secondary-btn" style="height:46px;color:#B84A4A;padding:0 16px;border-radius:12px;" onclick="window.ShelfLifeApp.deleteCurrentItem()">
+          删除
         </button>
       </div>
     </div>
@@ -3846,7 +3839,7 @@ window.ShelfLifeApp = (function () {
 
     const consumeBtn = document.getElementById('btnToggleConsumed');
     if (consumeBtn) {
-      consumeBtn.textContent = item.status === 'consumed' ? '恢复在库' : '标记已用完';
+      consumeBtn.textContent = item.status === 'consumed' ? '↩ 恢复在库' : '✓ 已吃完 / 用完';
     }
 
     renderDetailStorageGrids();
@@ -3874,11 +3867,28 @@ window.ShelfLifeApp = (function () {
     });
   }
 
+  function toggleModalOpenState() {
+    setModalOpenState(!modalIsOpened);
+  }
+
   function setModalOpenState(isOpened) {
     modalIsOpened = Boolean(isOpened);
-    document.getElementById('btnToggleUnopened').classList.toggle('active', !modalIsOpened);
-    document.getElementById('btnToggleOpened').classList.toggle('active', modalIsOpened);
-    document.getElementById('openedDetailFields').classList.toggle('hidden', !modalIsOpened);
+    const openPanel = document.getElementById('openedDetailFields');
+    if (openPanel) openPanel.classList.toggle('hidden', !modalIsOpened);
+
+    const btnOpen = document.getElementById('btnToggleOpenPanel');
+    if (btnOpen) {
+      btnOpen.textContent = modalIsOpened ? '已开启开封限期' : '+ 登记开封限期';
+      btnOpen.style.background = modalIsOpened ? '#F9EFE8' : '';
+      btnOpen.style.color = modalIsOpened ? '#B56235' : '';
+      btnOpen.style.borderColor = modalIsOpened ? 'rgba(181, 98, 53, 0.45)' : '';
+    }
+
+    const baseLbl = document.getElementById('detailBaseStorageLabel');
+    if (baseLbl) {
+      baseLbl.textContent = modalIsOpened ? '未开封初始存储方式' : '存储方式';
+    }
+
     onDetailOpenedChange('date');
     updateDetailHeroPreview();
   }
@@ -4457,6 +4467,7 @@ window.ShelfLifeApp = (function () {
     openDetailModal,
     closeDetailModal,
     setModalOpenState,
+    toggleModalOpenState,
     setDetailOpenedQuickDate,
     setDetailQuickOpenLimit,
     onDetailOpenedChange,
