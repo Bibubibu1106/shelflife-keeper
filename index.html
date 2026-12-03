@@ -1872,24 +1872,37 @@ input[type="date"].date-input {
       </div>
     </header>
 
-    <!-- 卡片 1：自定义与启停储物位置管理 -->
+    <!-- 卡片 1：自定义与启停储物位置管理（预设与自定义均可删除、换图标/上传照片、新增） -->
     <section class="glass-card">
       <div class="form-label" style="font-size:13.5px;color:var(--text-main);margin-bottom:8px;">
-        <span>储物位置管理（自由开启/停用或新增）</span>
+        <span>储物位置管理（支持删除、新增与上传专属图标）</span>
+        <button type="button" id="btnRestorePresets" class="mini-chip hidden" style="color:var(--primary-dark);border-color:rgba(46,130,196,0.35);" onclick="window.ShelfLifeApp.restoreDeletedPresets()">
+          恢复默认预设
+        </button>
       </div>
       <div style="font-size:11.5px;color:var(--text-sub);margin-bottom:10px;">
-        启用的储物位置会以大图标展示在保鲜库首页；你也可以直接添加家里的任意专属柜格（无需选大区归属）。
+        预设与自定义位置均可自由删除、停用，或点击「换图」上传你自己拍的柜子照片/图标。
       </div>
+
+      <!-- 隐藏的单位置换图标文件选择器 -->
+      <input id="replaceLocIconInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.onReplaceLocIconFile(event)" />
 
       <div id="storageManageList" class="storage-manage-list"></div>
 
-      <!-- 新增自定义储物位置表单（无需选三大区，直接填名字+点选图标） -->
+      <!-- 新增自定义储物位置表单（支持直接上传照片/图标或点选线性图标） -->
       <div class="add-storage-box">
         <div class="form-label" style="margin-bottom:6px;">
-          <span>+ 添加自定义储物位置</span>
+          <span>+ 添加新储物位置</span>
         </div>
-        <div style="font-size:11px;color:var(--text-sub);margin-bottom:4px;">点选代表图标：</div>
-        <div id="customIconPicker" class="custom-icon-picker"></div>
+        <div style="font-size:11px;color:var(--text-sub);margin-bottom:4px;">选择图标或上传照片：</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+          <label class="secondary-btn" style="height:38px;padding:0 11px;border-radius:10px;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.35);font-weight:600;cursor:pointer;">
+            <span id="uploadedCustomIconPreview" class="svg-ico"></span>
+            <span id="uploadedCustomIconLabel">+ 上传图标/照片</span>
+            <input id="newCustomLocIconInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.onNewCustomIconFile(event)" />
+          </label>
+          <div id="customIconPicker" class="custom-icon-picker" style="flex:1;padding:0;"></div>
+        </div>
         <div style="margin-bottom:8px;">
           <input id="customStorageNameInput" type="text" class="text-input" placeholder="输入位置名称 (如：饮料冰箱 / 零食柜 / 猫粮桶)" />
         </div>
@@ -2828,15 +2841,23 @@ window.ShelfLifeStore = (function () {
   }
 
   function getAllStorageLocations(storeObj) {
+    const deletedSet = new Set((storeObj && Array.isArray(storeObj.deletedPresetIds)) ? storeObj.deletedPresetIds : []);
+    const iconOverrides = (storeObj && storeObj.presetCustomIcons && typeof storeObj.presetCustomIcons === 'object')
+      ? storeObj.presetCustomIcons
+      : {};
+    const activePresets = STORAGE_LOCATIONS
+      .filter((loc) => !deletedSet.has(loc.id))
+      .map((loc) => iconOverrides[loc.id] ? Object.assign({}, loc, { customIconDataUrl: iconOverrides[loc.id] }) : loc);
     const custom = (storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [];
-    return STORAGE_LOCATIONS.concat(custom);
+    const combined = activePresets.concat(custom);
+    return combined.length > 0 ? combined : [STORAGE_LOCATIONS[0]];
   }
 
   function getEnabledStorageLocations(storeObj) {
     const disabled = new Set((storeObj && Array.isArray(storeObj.disabledStorageIds)) ? storeObj.disabledStorageIds : []);
     const all = getAllStorageLocations(storeObj);
     const enabled = all.filter((loc) => !disabled.has(loc.id));
-    return enabled.length > 0 ? enabled : [STORAGE_LOCATIONS[0]];
+    return enabled.length > 0 ? enabled : [all[0] || STORAGE_LOCATIONS[0]];
   }
 
   function diffDaysFromToday(targetYmd) {
@@ -2855,7 +2876,13 @@ window.ShelfLifeStore = (function () {
 
   function getStorageInfo(storageId, storeObj) {
     const all = getAllStorageLocations(storeObj);
-    return all.find((s) => s.id === storageId) || STORAGE_LOCATIONS[0];
+    const found = all.find((s) => s.id === storageId);
+    if (found) return found;
+    const iconOverrides = (storeObj && storeObj.presetCustomIcons && typeof storeObj.presetCustomIcons === 'object')
+      ? storeObj.presetCustomIcons
+      : {};
+    const fallback = STORAGE_LOCATIONS.find((s) => s.id === storageId) || all[0] || STORAGE_LOCATIONS[0];
+    return iconOverrides[fallback.id] ? Object.assign({}, fallback, { customIconDataUrl: iconOverrides[fallback.id] }) : fallback;
   }
 
   function computeItemStatus(item, storeObj) {
@@ -3378,6 +3405,8 @@ window.ShelfLifeStore = (function () {
           parsed.items = parsed.items.filter((it) => it && !String(it.id).startsWith('item_demo_'));
           if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
           if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
+          if (!Array.isArray(parsed.deletedPresetIds)) parsed.deletedPresetIds = [];
+          if (!parsed.presetCustomIcons || typeof parsed.presetCustomIcons !== 'object') parsed.presetCustomIcons = {};
           return parsed;
         }
       }
@@ -3393,6 +3422,8 @@ window.ShelfLifeStore = (function () {
               storageConfigUpdatedAt: Date.now(),
               customStorages: Array.isArray(legacy.customStorages) ? legacy.customStorages : [],
               disabledStorageIds: Array.isArray(legacy.disabledStorageIds) ? legacy.disabledStorageIds : [],
+              deletedPresetIds: Array.isArray(legacy.deletedPresetIds) ? legacy.deletedPresetIds : [],
+              presetCustomIcons: (legacy.presetCustomIcons && typeof legacy.presetCustomIcons === 'object') ? legacy.presetCustomIcons : {},
               items: customItems
             };
             saveStore(initial);
@@ -3407,6 +3438,8 @@ window.ShelfLifeStore = (function () {
       storageConfigUpdatedAt: Date.now(),
       customStorages: [],
       disabledStorageIds: [],
+      deletedPresetIds: [],
+      presetCustomIcons: {},
       items: []
     };
     saveStore(initial);
@@ -3502,15 +3535,23 @@ window.ShelfLifeSync = (function () {
   function mergeStores(localStore, remoteStore) {
     const lTime = Number((localStore || {}).storageConfigUpdatedAt) || 0;
     const rTime = Number((remoteStore || {}).storageConfigUpdatedAt) || 0;
-    const disabledStorageIds = lTime >= rTime
-      ? ((localStore && localStore.disabledStorageIds) || [])
-      : ((remoteStore && remoteStore.disabledStorageIds) || []);
+    const newerCfgStore = lTime >= rTime ? (localStore || {}) : (remoteStore || {});
+    const disabledStorageIds = newerCfgStore.disabledStorageIds || [];
+    const deletedPresetIds = newerCfgStore.deletedPresetIds || [];
+    const presetCustomIcons = Object.assign(
+      {},
+      (remoteStore && remoteStore.presetCustomIcons) || {},
+      (localStore && localStore.presetCustomIcons) || {},
+      newerCfgStore.presetCustomIcons || {}
+    );
 
     return {
       schemaVersion: 4,
       updatedAt: Date.now(),
       storageConfigUpdatedAt: Math.max(lTime, rTime),
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
+      deletedPresetIds: Array.isArray(deletedPresetIds) ? deletedPresetIds : [],
+      presetCustomIcons,
       customStorages: mergeItemsById(
         (localStore && localStore.customStorages) || [],
         (remoteStore && remoteStore.customStorages) || []
@@ -3642,6 +3683,8 @@ window.ShelfLifeApp = (function () {
   let currentZoneFilter = 'all';
   let selectedPlaceId = null; // null = 一级储物位置大图标总览页；非null = 二级某具体储物位置内物品陈列
   let customSelectedIconType = 'cabinet_room';
+  let newUploadedCustomIconUrl = '';
+  let replacingIconLocId = null;
   let videoStream = null;
   let activeSimKind = 'milk';
 
@@ -3724,6 +3767,15 @@ window.ShelfLifeApp = (function () {
           <rect x="7" y="7" width="10" height="14" rx="3"/>
         </svg>`;
     }
+  }
+
+  // 支持渲染用户上传的专属位置图标/照片或内置矢量图标
+  function renderLocationIcon(loc, size = 20) {
+    if (loc && loc.customIconDataUrl) {
+      const r = Math.max(4, Math.round(size * 0.28));
+      return `<img src="${loc.customIconDataUrl}" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:${r}px;display:block;" alt="" />`;
+    }
+    return getVectorIconSvg((loc && loc.iconType) || 'cabinet_room', size);
   }
 
   function showToast(msg, actionLabel, actionCallback) {
@@ -4157,7 +4209,7 @@ window.ShelfLifeApp = (function () {
       const isSel = loc.id === selectedId;
       return `
         <div class="storage-option ${isSel ? 'selected' : ''}" onclick="window.ShelfLifeApp._onStorageGridClick('${containerId}', '${loc.id}')">
-          <div class="svg-ico">${getVectorIconSvg(loc.iconType, 20)}</div>
+          <div class="svg-ico">${renderLocationIcon(loc, 22)}</div>
           <div class="st-name">${escapeHtml(loc.name)}</div>
           <div class="st-hint">${escapeHtml(loc.tempHint || loc.zoneName || '')}</div>
         </div>
@@ -4453,11 +4505,14 @@ window.ShelfLifeApp = (function () {
           const alertDotHtml = urgentCount > 0
             ? `<span class="spatial-place-alert-dot">${urgentCount}件临期</span>`
             : '';
+          const iconInner = loc.customIconDataUrl
+            ? `<img src="${loc.customIconDataUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:block;" alt="" />`
+            : getVectorIconSvg(loc.iconType, 28);
           return `
             <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('${loc.id}')">
               ${alertDotHtml}
-              <div class="spatial-place-icon-circle">
-                ${getVectorIconSvg(loc.iconType, 28)}
+              <div class="spatial-place-icon-circle" style="${loc.customIconDataUrl ? 'padding:0;overflow:hidden;' : ''}">
+                ${iconInner}
               </div>
               <div class="spatial-place-title">${escapeHtml(loc.name)}</div>
               <div class="spatial-place-meta">
@@ -4508,7 +4563,7 @@ window.ShelfLifeApp = (function () {
       const locInfo = Store.getStorageInfo(selectedPlaceId, store);
       basePool = activeItems.filter((it) => Store.computeItemStatus(it, store).activeStorage.id === selectedPlaceId);
       if (headerTitleEl) {
-        headerTitleEl.innerHTML = `<span class="svg-ico">${getVectorIconSvg(locInfo.iconType, 18)}</span><span>${escapeHtml(locInfo.name)} (${basePool.length})</span>`;
+        headerTitleEl.innerHTML = `<span class="svg-ico">${renderLocationIcon(locInfo, 20)}</span><span>${escapeHtml(locInfo.name)} (${basePool.length})</span>`;
       }
       if (snapBtn) snapBtn.classList.remove('hidden');
       if (zoneTabs) zoneTabs.classList.remove('hidden');
@@ -4887,7 +4942,7 @@ window.ShelfLifeApp = (function () {
     });
   }
 
-  // ==================== 储物位置自定义与启停管理（无需选大区归属，直接填名字+选图标） ====================
+  // ==================== 储物位置自定义与启停管理（预设与自定义均可删除、换图标/上传照片、新增） ====================
   const ICON_TYPES = [
     'cabinet_room',
     'fridge_cold',
@@ -4900,19 +4955,109 @@ window.ShelfLifeApp = (function () {
     'care_bath'
   ];
 
+  function compressIconFileToDataUrl(file, callback) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const img = new Image();
+      img.onload = function () {
+        const SIZE = 128;
+        const c = document.createElement('canvas');
+        c.width = SIZE;
+        c.height = SIZE;
+        const ctx = c.getContext('2d');
+        // 居中正方形裁切缩放
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, SIZE, SIZE);
+        let outUrl = '';
+        try {
+          outUrl = c.toDataURL('image/webp', 0.86);
+          if (!outUrl.startsWith('data:image/webp')) {
+            outUrl = c.toDataURL('image/png');
+          }
+        } catch (err) {
+          outUrl = c.toDataURL('image/png');
+        }
+        callback(outUrl);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
   function renderCustomIconPicker() {
     const picker = document.getElementById('customIconPicker');
     if (!picker) return;
     picker.innerHTML = ICON_TYPES.map((type) => `
-      <button type="button" class="custom-icon-opt ${customSelectedIconType === type ? 'active' : ''}" onclick="window.ShelfLifeApp.selectCustomIconType('${type}')">
+      <button type="button" class="custom-icon-opt ${(!newUploadedCustomIconUrl && customSelectedIconType === type) ? 'active' : ''}" onclick="window.ShelfLifeApp.selectCustomIconType('${type}')">
         ${getVectorIconSvg(type, 20)}
       </button>
     `).join('');
+
+    const prevEl = document.getElementById('uploadedCustomIconPreview');
+    const lblEl = document.getElementById('uploadedCustomIconLabel');
+    if (prevEl && lblEl) {
+      if (newUploadedCustomIconUrl) {
+        prevEl.innerHTML = `<img src="${newUploadedCustomIconUrl}" style="width:22px;height:22px;border-radius:6px;object-fit:cover;display:block;" alt="" />`;
+        lblEl.textContent = '已选照片';
+      } else {
+        prevEl.innerHTML = '';
+        lblEl.textContent = '+ 上传图标/照片';
+      }
+    }
   }
 
   function selectCustomIconType(type) {
     customSelectedIconType = type;
+    newUploadedCustomIconUrl = '';
     renderCustomIconPicker();
+  }
+
+  function onNewCustomIconFile(ev) {
+    const file = ev.target && ev.target.files && ev.target.files[0];
+    if (!file) return;
+    compressIconFileToDataUrl(file, (dataUrl) => {
+      newUploadedCustomIconUrl = dataUrl;
+      renderCustomIconPicker();
+      showToast('已载入自定义位置图标/照片');
+    });
+    ev.target.value = '';
+  }
+
+  function triggerReplaceLocIcon(locId) {
+    replacingIconLocId = locId;
+    const fIn = document.getElementById('replaceLocIconInput');
+    if (fIn) fIn.click();
+  }
+
+  function onReplaceLocIconFile(ev) {
+    const file = ev.target && ev.target.files && ev.target.files[0];
+    if (!file || !replacingIconLocId) return;
+    const targetId = replacingIconLocId;
+    replacingIconLocId = null;
+
+    compressIconFileToDataUrl(file, (dataUrl) => {
+      const cIdx = (store.customStorages || []).findIndex((c) => c.id === targetId);
+      if (cIdx !== -1) {
+        store.customStorages[cIdx].customIconDataUrl = dataUrl;
+        store.customStorages[cIdx].updatedAt = Date.now();
+      } else {
+        if (!store.presetCustomIcons || typeof store.presetCustomIcons !== 'object') {
+          store.presetCustomIcons = {};
+        }
+        store.presetCustomIcons[targetId] = dataUrl;
+      }
+      store.storageConfigUpdatedAt = Date.now();
+      Store.saveStore(store);
+      selectNewStorage(newSelectedStorage);
+      renderStorageManageList();
+      renderBoard();
+      showToast('已更新该储物位置的图标/照片');
+      triggerSilentAutoSync();
+    });
+    ev.target.value = '';
   }
 
   function renderStorageManageList() {
@@ -4920,7 +5065,13 @@ window.ShelfLifeApp = (function () {
     const listEl = document.getElementById('storageManageList');
     if (!listEl) return;
     if (!Array.isArray(store.disabledStorageIds)) store.disabledStorageIds = [];
+    if (!Array.isArray(store.deletedPresetIds)) store.deletedPresetIds = [];
     if (!Array.isArray(store.customStorages)) store.customStorages = [];
+
+    const restoreBtn = document.getElementById('btnRestorePresets');
+    if (restoreBtn) {
+      restoreBtn.classList.toggle('hidden', store.deletedPresetIds.length === 0 && Object.keys(store.presetCustomIcons || {}).length === 0);
+    }
 
     const disabledSet = new Set(store.disabledStorageIds);
     const allLocs = Store.getAllStorageLocations(store);
@@ -4930,18 +5081,23 @@ window.ShelfLifeApp = (function () {
       const isCustom = Boolean(loc.isCustom);
       return `
         <div class="storage-manage-item ${isEnabled ? '' : 'disabled-loc'}">
-          <div class="storage-manage-left">
-            <div class="svg-ico">${getVectorIconSvg(loc.iconType, 20)}</div>
+          <div class="storage-manage-left" onclick="window.ShelfLifeApp.triggerReplaceLocIcon('${loc.id}')" style="cursor:pointer;" title="点击更换图标或上传照片">
+            <div class="svg-ico">${renderLocationIcon(loc, 26)}</div>
             <div style="min-width:0;">
               <div class="storage-manage-title">${escapeHtml(loc.name)} ${isCustom ? '<span style="font-size:10px;color:var(--primary);font-weight:500;">(自定义)</span>' : ''}</div>
-              <div class="storage-manage-sub">${escapeHtml(loc.tempHint || '自定义储物空间')}</div>
+              <div class="storage-manage-sub">${escapeHtml(loc.tempHint || '点击左侧图标可换图')}</div>
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="toggle-pill-btn" onclick="window.ShelfLifeApp.triggerReplaceLocIcon('${loc.id}')">
+              换图
+            </button>
             <button type="button" class="toggle-pill-btn ${isEnabled ? 'on' : ''}" onclick="window.ShelfLifeApp.toggleStorageEnabled('${loc.id}')">
               ${isEnabled ? '已启用' : '已停用'}
             </button>
-            ${isCustom ? `<button type="button" class="toggle-pill-btn" style="color:#B84A4A;" onclick="window.ShelfLifeApp.deleteCustomStorage('${loc.id}')">删除</button>` : ''}
+            <button type="button" class="toggle-pill-btn" style="color:#B84A4A;" onclick="window.ShelfLifeApp.deleteStorageLocation('${loc.id}')">
+              删除
+            </button>
           </div>
         </div>
       `;
@@ -4994,6 +5150,7 @@ window.ShelfLifeApp = (function () {
       color: '#2E82C4',
       bgLight: '#E3F1FC',
       iconType: customSelectedIconType || 'cabinet_room',
+      customIconDataUrl: newUploadedCustomIconUrl || '',
       isCustom: true,
       updatedAt: Date.now()
     };
@@ -5004,6 +5161,7 @@ window.ShelfLifeApp = (function () {
 
     if (nameIn) nameIn.value = '';
     if (hintIn) hintIn.value = '';
+    newUploadedCustomIconUrl = '';
 
     selectNewStorage(newLoc.id);
     renderStorageManageList();
@@ -5011,16 +5169,31 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
-  function deleteCustomStorage(locId) {
-    if (!Array.isArray(store.customStorages)) return;
-    const idx = store.customStorages.findIndex((c) => c.id === locId);
-    if (idx === -1) return;
-    const removed = store.customStorages[idx];
-    store.customStorages.splice(idx, 1);
+  // 支持删除任意储物位置（包括预设位置与自定义位置）
+  function deleteStorageLocation(locId) {
+    const allNow = Store.getAllStorageLocations(store);
+    if (allNow.length <= 1) {
+      showToast('请至少保留 1 个储物位置');
+      return;
+    }
+    const locObj = Store.getStorageInfo(locId, store);
+    const isCustom = Boolean(locObj && locObj.isCustom);
+
+    if (isCustom) {
+      const idx = (store.customStorages || []).findIndex((c) => c.id === locId);
+      if (idx !== -1) store.customStorages.splice(idx, 1);
+    } else {
+      if (!Array.isArray(store.deletedPresetIds)) store.deletedPresetIds = [];
+      if (!store.deletedPresetIds.includes(locId)) {
+        store.deletedPresetIds.push(locId);
+      }
+    }
+
     if (Array.isArray(store.disabledStorageIds)) {
       const dIdx = store.disabledStorageIds.indexOf(locId);
       if (dIdx !== -1) store.disabledStorageIds.splice(dIdx, 1);
     }
+
     store.storageConfigUpdatedAt = Date.now();
     Store.saveStore(store);
 
@@ -5031,7 +5204,19 @@ window.ShelfLifeApp = (function () {
     selectNewStorage(newSelectedStorage);
     renderStorageManageList();
     renderBoard();
-    showToast('已删除自定义位置「' + removed.name + '」');
+    showToast('已删除位置「' + (locObj ? locObj.name : '') + '」');
+    triggerSilentAutoSync();
+  }
+
+  function restoreDeletedPresets() {
+    store.deletedPresetIds = [];
+    store.presetCustomIcons = {};
+    store.storageConfigUpdatedAt = Date.now();
+    Store.saveStore(store);
+    selectNewStorage(newSelectedStorage);
+    renderStorageManageList();
+    renderBoard();
+    showToast('已恢复全部默认预设储物位置');
     triggerSilentAutoSync();
   }
 
@@ -5358,7 +5543,11 @@ window.ShelfLifeApp = (function () {
     setLaunchTab,
     toggleStorageEnabled,
     addCustomStorage,
-    deleteCustomStorage
+    deleteStorageLocation,
+    restoreDeletedPresets,
+    onNewCustomIconFile,
+    triggerReplaceLocIcon,
+    onReplaceLocIconFile
   };
 })();
 

@@ -704,15 +704,23 @@ window.ShelfLifeStore = (function () {
   }
 
   function getAllStorageLocations(storeObj) {
+    const deletedSet = new Set((storeObj && Array.isArray(storeObj.deletedPresetIds)) ? storeObj.deletedPresetIds : []);
+    const iconOverrides = (storeObj && storeObj.presetCustomIcons && typeof storeObj.presetCustomIcons === 'object')
+      ? storeObj.presetCustomIcons
+      : {};
+    const activePresets = STORAGE_LOCATIONS
+      .filter((loc) => !deletedSet.has(loc.id))
+      .map((loc) => iconOverrides[loc.id] ? Object.assign({}, loc, { customIconDataUrl: iconOverrides[loc.id] }) : loc);
     const custom = (storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [];
-    return STORAGE_LOCATIONS.concat(custom);
+    const combined = activePresets.concat(custom);
+    return combined.length > 0 ? combined : [STORAGE_LOCATIONS[0]];
   }
 
   function getEnabledStorageLocations(storeObj) {
     const disabled = new Set((storeObj && Array.isArray(storeObj.disabledStorageIds)) ? storeObj.disabledStorageIds : []);
     const all = getAllStorageLocations(storeObj);
     const enabled = all.filter((loc) => !disabled.has(loc.id));
-    return enabled.length > 0 ? enabled : [STORAGE_LOCATIONS[0]];
+    return enabled.length > 0 ? enabled : [all[0] || STORAGE_LOCATIONS[0]];
   }
 
   function diffDaysFromToday(targetYmd) {
@@ -731,7 +739,13 @@ window.ShelfLifeStore = (function () {
 
   function getStorageInfo(storageId, storeObj) {
     const all = getAllStorageLocations(storeObj);
-    return all.find((s) => s.id === storageId) || STORAGE_LOCATIONS[0];
+    const found = all.find((s) => s.id === storageId);
+    if (found) return found;
+    const iconOverrides = (storeObj && storeObj.presetCustomIcons && typeof storeObj.presetCustomIcons === 'object')
+      ? storeObj.presetCustomIcons
+      : {};
+    const fallback = STORAGE_LOCATIONS.find((s) => s.id === storageId) || all[0] || STORAGE_LOCATIONS[0];
+    return iconOverrides[fallback.id] ? Object.assign({}, fallback, { customIconDataUrl: iconOverrides[fallback.id] }) : fallback;
   }
 
   function computeItemStatus(item, storeObj) {
@@ -1254,6 +1268,8 @@ window.ShelfLifeStore = (function () {
           parsed.items = parsed.items.filter((it) => it && !String(it.id).startsWith('item_demo_'));
           if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
           if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
+          if (!Array.isArray(parsed.deletedPresetIds)) parsed.deletedPresetIds = [];
+          if (!parsed.presetCustomIcons || typeof parsed.presetCustomIcons !== 'object') parsed.presetCustomIcons = {};
           return parsed;
         }
       }
@@ -1269,6 +1285,8 @@ window.ShelfLifeStore = (function () {
               storageConfigUpdatedAt: Date.now(),
               customStorages: Array.isArray(legacy.customStorages) ? legacy.customStorages : [],
               disabledStorageIds: Array.isArray(legacy.disabledStorageIds) ? legacy.disabledStorageIds : [],
+              deletedPresetIds: Array.isArray(legacy.deletedPresetIds) ? legacy.deletedPresetIds : [],
+              presetCustomIcons: (legacy.presetCustomIcons && typeof legacy.presetCustomIcons === 'object') ? legacy.presetCustomIcons : {},
               items: customItems
             };
             saveStore(initial);
@@ -1283,6 +1301,8 @@ window.ShelfLifeStore = (function () {
       storageConfigUpdatedAt: Date.now(),
       customStorages: [],
       disabledStorageIds: [],
+      deletedPresetIds: [],
+      presetCustomIcons: {},
       items: []
     };
     saveStore(initial);

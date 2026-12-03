@@ -21,15 +21,23 @@ window.ShelfLifeSync = (function () {
   function mergeStores(localStore, remoteStore) {
     const lTime = Number((localStore || {}).storageConfigUpdatedAt) || 0;
     const rTime = Number((remoteStore || {}).storageConfigUpdatedAt) || 0;
-    const disabledStorageIds = lTime >= rTime
-      ? ((localStore && localStore.disabledStorageIds) || [])
-      : ((remoteStore && remoteStore.disabledStorageIds) || []);
+    const newerCfgStore = lTime >= rTime ? (localStore || {}) : (remoteStore || {});
+    const disabledStorageIds = newerCfgStore.disabledStorageIds || [];
+    const deletedPresetIds = newerCfgStore.deletedPresetIds || [];
+    const presetCustomIcons = Object.assign(
+      {},
+      (remoteStore && remoteStore.presetCustomIcons) || {},
+      (localStore && localStore.presetCustomIcons) || {},
+      newerCfgStore.presetCustomIcons || {}
+    );
 
     return {
       schemaVersion: 4,
       updatedAt: Date.now(),
       storageConfigUpdatedAt: Math.max(lTime, rTime),
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
+      deletedPresetIds: Array.isArray(deletedPresetIds) ? deletedPresetIds : [],
+      presetCustomIcons,
       customStorages: mergeItemsById(
         (localStore && localStore.customStorages) || [],
         (remoteStore && remoteStore.customStorages) || []
