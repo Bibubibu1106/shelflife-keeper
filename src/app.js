@@ -167,7 +167,7 @@ window.ShelfLifeApp = (function () {
     if (badge) badge.textContent = activeCount;
   }
 
-  function drawFallbackViewfinder(kind) {
+  function drawFallbackViewfinder() {
     const c = document.getElementById('cameraFallbackCanvas');
     if (!c) return;
     const ctx = c.getContext('2d');
@@ -175,170 +175,18 @@ window.ShelfLifeApp = (function () {
     const h = c.height;
 
     const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, 40, w * 0.5, h * 0.5, h * 0.72);
-    bg.addColorStop(0, '#363430');
-    bg.addColorStop(0.6, '#242320');
-    bg.addColorStop(1, '#161614');
+    bg.addColorStop(0, '#262523');
+    bg.addColorStop(0.6, '#1C1B19');
+    bg.addColorStop(1, '#141413');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
-
-    const scene = buildSimulatedSceneCanvas(kind || 'milk');
-    const drawW = 460;
-    const drawH = 460;
-    ctx.drawImage(scene, (w - drawW) / 2, (h - drawH) / 2 - 20, drawW, drawH);
   }
 
-  // 构建带真实感桌面明暗阴影 + 居中立体实物的模拟拍摄画布（检验 Lab 阴影不变抠图与 SDF 曲率平滑）
-  function buildSimulatedSceneCanvas(kind) {
-    const c = document.createElement('canvas');
-    c.width = 400;
-    c.height = 400;
-    const ctx = c.getContext('2d');
-
-    // 1. 亚麻木纹桌面渐变底色 + 物体底部投射阴影（将被 Lab 阴影不变算法自动剥离！）
-    const bgGrad = ctx.createLinearGradient(0, 0, 400, 400);
-    bgGrad.addColorStop(0, '#33302C');
-    bgGrad.addColorStop(1, '#22201D');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, 400, 400);
-
-    // 桌面底部阴影（色度一致、亮度变暗，测试阴影剔除能力）
-    ctx.fillStyle = 'rgba(12, 11, 10, 0.35)';
-    ctx.beginPath();
-    ctx.ellipse(200, 315, 75, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 2. 绘制高精度 3D 光影实物立绘
-    const sub = document.createElement('canvas');
-    sub.width = 280;
-    sub.height = 280;
-    Store.drawSubjectArtworkOnCanvas(sub.getContext('2d'), kind || 'milk', 280);
-    ctx.drawImage(sub, 60, 56, 280, 280);
-    return c;
-  }
-
-  function autoRecognizeSubject(imgData, fgMask, size) {
-    let count = 0;
-    let redDominant = 0, yellowDominant = 0, blueDominant = 0, brownDominant = 0, greenDominant = 0, whiteBright = 0;
-
-    const data = imgData.data;
-    for (let i = 0; i < size * size; i++) {
-      if (!fgMask[i]) continue;
-      const idx = i * 4;
-      const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-      count++;
-
-      if (r > 205 && g > 200 && b > 190) whiteBright++;
-      if (r > 135 && g > 115 && b < 95 && (r + g) > b * 2.9 && Math.abs(r - g) < 55) yellowDominant++;
-      if (b > r + 12 && b > 95) blueDominant++;
-      if (r > g + 35 && r > b + 30 && g < 115) redDominant++;
-      if (r > g + 10 && g > b + 8 && r < 165 && b < 80) brownDominant++;
-      if (g > r + 12 && g > b + 10) greenDominant++;
-    }
-
-    if (count < 50) {
-      return {
-        name: '新拍物品',
-        storage: 'fridge_cold',
-        shelfVal: 6,
-        shelfUnit: 'months',
-        candidates: ['鲜牛奶', '生抽调料', '修护精华', '新鲜果蔬']
-      };
-    }
-
-    const yellowRatio = yellowDominant / count;
-    const redRatio = redDominant / count;
-    const blueRatio = blueDominant / count;
-    const brownRatio = brownDominant / count;
-    const greenRatio = greenDominant / count;
-    const whiteRatio = whiteBright / count;
-
-    if (yellowRatio > 0.22) {
-      return {
-        name: '新鲜香蕉',
-        storage: 'cabinet_room',
-        shelfVal: 5,
-        shelfUnit: 'days',
-        candidates: ['新鲜香蕉', '黄柠檬', '熟透芒果', '黄油糕点']
-      };
-    }
-    if (redRatio > 0.18 && greenRatio > 0.01) {
-      return {
-        name: '丹东红颜鲜草莓',
-        storage: 'fridge_fresh',
-        shelfVal: 5,
-        shelfUnit: 'days',
-        candidates: ['丹东红颜鲜草莓', '新鲜车厘子', '圣女果', '鲜切水果']
-      };
-    }
-    if (whiteRatio > 0.25 && blueRatio > 0.015) {
-      return {
-        name: '北海道有机纯牛奶',
-        storage: 'cabinet_room',
-        shelfVal: 6,
-        shelfUnit: 'months',
-        candidates: ['北海道有机纯牛奶', '鲜牛奶 1L', '原味酸奶', '燕麦奶']
-      };
-    }
-    if (brownRatio > 0.22 && whiteRatio > 0.12) {
-      if (activeSimKind === 'serum') {
-        return {
-          name: '早C晚A修护精华',
-          storage: 'care_vanity',
-          shelfVal: 3,
-          shelfUnit: 'years',
-          candidates: ['早C晚A修护精华', '保湿修护面霜', '防晒隔离乳', '眼部精华液']
-        };
-      }
-      return {
-        name: '零添加特级生抽',
-        storage: 'cabinet_kitchen',
-        shelfVal: 12,
-        shelfUnit: 'months',
-        candidates: ['零添加特级生抽', '有机酿造酱油', '蚝油调味汁', '黑松露酱']
-      };
-    }
-    if (greenRatio > 0.18) {
-      return {
-        name: '有机鲜切果蔬',
-        storage: 'fridge_fresh',
-        shelfVal: 7,
-        shelfUnit: 'days',
-        candidates: ['有机鲜切果蔬', '牛油果', '阳光玫瑰青提', '绿叶蔬菜']
-      };
-    }
-
-    return {
-      name: '新入库物品',
-      storage: 'fridge_cold',
-      shelfVal: 6,
-      shelfUnit: 'months',
-      candidates: ['鲜牛奶', '坚果零食', '常备药品', '护肤面霜']
-    };
-  }
-
-  function applyRecognitionResult(recog) {
-    if (!recog) return;
+  function prepareCleanCaptureHeader() {
     const nameInput = document.getElementById('newNameInput');
-    if (nameInput) nameInput.value = recog.name;
-    if (recog.storage) selectNewStorage(recog.storage);
-    if (recog.shelfVal && recog.shelfUnit) {
-      setQuickShelfLife(recog.shelfVal, recog.shelfUnit);
-    }
+    if (nameInput) nameInput.value = '';
     const badge = document.getElementById('recogBadgeText');
-    if (badge) badge.textContent = '已识别：' + recog.name;
-
-    const row = document.getElementById('recogCandidatesRow');
-    if (row && Array.isArray(recog.candidates)) {
-      row.innerHTML = recog.candidates.map((c, idx) => `
-        <button type="button" class="candidate-chip ${idx === 0 ? 'active' : ''}" onclick="window.ShelfLifeApp.pickCandidateName(this, '${c}')">${c}</button>
-      `).join('');
-    }
-  }
-
-  function pickCandidateName(btnEl, nameStr) {
-    document.getElementById('newNameInput').value = nameStr;
-    document.querySelectorAll('#recogCandidatesRow .candidate-chip').forEach((b) => b.classList.remove('active'));
-    if (btnEl) btnEl.classList.add('active');
+    if (badge) badge.textContent = '已提取中心物品';
   }
 
   function resetManualMask() {
@@ -371,7 +219,9 @@ window.ShelfLifeApp = (function () {
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
       rawCapturedCanvas = c;
     } else {
-      rawCapturedCanvas = buildSimulatedSceneCanvas(activeSimKind || 'milk');
+      const fInput = document.getElementById('filePhotoInput');
+      if (fInput) fInput.click();
+      return;
     }
 
     panX = 0;
@@ -381,24 +231,8 @@ window.ShelfLifeApp = (function () {
     if (zoomSlider) zoomSlider.value = '1.15';
     resetManualMask();
 
-    const recog = renderCutoutSticker(true, true);
-    applyRecognitionResult(recog);
-    showCaptureResultScreen();
-  }
-
-  function simulatePhotoCapture(kind) {
-    activeSimKind = kind;
-    drawFallbackViewfinder(kind);
-    rawCapturedCanvas = buildSimulatedSceneCanvas(kind);
-    panX = 0;
-    panY = 0;
-    zoomScale = 1.15;
-    const zoomSlider = document.getElementById('sliderZoom');
-    if (zoomSlider) zoomSlider.value = '1.15';
-    resetManualMask();
-
-    const recog = renderCutoutSticker(true, true);
-    applyRecognitionResult(recog);
+    renderCutoutSticker(false, true);
+    prepareCleanCaptureHeader();
     showCaptureResultScreen();
   }
 
@@ -433,8 +267,8 @@ window.ShelfLifeApp = (function () {
         panX = 0;
         panY = 0;
         resetManualMask();
-        const recog = renderCutoutSticker(true, true);
-        applyRecognitionResult(recog);
+        renderCutoutSticker(false, true);
+        prepareCleanCaptureHeader();
         showCaptureResultScreen();
       };
       img.src = e.target.result;
@@ -526,9 +360,6 @@ window.ShelfLifeApp = (function () {
       if (recomputeAutoMask || !currentFgMask) {
         const seg = Cutout.segmentSubjectMask(currentWorkCanvas, SIZE, pad, cutoutTolerance);
         currentFgMask = seg.fgMask;
-        if (runRecognition) {
-          recogResult = autoRecognizeSubject(seg.imgData, currentFgMask, SIZE);
-        }
       }
 
       // 合并用户涂抹精修画笔 (manualOverrideMask: 1=保留, 2=擦除)
@@ -1506,11 +1337,9 @@ window.ShelfLifeApp = (function () {
     captureFromVideo,
     retakePhoto,
     handleFileSelect,
-    simulatePhotoCapture,
     toggleCutoutMode,
     setBrushMode,
     onTuneChange,
-    pickCandidateName,
     _onStorageGridClick,
     setQuickProdDate,
     setQuickShelfLife,

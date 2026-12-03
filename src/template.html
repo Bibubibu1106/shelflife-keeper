@@ -53,15 +53,8 @@
       <div class="cam-reticle-tip" id="camStatusHint">将物品对准中心 · 轻触快门自动提取并识别</div>
     </div>
 
-    <!-- 底部快门与实拍体验栏 -->
+    <!-- 底部快门栏 -->
     <footer class="cam-bottom-dock">
-      <div class="cam-sim-strip">
-        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('milk')">实拍示例：北海道牛乳</button>
-        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('berry')">红颜鲜草莓</button>
-        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('sauce')">特选生抽</button>
-        <button type="button" class="cam-sim-pill" onclick="window.ShelfLifeApp.simulatePhotoCapture('serum')">修护精华液</button>
-      </div>
-
       <div class="cam-shutter-row">
         <!-- 左：相册选图 -->
         <label class="cam-side-circle" title="从相册选图或导入">
@@ -103,10 +96,9 @@
         <canvas id="stickerCanvas" width="280" height="280" class="sticker-canvas"></canvas>
       </div>
 
-      <!-- 居中自动识别出的物品名称 -->
+      <!-- 居中物品名称输入框（无预设词条干扰） -->
       <div class="recog-name-wrap">
-        <input id="newNameInput" type="text" class="recog-name-input" placeholder="点击输入或修改物品名称" />
-        <div class="recog-candidates-row" id="recogCandidatesRow"></div>
+        <input id="newNameInput" type="text" class="recog-name-input" placeholder="输入物品名称（选填）" />
       </div>
 
       <!-- 交互画笔模式切换（轮廓抠图 / 移动主体 / +涂抹保留 / -涂抹擦除） -->

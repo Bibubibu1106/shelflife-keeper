@@ -1216,6 +1216,7 @@ window.ShelfLifeStore = (function () {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.items)) {
+          parsed.items = parsed.items.filter((it) => it && !String(it.id).startsWith('item_demo_'));
           if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
           if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
           return parsed;
@@ -1233,7 +1234,7 @@ window.ShelfLifeStore = (function () {
               storageConfigUpdatedAt: Date.now(),
               customStorages: Array.isArray(legacy.customStorages) ? legacy.customStorages : [],
               disabledStorageIds: Array.isArray(legacy.disabledStorageIds) ? legacy.disabledStorageIds : [],
-              items: customItems.concat(createSampleItems())
+              items: customItems
             };
             saveStore(initial);
             return initial;
@@ -1247,7 +1248,7 @@ window.ShelfLifeStore = (function () {
       storageConfigUpdatedAt: Date.now(),
       customStorages: [],
       disabledStorageIds: [],
-      items: createSampleItems()
+      items: []
     };
     saveStore(initial);
     return initial;
