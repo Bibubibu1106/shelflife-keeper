@@ -9,6 +9,7 @@ window.ShelfLifeApp = (function () {
 
   let currentTab = settings.launchTab || 'camera';
   let currentZoneFilter = 'all';
+  let boardViewMode = settings.boardViewMode || 'grid'; // 'grid' | 'drawer'
   let videoStream = null;
   let activeSimKind = 'milk';
 
@@ -185,8 +186,46 @@ window.ShelfLifeApp = (function () {
   function prepareCleanCaptureHeader() {
     const nameInput = document.getElementById('newNameInput');
     if (nameInput) nameInput.value = '';
+    const qtyInput = document.getElementById('newQuantityInput');
+    if (qtyInput) qtyInput.value = '1';
     const badge = document.getElementById('recogBadgeText');
     if (badge) badge.textContent = '已提取中心物品';
+  }
+
+  function stepNewQuantity(delta) {
+    const el = document.getElementById('newQuantityInput');
+    if (!el) return;
+    const cur = parseInt(el.value, 10) || 1;
+    el.value = Math.max(1, Math.min(999, cur + delta));
+  }
+
+  function setNewQuantity(val) {
+    const el = document.getElementById('newQuantityInput');
+    if (el) el.value = Math.max(1, parseInt(val, 10) || 1);
+  }
+
+  function stepDetailQuantity(delta) {
+    const el = document.getElementById('detailQuantityInput');
+    if (!el) return;
+    const cur = parseInt(el.value, 10) || 1;
+    el.value = Math.max(1, Math.min(999, cur + delta));
+    updateDetailQuantityButtons();
+  }
+
+  function setDetailQuantity(val) {
+    const el = document.getElementById('detailQuantityInput');
+    if (el) el.value = Math.max(1, parseInt(val, 10) || 1);
+    updateDetailQuantityButtons();
+  }
+
+  function updateDetailQuantityButtons() {
+    const el = document.getElementById('detailQuantityInput');
+    const qty = el ? (parseInt(el.value, 10) || 1) : 1;
+    const minusBtn = document.getElementById('btnMinusOneModal');
+    if (minusBtn) {
+      minusBtn.classList.toggle('hidden', qty <= 1);
+      minusBtn.textContent = `−1 用掉一个 (剩${qty})`;
+    }
   }
 
   function resetManualMask() {
@@ -563,10 +602,12 @@ window.ShelfLifeApp = (function () {
     const unopenedExpiryDate = document.getElementById('newExpiryDateInput').value || Store.addDurationToDate(prodDate, shelfLifeValue, shelfLifeUnit);
 
     const itemName = rawName || (locInfo.shortName + '物品');
+    const quantity = Math.max(1, parseInt((document.getElementById('newQuantityInput') || {}).value, 10) || 1);
 
     const newItem = {
       id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       name: itemName,
+      quantity,
       stickerDataUrl: currentStickerDataUrl || Store.makeSampleStickerSvg('milk'),
       prodDate,
       shelfLifeValue,
@@ -596,6 +637,79 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
+  // ==================== 改进 A：临期主动提醒横幅 + 原生通知推送 ====================
+  function updateExpiryAlertsAndNotify(activeItems) {
+    const urgentItems = [];
+    (activeItems || []).forEach((it) => {
+      const st = Store.computeItemStatus(it, store);
+      if (st.daysLeft !== null && st.daysLeft <= 3) {
+        urgentItems.push({ item: it, st });
+      }
+    });
+
+    urgentItems.sort((a, b) => (a.st.daysLeft || 0) - (b.st.daysLeft || 0));
+
+    const camBanner = document.getElementById('camExpiryBanner');
+    const camText = document.getElementById('camExpiryText');
+    const boardBanner = document.getElementById('boardExpiryBanner');
+    const boardText = document.getElementById('boardExpiryText');
+
+    if (urgentItems.length === 0) {
+      if (camBanner) camBanner.classList.add('hidden');
+      if (boardBanner) boardBanner.classList.add('hidden');
+      return;
+    }
+
+    const first = urgentItems[0];
+    const msg = urgentItems.length === 1
+      ? `提醒：「${first.item.name}」${first.st.statusText}（${first.st.activeStorage.shortName}）`
+      : `提醒：「${first.item.name}」等 ${urgentItems.length} 件物品即将到期或已超期`;
+
+    if (camBanner && camText) {
+      camText.textContent = msg;
+      camBanner.classList.remove('hidden');
+    }
+    if (boardBanner && boardText) {
+      boardText.textContent = msg;
+      boardBanner.classList.remove('hidden');
+    }
+
+    // 每日首次检测到临期物品时，触发安卓原生通知或浏览器通知
+    try {
+      const todayKey = Store.todayStr();
+      const lastNotified = localStorage.getItem('shelflife_last_notified_day');
+      if (lastNotified !== todayKey) {
+        localStorage.setItem('shelflife_last_notified_day', todayKey);
+        const title = '赏味志 · 保鲜期提醒';
+        if (window.AndroidBridge && typeof window.AndroidBridge.notifyExpiringItems === 'function') {
+          window.AndroidBridge.notifyExpiringItems(title, msg);
+        } else if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(title, { body: msg, icon: 'icon-192.png' });
+        }
+      }
+    } catch (e) {}
+  }
+
+  function jumpToExpiringItems() {
+    switchTab('board');
+    setZoneFilter('alert');
+  }
+
+  function toggleBoardViewMode() {
+    boardViewMode = boardViewMode === 'drawer' ? 'grid' : 'drawer';
+    settings.boardViewMode = boardViewMode;
+    Store.saveSettings(settings);
+    renderBoard();
+    showToast(boardViewMode === 'drawer' ? '已切换为「按储物格分层视图」' : '已切换为「双列平铺视图」');
+  }
+
+  function quickCameraForStorage(locId) {
+    selectNewStorage(locId);
+    const loc = Store.getStorageInfo(locId, store);
+    switchTab('camera');
+    showToast('已选定存入「' + loc.name + '」，请拍照');
+  }
+
   function setZoneFilter(zone) {
     currentZoneFilter = zone;
     document.querySelectorAll('#boardZoneTabs .zone-pill').forEach((btn) => {
@@ -607,6 +721,13 @@ window.ShelfLifeApp = (function () {
   function renderBoard() {
     const activeItems = (store.items || []).filter((it) => it && it.status !== 'consumed');
     const consumedItems = (store.items || []).filter((it) => it && it.status === 'consumed');
+
+    updateExpiryAlertsAndNotify(activeItems);
+
+    const viewBtn = document.getElementById('btnBoardViewMode');
+    if (viewBtn) {
+      viewBtn.textContent = boardViewMode === 'drawer' ? '双列视图' : '分层视图';
+    }
 
     let fridgeCount = 0;
     let cabinetCount = 0;
@@ -667,6 +788,7 @@ window.ShelfLifeApp = (function () {
     if (!listEl) return;
 
     if (pool.length === 0) {
+      listEl.className = 'sticker-wall-grid';
       listEl.innerHTML = `
         <div style="grid-column:1/-1;text-align:center;padding:56px 16px;">
           <div style="font-size:14.5px;font-weight:600;color:var(--text-main);margin-bottom:6px;">该分类下暂无物品</div>
@@ -677,8 +799,68 @@ window.ShelfLifeApp = (function () {
       return;
     }
 
+    // 改进 D：分层抽屉视图（像拉开冰箱/储物柜每一层一样按位置归类展示）
+    if (boardViewMode === 'drawer') {
+      listEl.className = 'drawer-shelf-list';
+      const groupsMap = new Map();
+      pool.forEach((it) => {
+        const st = Store.computeItemStatus(it, store);
+        const locId = st.activeStorage.id;
+        if (!groupsMap.has(locId)) {
+          groupsMap.set(locId, { loc: st.activeStorage, list: [] });
+        }
+        groupsMap.get(locId).list.push({ it, st });
+      });
+
+      listEl.innerHTML = Array.from(groupsMap.values()).map((grp) => {
+        const itemsHtml = grp.list.map(({ it, st }) => {
+          const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+          const qtyHtml = qty > 1 ? `<span class="qty-floating-badge">×${qty}</span>` : '';
+          const stampHtml = st.isOpened ? `<span class="opened-stamp-badge">已开封</span>` : '';
+          return `
+            <div class="drawer-mini-item" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
+              <div class="drawer-mini-fig">
+                <img src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
+                ${qtyHtml}
+                ${stampHtml}
+              </div>
+              <div class="drawer-mini-name">${escapeHtml(it.name)}</div>
+              <div class="sticker-item-sub urgency-${st.urgency}" style="font-size:10px;padding:1.5px 6px;">
+                <span class="dot"></span>
+                <span>${st.statusText}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <section class="drawer-shelf-card">
+            <div class="drawer-shelf-header">
+              <div class="drawer-shelf-title">
+                <span class="svg-ico">${getVectorIconSvg(grp.loc.iconType, 18)}</span>
+                <span>${escapeHtml(grp.loc.name)}</span>
+                <span class="drawer-shelf-count">${grp.list.length} 件</span>
+              </div>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.quickCameraForStorage('${grp.loc.id}')">+ 拍入此格</button>
+            </div>
+            <div class="drawer-shelf-grid">
+              ${itemsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+      return;
+    }
+
+    // 默认：双列无框大贴纸平铺视图
+    listEl.className = 'sticker-wall-grid';
     listEl.innerHTML = pool.map((it) => {
       const st = Store.computeItemStatus(it, store);
+      const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+      const qtyHtml = qty > 1 ? `<span class="qty-floating-badge">×${qty}</span>` : '';
+      const minusBtnHtml = (qty > 1 && it.status !== 'consumed')
+        ? `<button type="button" class="qty-minus-pill" onclick="event.stopPropagation();window.ShelfLifeApp.quickDecrementItem('${it.id}')" title="用掉1个">−1</button>`
+        : '';
       const stampHtml = st.isOpened
         ? `<span class="opened-stamp-badge">已开封</span>`
         : '';
@@ -687,14 +869,18 @@ window.ShelfLifeApp = (function () {
         <div class="sticker-wall-item" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
           <div class="sticker-figure-wrap">
             <img class="sticker-figure-img" src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
+            ${qtyHtml}
             ${stampHtml}
           </div>
           <div class="sticker-item-title">${escapeHtml(it.name)}</div>
-          <div class="sticker-item-sub urgency-${st.urgency}">
-            <span class="dot"></span>
-            <span>${st.activeStorage.shortName}</span>
-            <span>·</span>
-            <span>${st.statusText}</span>
+          <div style="display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;">
+            <div class="sticker-item-sub urgency-${st.urgency}">
+              <span class="dot"></span>
+              <span>${st.activeStorage.shortName}</span>
+              <span>·</span>
+              <span>${st.statusText}</span>
+            </div>
+            ${minusBtnHtml}
           </div>
         </div>
       `;
@@ -717,6 +903,9 @@ window.ShelfLifeApp = (function () {
     document.getElementById('detailStickerImg').src = item.stickerDataUrl;
     document.getElementById('detailNameInput').value = item.name || '';
     document.getElementById('detailNoteInput').value = item.note || '';
+    const detailQtyIn = document.getElementById('detailQuantityInput');
+    if (detailQtyIn) detailQtyIn.value = Math.max(1, parseInt(item.quantity, 10) || 1);
+    updateDetailQuantityButtons();
 
     document.getElementById('detailProdDateInput').value = item.prodDate || Store.todayStr();
     document.getElementById('detailShelfValInput').value = item.shelfLifeValue || 6;
@@ -886,6 +1075,7 @@ window.ShelfLifeApp = (function () {
 
     const item = store.items[idx];
     item.name = (document.getElementById('detailNameInput').value || '').trim() || item.name;
+    item.quantity = Math.max(1, parseInt((document.getElementById('detailQuantityInput') || {}).value, 10) || 1);
     item.note = (document.getElementById('detailNoteInput').value || '').trim();
     item.prodDate = document.getElementById('detailProdDateInput').value;
     item.shelfLifeValue = parseInt(document.getElementById('detailShelfValInput').value, 10) || 6;
@@ -910,6 +1100,35 @@ window.ShelfLifeApp = (function () {
       ? `已更新开封限期 (${st.statusText}) · 存放于${st.activeStorage.name}`
       : `已保存「${item.name}」`);
     triggerSilentAutoSync();
+  }
+
+  function quickDecrementItem(itemId) {
+    const item = (store.items || []).find((it) => it.id === itemId);
+    if (!item) return;
+    const prevQty = Math.max(1, parseInt(item.quantity, 10) || 1);
+    if (prevQty <= 1) {
+      quickToggleConsume(itemId);
+      return;
+    }
+    item.quantity = prevQty - 1;
+    item.updatedAt = Date.now();
+    Store.saveStore(store);
+    renderBoard();
+    showToast(`「${item.name}」已减 1，还剩 ${item.quantity} 个`, '撤销', () => {
+      item.quantity = prevQty;
+      item.updatedAt = Date.now();
+      Store.saveStore(store);
+      renderBoard();
+      showToast('已恢复数量');
+    });
+    triggerSilentAutoSync();
+  }
+
+  function consumeOneFromModal() {
+    if (!editingItemId) return;
+    const id = editingItemId;
+    closeDetailModal();
+    quickDecrementItem(id);
   }
 
   function quickToggleConsume(itemId) {
@@ -1373,6 +1592,15 @@ window.ShelfLifeApp = (function () {
     onDetailOpenedChange,
     onDetailBaseChange,
     saveDetailModal,
+    stepNewQuantity,
+    setNewQuantity,
+    stepDetailQuantity,
+    setDetailQuantity,
+    quickDecrementItem,
+    consumeOneFromModal,
+    jumpToExpiringItems,
+    toggleBoardViewMode,
+    quickCameraForStorage,
     quickToggleConsume,
     toggleConsumeCurrentItem,
     deleteCurrentItem,

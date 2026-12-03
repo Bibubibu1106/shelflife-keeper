@@ -2,8 +2,13 @@ package com.zhanshiqing.shelflife;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -227,6 +232,39 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setStatusBarDark(boolean isDark) {
             setupEdgeToEdge(isDark);
+        }
+
+        @JavascriptInterface
+        public void notifyExpiringItems(String title, String body) {
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                String channelId = "shelflife_expiry_channel";
+                Notification.Builder builder;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    NotificationChannel ch = new NotificationChannel(
+                        channelId,
+                        "赏味志 · 临期保鲜提醒",
+                        NotificationManager.IMPORTANCE_DEFAULT
+                    );
+                    nm.createNotificationChannel(ch);
+                    builder = new Notification.Builder(MainActivity.this, channelId);
+                } else {
+                    builder = new Notification.Builder(MainActivity.this);
+                }
+                Intent intent = new Intent(MainActivity.this, MainActivity.class);
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    flags |= PendingIntent.FLAG_IMMUTABLE;
+                }
+                PendingIntent pi = PendingIntent.getActivity(MainActivity.this, 0, intent, flags);
+                builder.setSmallIcon(R.drawable.ic_launcher_shelflife)
+                    .setContentTitle(title != null ? title : "赏味志 · 保鲜提醒")
+                    .setContentText(body != null ? body : "有物品即将到期，请优先享用")
+                    .setContentIntent(pi)
+                    .setAutoCancel(true);
+                nm.notify(3001, builder.build());
+            } catch (Exception ignored) {}
         }
 
         @JavascriptInterface

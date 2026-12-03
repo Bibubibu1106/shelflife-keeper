@@ -532,10 +532,40 @@ window.ShelfLifeStore = (function () {
         return { fgMask: alphaMask, imgData };
       }
 
-      // Step 1: 转换 CIE Lab 并构建 K-Means 背景模型与 Sobel 梯度屏障
+      // Step 1: 转换 CIE Lab 并构建「背景边缘 K-Means 模型」+「前景中心显著性模型」+「手部握持肤色剥离」
       const { L, A, B } = rgbToLabBuffer(data, size, size);
       const grad = computeGradientField(L, A, B, size, size);
       const bgClusters = buildBorderClusters(L, A, B, size, size, pad, 6);
+
+      const mid = size * 0.5;
+      const maxR = (size - pad * 2) * 0.5;
+
+      // 检测是否属于人类手部肤色 (Lab 空间肤色椭圆簇)
+      const isSkinLab = (l, a, b) => (l >= 30 && l <= 86 && a >= 6.5 && a <= 28 && b >= 8.5 && b <= 38 && (b - a) >= -4 && (b - a) <= 22);
+
+      // 采样中心区域构建前景主色簇，并统计中心物体本身是否为肤色系
+      const fgSamples = [];
+      let centerSkinCount = 0;
+      let centerSampleTotal = 0;
+      for (let y = Math.round(mid - maxR * 0.42); y <= Math.round(mid + maxR * 0.42); y += 3) {
+        for (let x = Math.round(mid - maxR * 0.42); x <= Math.round(mid + maxR * 0.42); x += 3) {
+          const p = y * size + x;
+          centerSampleTotal++;
+          if (isSkinLab(L[p], A[p], B[p])) centerSkinCount++;
+          if (minClusterDistLab(L[p], A[p], B[p], bgClusters) > 15) {
+            fgSamples.push([L[p], A[p], B[p]]);
+          }
+        }
+      }
+      const centerIsNotSkin = centerSampleTotal > 0 && (centerSkinCount / centerSampleTotal) < 0.35;
+      const fgClusters = [];
+      if (fgSamples.length >= 8) {
+        const kFg = Math.min(4, fgSamples.length);
+        for (let k = 0; k < kFg; k++) {
+          const s = fgSamples[Math.floor((k * fgSamples.length) / kFg)];
+          fgClusters.push({ l: s[0], a: s[1], b: s[2] });
+        }
+      }
 
       const visited = new Uint8Array(n);
       const isBg = new Uint8Array(n);
@@ -569,9 +599,6 @@ window.ShelfLifeStore = (function () {
         pushBg(y * size + x1);
       }
 
-      const mid = size * 0.5;
-      const maxR = (size - pad * 2) * 0.5;
-      // 将滑块 12~82 映射为 Lab 感知阈值（彻底取消中心死圆保护区，避免弯曲物品如香蕉旁残留圆形背景块）
       const baseLabThresh = 10 + (tolerance - 12) * 0.52;
       const dirs = [-1, 1, -size, size];
 
@@ -589,10 +616,16 @@ window.ShelfLifeStore = (function () {
 
           const distCenter = Math.hypot(nx - mid, ny - mid);
           const radialFactor = Math.min(1.12, Math.max(0.72, distCenter / maxR));
-          const localThresh = baseLabThresh * radialFactor;
+          let localThresh = baseLabThresh * radialFactor;
 
           const labDist = minClusterDistLab(L[np], A[np], B[np], bgClusters);
-          // 相邻像素局部跃变屏障（防止在平滑过渡处漫入物体内部）
+          const fgDist = fgClusters.length > 0 ? minClusterDistLab(L[np], A[np], B[np], fgClusters) : 999;
+
+          // 若中心物品不是肤色，对从画框边缘伸入的握持手指肤色自动放宽剔除阈值
+          if (centerIsNotSkin && distCenter > maxR * 0.28 && isSkinLab(L[np], A[np], B[np]) && fgDist > 16) {
+            localThresh *= 1.38;
+          }
+
           const stepDiff = Math.hypot(
             (L[np] - L[curr]) * 0.55,
             A[np] - A[curr],
@@ -600,7 +633,9 @@ window.ShelfLifeStore = (function () {
           );
           const edgeBarrier = grad[np] * 0.22;
 
-          if (labDist + edgeBarrier <= localThresh && stepDiff <= Math.max(14, baseLabThresh * 0.58)) {
+          const isCloserToBg = fgClusters.length > 0 && (labDist < fgDist * 0.72) && (edgeBarrier < 9.5) && (distCenter > maxR * 0.30);
+
+          if ((labDist + edgeBarrier <= localThresh && stepDiff <= Math.max(14, baseLabThresh * 0.58)) || isCloserToBg) {
             visited[np] = 1;
             isBg[np] = 1;
             queue[qT++] = np;

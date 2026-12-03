@@ -1155,8 +1155,8 @@ input[type="date"].date-input {
 }
 
 .toast-action-btn {
-  background: #5B7A5E;
-  color: #FAF8F3;
+  background: #2E82C4;
+  color: #FFFFFF;
   border: none;
   padding: 4px 10px;
   border-radius: 999px;
@@ -1164,6 +1164,216 @@ input[type="date"].date-input {
   font-weight: 600;
   flex-shrink: 0;
   cursor: pointer;
+}
+
+/* ==================== 改进 A：临期主动提醒横幅 ==================== */
+.expiry-alert-banner {
+  background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%);
+  border: 1px solid rgba(212, 122, 66, 0.35);
+  color: #9A4818;
+  border-radius: 14px;
+  padding: 10px 13px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(212, 122, 66, 0.08);
+}
+
+[data-theme="dark"] .expiry-alert-banner {
+  background: rgba(212, 122, 66, 0.16);
+  color: #FDBA74;
+  border-color: rgba(212, 122, 66, 0.35);
+}
+
+.cam-alert-banner {
+  position: relative;
+  z-index: 10;
+  margin: 0 16px;
+  background: rgba(255, 247, 237, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 122, 66, 0.45);
+  color: #9A4818;
+  padding: 7px 13px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+/* ==================== 改进 B：物品数量步进器与 ×N 角标 ==================== */
+.qty-stepper-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qty-stepper-box {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-card);
+  border-radius: 10px;
+  height: 38px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.qty-step-btn {
+  border: none;
+  background: var(--paper-subtle);
+  color: var(--text-main);
+  width: 36px;
+  height: 100%;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qty-step-btn:active {
+  background: var(--primary-light);
+}
+
+.qty-step-input {
+  width: 48px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.qty-floating-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(46, 130, 196, 0.92);
+  color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(27, 48, 66, 0.14);
+  white-space: nowrap;
+}
+
+.qty-minus-pill {
+  border: 1px solid rgba(46, 130, 196, 0.32);
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  margin-left: 2px;
+  flex-shrink: 0;
+}
+.qty-minus-pill:active {
+  transform: scale(0.92);
+}
+
+/* ==================== 改进 D：保鲜库「分层抽屉视图」 ==================== */
+.drawer-shelf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 6px 0 24px;
+  width: 100%;
+}
+
+.drawer-shelf-card {
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-radius: 20px;
+  padding: 14px 12px;
+  box-shadow: 0 4px 16px rgba(27, 48, 66, 0.04);
+}
+
+.drawer-shelf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px dashed var(--paper-border);
+}
+
+.drawer-shelf-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.drawer-shelf-count {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary-dark);
+  background: var(--primary-light);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.drawer-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
+}
+
+.drawer-mini-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.drawer-mini-fig {
+  width: 100%;
+  max-width: 92px;
+  aspect-ratio: 1 / 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drawer-mini-fig img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(27, 48, 66, 0.08));
+}
+
+.drawer-mini-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-main);
+  margin: 4px 0 2px;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 </style>
@@ -1196,6 +1406,12 @@ input[type="date"].date-input {
         </button>
       </div>
     </header>
+
+    <!-- 改进 A：全屏相机顶部临期提醒胶囊（无临期物品时自动隐藏） -->
+    <div id="camExpiryBanner" class="cam-alert-banner hidden" onclick="window.ShelfLifeApp.jumpToExpiringItems()">
+      <span id="camExpiryText">临期提醒</span>
+      <span>查看 ›</span>
+    </div>
 
     <!-- 中央极简四角取景框 -->
     <div class="cam-center-reticle-wrap">
@@ -1273,8 +1489,31 @@ input[type="date"].date-input {
       </div>
     </div>
 
-    <!-- 底部和纸白录入卡片：生产日期 + 保质期(天/周/月/年) + 存储方式 -->
+    <!-- 底部和纸白录入卡片：数量 + 生产日期 + 保质期(天/周/月/年) + 存储方式 -->
     <section class="capture-entry-sheet">
+      <!-- 0. 改进 B：物品数量步进器 -->
+      <div class="form-group">
+        <label class="form-label">
+          <span>物品数量</span>
+          <span style="font-size:11px;color:var(--text-sub);font-weight:500;">多件可每次点「-1」扣减</span>
+        </label>
+        <div class="qty-stepper-row">
+          <div class="qty-stepper-box">
+            <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepNewQuantity(-1)">−</button>
+            <input id="newQuantityInput" type="number" min="1" max="999" value="1" class="qty-step-input" />
+            <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepNewQuantity(1)">+</button>
+          </div>
+          <div class="quick-chips" style="margin-top:0;">
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(1)">1个</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(2)">2个</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(5)">5个</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(6)">6个</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(10)">10个</button>
+            <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setNewQuantity(12)">12个</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 1. 生产日期 -->
       <div class="form-group">
         <label class="form-label">
@@ -1357,6 +1596,12 @@ input[type="date"].date-input {
       </div>
     </header>
 
+    <!-- 改进 A：保鲜库顶部临期主动提醒横幅（有剩余<=3天或过期物品时自动浮现） -->
+    <div id="boardExpiryBanner" class="expiry-alert-banner hidden" onclick="window.ShelfLifeApp.setZoneFilter('alert')">
+      <span id="boardExpiryText">临期提醒</span>
+      <span style="white-space:nowrap;">优先处理 ›</span>
+    </div>
+
     <!-- 极简分区筛选栏 -->
     <div class="minimal-zone-bar" id="boardZoneTabs">
       <button type="button" class="zone-pill active" data-zone="all" onclick="window.ShelfLifeApp.setZoneFilter('all')">全部 <span id="statCountAll"></span></button>
@@ -1370,11 +1615,14 @@ input[type="date"].date-input {
 
     <div class="board-search-row">
       <input id="boardSearchInput" type="search" class="text-input" style="flex:1;min-width:0;" placeholder="搜索物品名称或存放位置..." oninput="window.ShelfLifeApp.renderBoard()" />
-      <select id="boardSortSelect" class="select-input" style="width:122px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
+      <select id="boardSortSelect" class="select-input" style="width:112px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
         <option value="expiry">按剩余天数</option>
         <option value="recent">按最新录入</option>
         <option value="storage">按存放位置</option>
       </select>
+      <button type="button" id="btnBoardViewMode" class="secondary-btn" style="height:39px;border-radius:10px;padding:0 10px;" onclick="window.ShelfLifeApp.toggleBoardViewMode()" title="切换双列平铺或分层抽屉视图">
+        分层视图
+      </button>
     </div>
 
     <!-- 双列无框悬浮实物网格 -->
@@ -1513,12 +1761,15 @@ input[type="date"].date-input {
         <div id="detailEffectiveSummary" style="font-size:11.5px;color:var(--text-sub);margin-top:5px;text-align:center;"></div>
       </div>
 
-      <!-- 核心快捷操作双按钮：1. 直接吃完/用完（如香蕉等无需开封的物品） 2. 登记开封（需分次用完的瓶罐/包装物品） -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;">
-        <button type="button" id="btnToggleConsumed" class="primary-submit-btn" style="height:42px;background:#2E82C4;color:#FFFFFF;font-size:13.5px;" onclick="window.ShelfLifeApp.toggleConsumeCurrentItem()">
+      <!-- 核心快捷操作按钮：支持「用掉1个(-1)」、「全部吃完/用完」与「登记开封限期」 -->
+      <div style="display:flex;gap:8px;margin-bottom:14px;">
+        <button type="button" id="btnMinusOneModal" class="secondary-btn hidden" style="height:42px;flex:1;font-size:13px;font-weight:700;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.35);" onclick="window.ShelfLifeApp.consumeOneFromModal()">
+          −1 用掉一个
+        </button>
+        <button type="button" id="btnToggleConsumed" class="primary-submit-btn" style="height:42px;flex:1;background:#2E82C4;color:#FFFFFF;font-size:13.5px;" onclick="window.ShelfLifeApp.toggleConsumeCurrentItem()">
           ✓ 已吃完 / 用完
         </button>
-        <button type="button" id="btnToggleOpenPanel" class="secondary-btn" style="height:42px;width:100%;font-size:13px;font-weight:600;" onclick="window.ShelfLifeApp.toggleModalOpenState()">
+        <button type="button" id="btnToggleOpenPanel" class="secondary-btn" style="height:42px;flex:1;font-size:13px;font-weight:600;" onclick="window.ShelfLifeApp.toggleModalOpenState()">
           + 登记开封限期
         </button>
       </div>
@@ -1583,8 +1834,24 @@ input[type="date"].date-input {
         </div>
       </div>
 
-      <!-- 基础保质期与存储位置（直接展示，方便随时查看修改） -->
+      <!-- 基础保质期、数量与存储位置（直接展示，方便随时查看修改） -->
       <div class="glass-card" style="padding:14px;margin-bottom:12px;">
+        <div class="form-group">
+          <label class="form-label"><span>当前剩余数量</span></label>
+          <div class="qty-stepper-row">
+            <div class="qty-stepper-box">
+              <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepDetailQuantity(-1)">−</button>
+              <input id="detailQuantityInput" type="number" min="1" max="999" value="1" class="qty-step-input" />
+              <button type="button" class="qty-step-btn" onclick="window.ShelfLifeApp.stepDetailQuantity(1)">+</button>
+            </div>
+            <div class="quick-chips" style="margin-top:0;">
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(1)">1</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(2)">2</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(5)">5</button>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuantity(10)">10</button>
+            </div>
+          </div>
+        </div>
         <div class="form-group">
           <label class="form-label"><span>生产/购入日期</span></label>
           <input id="detailProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
@@ -2161,10 +2428,40 @@ window.ShelfLifeStore = (function () {
         return { fgMask: alphaMask, imgData };
       }
 
-      // Step 1: 转换 CIE Lab 并构建 K-Means 背景模型与 Sobel 梯度屏障
+      // Step 1: 转换 CIE Lab 并构建「背景边缘 K-Means 模型」+「前景中心显著性模型」+「手部握持肤色剥离」
       const { L, A, B } = rgbToLabBuffer(data, size, size);
       const grad = computeGradientField(L, A, B, size, size);
       const bgClusters = buildBorderClusters(L, A, B, size, size, pad, 6);
+
+      const mid = size * 0.5;
+      const maxR = (size - pad * 2) * 0.5;
+
+      // 检测是否属于人类手部肤色 (Lab 空间肤色椭圆簇)
+      const isSkinLab = (l, a, b) => (l >= 30 && l <= 86 && a >= 6.5 && a <= 28 && b >= 8.5 && b <= 38 && (b - a) >= -4 && (b - a) <= 22);
+
+      // 采样中心区域构建前景主色簇，并统计中心物体本身是否为肤色系
+      const fgSamples = [];
+      let centerSkinCount = 0;
+      let centerSampleTotal = 0;
+      for (let y = Math.round(mid - maxR * 0.42); y <= Math.round(mid + maxR * 0.42); y += 3) {
+        for (let x = Math.round(mid - maxR * 0.42); x <= Math.round(mid + maxR * 0.42); x += 3) {
+          const p = y * size + x;
+          centerSampleTotal++;
+          if (isSkinLab(L[p], A[p], B[p])) centerSkinCount++;
+          if (minClusterDistLab(L[p], A[p], B[p], bgClusters) > 15) {
+            fgSamples.push([L[p], A[p], B[p]]);
+          }
+        }
+      }
+      const centerIsNotSkin = centerSampleTotal > 0 && (centerSkinCount / centerSampleTotal) < 0.35;
+      const fgClusters = [];
+      if (fgSamples.length >= 8) {
+        const kFg = Math.min(4, fgSamples.length);
+        for (let k = 0; k < kFg; k++) {
+          const s = fgSamples[Math.floor((k * fgSamples.length) / kFg)];
+          fgClusters.push({ l: s[0], a: s[1], b: s[2] });
+        }
+      }
 
       const visited = new Uint8Array(n);
       const isBg = new Uint8Array(n);
@@ -2198,9 +2495,6 @@ window.ShelfLifeStore = (function () {
         pushBg(y * size + x1);
       }
 
-      const mid = size * 0.5;
-      const maxR = (size - pad * 2) * 0.5;
-      // 将滑块 12~82 映射为 Lab 感知阈值（彻底取消中心死圆保护区，避免弯曲物品如香蕉旁残留圆形背景块）
       const baseLabThresh = 10 + (tolerance - 12) * 0.52;
       const dirs = [-1, 1, -size, size];
 
@@ -2218,10 +2512,16 @@ window.ShelfLifeStore = (function () {
 
           const distCenter = Math.hypot(nx - mid, ny - mid);
           const radialFactor = Math.min(1.12, Math.max(0.72, distCenter / maxR));
-          const localThresh = baseLabThresh * radialFactor;
+          let localThresh = baseLabThresh * radialFactor;
 
           const labDist = minClusterDistLab(L[np], A[np], B[np], bgClusters);
-          // 相邻像素局部跃变屏障（防止在平滑过渡处漫入物体内部）
+          const fgDist = fgClusters.length > 0 ? minClusterDistLab(L[np], A[np], B[np], fgClusters) : 999;
+
+          // 若中心物品不是肤色，对从画框边缘伸入的握持手指肤色自动放宽剔除阈值
+          if (centerIsNotSkin && distCenter > maxR * 0.28 && isSkinLab(L[np], A[np], B[np]) && fgDist > 16) {
+            localThresh *= 1.38;
+          }
+
           const stepDiff = Math.hypot(
             (L[np] - L[curr]) * 0.55,
             A[np] - A[curr],
@@ -2229,7 +2529,9 @@ window.ShelfLifeStore = (function () {
           );
           const edgeBarrier = grad[np] * 0.22;
 
-          if (labDist + edgeBarrier <= localThresh && stepDiff <= Math.max(14, baseLabThresh * 0.58)) {
+          const isCloserToBg = fgClusters.length > 0 && (labDist < fgDist * 0.72) && (edgeBarrier < 9.5) && (distCenter > maxR * 0.30);
+
+          if ((labDist + edgeBarrier <= localThresh && stepDiff <= Math.max(14, baseLabThresh * 0.58)) || isCloserToBg) {
             visited[np] = 1;
             isBg[np] = 1;
             queue[qT++] = np;
@@ -3110,6 +3412,7 @@ window.ShelfLifeApp = (function () {
 
   let currentTab = settings.launchTab || 'camera';
   let currentZoneFilter = 'all';
+  let boardViewMode = settings.boardViewMode || 'grid'; // 'grid' | 'drawer'
   let videoStream = null;
   let activeSimKind = 'milk';
 
@@ -3286,8 +3589,46 @@ window.ShelfLifeApp = (function () {
   function prepareCleanCaptureHeader() {
     const nameInput = document.getElementById('newNameInput');
     if (nameInput) nameInput.value = '';
+    const qtyInput = document.getElementById('newQuantityInput');
+    if (qtyInput) qtyInput.value = '1';
     const badge = document.getElementById('recogBadgeText');
     if (badge) badge.textContent = '已提取中心物品';
+  }
+
+  function stepNewQuantity(delta) {
+    const el = document.getElementById('newQuantityInput');
+    if (!el) return;
+    const cur = parseInt(el.value, 10) || 1;
+    el.value = Math.max(1, Math.min(999, cur + delta));
+  }
+
+  function setNewQuantity(val) {
+    const el = document.getElementById('newQuantityInput');
+    if (el) el.value = Math.max(1, parseInt(val, 10) || 1);
+  }
+
+  function stepDetailQuantity(delta) {
+    const el = document.getElementById('detailQuantityInput');
+    if (!el) return;
+    const cur = parseInt(el.value, 10) || 1;
+    el.value = Math.max(1, Math.min(999, cur + delta));
+    updateDetailQuantityButtons();
+  }
+
+  function setDetailQuantity(val) {
+    const el = document.getElementById('detailQuantityInput');
+    if (el) el.value = Math.max(1, parseInt(val, 10) || 1);
+    updateDetailQuantityButtons();
+  }
+
+  function updateDetailQuantityButtons() {
+    const el = document.getElementById('detailQuantityInput');
+    const qty = el ? (parseInt(el.value, 10) || 1) : 1;
+    const minusBtn = document.getElementById('btnMinusOneModal');
+    if (minusBtn) {
+      minusBtn.classList.toggle('hidden', qty <= 1);
+      minusBtn.textContent = `−1 用掉一个 (剩${qty})`;
+    }
   }
 
   function resetManualMask() {
@@ -3664,10 +4005,12 @@ window.ShelfLifeApp = (function () {
     const unopenedExpiryDate = document.getElementById('newExpiryDateInput').value || Store.addDurationToDate(prodDate, shelfLifeValue, shelfLifeUnit);
 
     const itemName = rawName || (locInfo.shortName + '物品');
+    const quantity = Math.max(1, parseInt((document.getElementById('newQuantityInput') || {}).value, 10) || 1);
 
     const newItem = {
       id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       name: itemName,
+      quantity,
       stickerDataUrl: currentStickerDataUrl || Store.makeSampleStickerSvg('milk'),
       prodDate,
       shelfLifeValue,
@@ -3697,6 +4040,79 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
+  // ==================== 改进 A：临期主动提醒横幅 + 原生通知推送 ====================
+  function updateExpiryAlertsAndNotify(activeItems) {
+    const urgentItems = [];
+    (activeItems || []).forEach((it) => {
+      const st = Store.computeItemStatus(it, store);
+      if (st.daysLeft !== null && st.daysLeft <= 3) {
+        urgentItems.push({ item: it, st });
+      }
+    });
+
+    urgentItems.sort((a, b) => (a.st.daysLeft || 0) - (b.st.daysLeft || 0));
+
+    const camBanner = document.getElementById('camExpiryBanner');
+    const camText = document.getElementById('camExpiryText');
+    const boardBanner = document.getElementById('boardExpiryBanner');
+    const boardText = document.getElementById('boardExpiryText');
+
+    if (urgentItems.length === 0) {
+      if (camBanner) camBanner.classList.add('hidden');
+      if (boardBanner) boardBanner.classList.add('hidden');
+      return;
+    }
+
+    const first = urgentItems[0];
+    const msg = urgentItems.length === 1
+      ? `提醒：「${first.item.name}」${first.st.statusText}（${first.st.activeStorage.shortName}）`
+      : `提醒：「${first.item.name}」等 ${urgentItems.length} 件物品即将到期或已超期`;
+
+    if (camBanner && camText) {
+      camText.textContent = msg;
+      camBanner.classList.remove('hidden');
+    }
+    if (boardBanner && boardText) {
+      boardText.textContent = msg;
+      boardBanner.classList.remove('hidden');
+    }
+
+    // 每日首次检测到临期物品时，触发安卓原生通知或浏览器通知
+    try {
+      const todayKey = Store.todayStr();
+      const lastNotified = localStorage.getItem('shelflife_last_notified_day');
+      if (lastNotified !== todayKey) {
+        localStorage.setItem('shelflife_last_notified_day', todayKey);
+        const title = '赏味志 · 保鲜期提醒';
+        if (window.AndroidBridge && typeof window.AndroidBridge.notifyExpiringItems === 'function') {
+          window.AndroidBridge.notifyExpiringItems(title, msg);
+        } else if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(title, { body: msg, icon: 'icon-192.png' });
+        }
+      }
+    } catch (e) {}
+  }
+
+  function jumpToExpiringItems() {
+    switchTab('board');
+    setZoneFilter('alert');
+  }
+
+  function toggleBoardViewMode() {
+    boardViewMode = boardViewMode === 'drawer' ? 'grid' : 'drawer';
+    settings.boardViewMode = boardViewMode;
+    Store.saveSettings(settings);
+    renderBoard();
+    showToast(boardViewMode === 'drawer' ? '已切换为「按储物格分层视图」' : '已切换为「双列平铺视图」');
+  }
+
+  function quickCameraForStorage(locId) {
+    selectNewStorage(locId);
+    const loc = Store.getStorageInfo(locId, store);
+    switchTab('camera');
+    showToast('已选定存入「' + loc.name + '」，请拍照');
+  }
+
   function setZoneFilter(zone) {
     currentZoneFilter = zone;
     document.querySelectorAll('#boardZoneTabs .zone-pill').forEach((btn) => {
@@ -3708,6 +4124,13 @@ window.ShelfLifeApp = (function () {
   function renderBoard() {
     const activeItems = (store.items || []).filter((it) => it && it.status !== 'consumed');
     const consumedItems = (store.items || []).filter((it) => it && it.status === 'consumed');
+
+    updateExpiryAlertsAndNotify(activeItems);
+
+    const viewBtn = document.getElementById('btnBoardViewMode');
+    if (viewBtn) {
+      viewBtn.textContent = boardViewMode === 'drawer' ? '双列视图' : '分层视图';
+    }
 
     let fridgeCount = 0;
     let cabinetCount = 0;
@@ -3768,6 +4191,7 @@ window.ShelfLifeApp = (function () {
     if (!listEl) return;
 
     if (pool.length === 0) {
+      listEl.className = 'sticker-wall-grid';
       listEl.innerHTML = `
         <div style="grid-column:1/-1;text-align:center;padding:56px 16px;">
           <div style="font-size:14.5px;font-weight:600;color:var(--text-main);margin-bottom:6px;">该分类下暂无物品</div>
@@ -3778,8 +4202,68 @@ window.ShelfLifeApp = (function () {
       return;
     }
 
+    // 改进 D：分层抽屉视图（像拉开冰箱/储物柜每一层一样按位置归类展示）
+    if (boardViewMode === 'drawer') {
+      listEl.className = 'drawer-shelf-list';
+      const groupsMap = new Map();
+      pool.forEach((it) => {
+        const st = Store.computeItemStatus(it, store);
+        const locId = st.activeStorage.id;
+        if (!groupsMap.has(locId)) {
+          groupsMap.set(locId, { loc: st.activeStorage, list: [] });
+        }
+        groupsMap.get(locId).list.push({ it, st });
+      });
+
+      listEl.innerHTML = Array.from(groupsMap.values()).map((grp) => {
+        const itemsHtml = grp.list.map(({ it, st }) => {
+          const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+          const qtyHtml = qty > 1 ? `<span class="qty-floating-badge">×${qty}</span>` : '';
+          const stampHtml = st.isOpened ? `<span class="opened-stamp-badge">已开封</span>` : '';
+          return `
+            <div class="drawer-mini-item" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
+              <div class="drawer-mini-fig">
+                <img src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
+                ${qtyHtml}
+                ${stampHtml}
+              </div>
+              <div class="drawer-mini-name">${escapeHtml(it.name)}</div>
+              <div class="sticker-item-sub urgency-${st.urgency}" style="font-size:10px;padding:1.5px 6px;">
+                <span class="dot"></span>
+                <span>${st.statusText}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <section class="drawer-shelf-card">
+            <div class="drawer-shelf-header">
+              <div class="drawer-shelf-title">
+                <span class="svg-ico">${getVectorIconSvg(grp.loc.iconType, 18)}</span>
+                <span>${escapeHtml(grp.loc.name)}</span>
+                <span class="drawer-shelf-count">${grp.list.length} 件</span>
+              </div>
+              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.quickCameraForStorage('${grp.loc.id}')">+ 拍入此格</button>
+            </div>
+            <div class="drawer-shelf-grid">
+              ${itemsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+      return;
+    }
+
+    // 默认：双列无框大贴纸平铺视图
+    listEl.className = 'sticker-wall-grid';
     listEl.innerHTML = pool.map((it) => {
       const st = Store.computeItemStatus(it, store);
+      const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+      const qtyHtml = qty > 1 ? `<span class="qty-floating-badge">×${qty}</span>` : '';
+      const minusBtnHtml = (qty > 1 && it.status !== 'consumed')
+        ? `<button type="button" class="qty-minus-pill" onclick="event.stopPropagation();window.ShelfLifeApp.quickDecrementItem('${it.id}')" title="用掉1个">−1</button>`
+        : '';
       const stampHtml = st.isOpened
         ? `<span class="opened-stamp-badge">已开封</span>`
         : '';
@@ -3788,14 +4272,18 @@ window.ShelfLifeApp = (function () {
         <div class="sticker-wall-item" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
           <div class="sticker-figure-wrap">
             <img class="sticker-figure-img" src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
+            ${qtyHtml}
             ${stampHtml}
           </div>
           <div class="sticker-item-title">${escapeHtml(it.name)}</div>
-          <div class="sticker-item-sub urgency-${st.urgency}">
-            <span class="dot"></span>
-            <span>${st.activeStorage.shortName}</span>
-            <span>·</span>
-            <span>${st.statusText}</span>
+          <div style="display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%;">
+            <div class="sticker-item-sub urgency-${st.urgency}">
+              <span class="dot"></span>
+              <span>${st.activeStorage.shortName}</span>
+              <span>·</span>
+              <span>${st.statusText}</span>
+            </div>
+            ${minusBtnHtml}
           </div>
         </div>
       `;
@@ -3818,6 +4306,9 @@ window.ShelfLifeApp = (function () {
     document.getElementById('detailStickerImg').src = item.stickerDataUrl;
     document.getElementById('detailNameInput').value = item.name || '';
     document.getElementById('detailNoteInput').value = item.note || '';
+    const detailQtyIn = document.getElementById('detailQuantityInput');
+    if (detailQtyIn) detailQtyIn.value = Math.max(1, parseInt(item.quantity, 10) || 1);
+    updateDetailQuantityButtons();
 
     document.getElementById('detailProdDateInput').value = item.prodDate || Store.todayStr();
     document.getElementById('detailShelfValInput').value = item.shelfLifeValue || 6;
@@ -3987,6 +4478,7 @@ window.ShelfLifeApp = (function () {
 
     const item = store.items[idx];
     item.name = (document.getElementById('detailNameInput').value || '').trim() || item.name;
+    item.quantity = Math.max(1, parseInt((document.getElementById('detailQuantityInput') || {}).value, 10) || 1);
     item.note = (document.getElementById('detailNoteInput').value || '').trim();
     item.prodDate = document.getElementById('detailProdDateInput').value;
     item.shelfLifeValue = parseInt(document.getElementById('detailShelfValInput').value, 10) || 6;
@@ -4011,6 +4503,35 @@ window.ShelfLifeApp = (function () {
       ? `已更新开封限期 (${st.statusText}) · 存放于${st.activeStorage.name}`
       : `已保存「${item.name}」`);
     triggerSilentAutoSync();
+  }
+
+  function quickDecrementItem(itemId) {
+    const item = (store.items || []).find((it) => it.id === itemId);
+    if (!item) return;
+    const prevQty = Math.max(1, parseInt(item.quantity, 10) || 1);
+    if (prevQty <= 1) {
+      quickToggleConsume(itemId);
+      return;
+    }
+    item.quantity = prevQty - 1;
+    item.updatedAt = Date.now();
+    Store.saveStore(store);
+    renderBoard();
+    showToast(`「${item.name}」已减 1，还剩 ${item.quantity} 个`, '撤销', () => {
+      item.quantity = prevQty;
+      item.updatedAt = Date.now();
+      Store.saveStore(store);
+      renderBoard();
+      showToast('已恢复数量');
+    });
+    triggerSilentAutoSync();
+  }
+
+  function consumeOneFromModal() {
+    if (!editingItemId) return;
+    const id = editingItemId;
+    closeDetailModal();
+    quickDecrementItem(id);
   }
 
   function quickToggleConsume(itemId) {
@@ -4474,6 +4995,15 @@ window.ShelfLifeApp = (function () {
     onDetailOpenedChange,
     onDetailBaseChange,
     saveDetailModal,
+    stepNewQuantity,
+    setNewQuantity,
+    stepDetailQuantity,
+    setDetailQuantity,
+    quickDecrementItem,
+    consumeOneFromModal,
+    jumpToExpiringItems,
+    toggleBoardViewMode,
+    quickCameraForStorage,
     quickToggleConsume,
     toggleConsumeCurrentItem,
     deleteCurrentItem,
