@@ -5,65 +5,68 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- 日式亚麻暖灰和纸底色 -->
+    <!-- 日式清爽晴空蓝底色 -->
     <path
-        android:fillColor="#EAE5DC"
+        android:fillColor="#D4EBF8"
         android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#BCE0F5"
+        android:pathData="M0,54Q54,38 108,52L108,108L0,108z" />
 
     <!-- 底部柔和椭圆落影 -->
     <path
-        android:fillColor="#D0C9BC"
+        android:fillColor="#93C2E2"
         android:pathData="M30,89a24,3.2 0,1 0,48 0a24,3.2 0,1 0,-48 0" />
 
-    <!-- 圆润奶油白双门冰箱主体 -->
+    <!-- 圆润白磁双门冰箱主体 -->
     <path
-        android:fillColor="#FDFCFA"
-        android:strokeColor="#D8D2C7"
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#C2DDF0"
         android:strokeWidth="1.2"
         android:pathData="M40,18h28a12,12 0,0 1,12 12v48a12,12 0,0 1,-12 12h-28a12,12 0,0 1,-12 -12v-48a12,12 0,0 1,12 -12z" />
 
     <!-- 上下门极简水平分缝线 -->
     <path
-        android:strokeColor="#E2DDD3"
+        android:strokeColor="#D8EAF6"
         android:strokeWidth="1.5"
         android:pathData="M29,42h50" />
 
-    <!-- 胡桃木/黄铜极简竖把手 -->
+    <!-- 清透雾蓝竖把手 -->
     <path
-        android:fillColor="#B08455"
+        android:fillColor="#5692B8"
         android:pathData="M35.5,26h3a1.5,1.5 0,0 1,1.5 1.5v7a1.5,1.5 0,0 1,-1.5 1.5h-3a1.5,1.5 0,0 1,-1.5 -1.5v-7a1.5,1.5 0,0 1,1.5 -1.5z" />
     <path
-        android:fillColor="#B08455"
+        android:fillColor="#5692B8"
         android:pathData="M35.5,48h3a1.5,1.5 0,0 1,1.5 1.5v11a1.5,1.5 0,0 1,-1.5 1.5h-3a1.5,1.5 0,0 1,-1.5 -1.5v-11a1.5,1.5 0,0 1,1.5 -1.5z" />
 
     <!-- 冰箱下门中央：「鲜期时计」倒计时圆盘 (圆心 56, 66, 半径 15.5) -->
     <path
-        android:fillColor="#F7F5F0"
-        android:strokeColor="#E2DDD3"
+        android:fillColor="#F2F8FC"
+        android:strokeColor="#D2E6F4"
         android:strokeWidth="1.2"
         android:pathData="M56,66m-15.5,0a15.5,15.5 0,1 1,31 0a15.5,15.5 0,1 1,-31 0" />
 
-    <!-- 若竹绿保鲜进度圆弧 -->
+    <!-- 晴空蔚蓝保鲜进度圆弧 -->
     <path
-        android:strokeColor="#5B7A5E"
+        android:strokeColor="#2E82C4"
         android:strokeWidth="2.8"
         android:strokeLineCap="round"
         android:pathData="M56,50.5A15.5,15.5 0,1 1,42.6,73.7" />
 
-    <!-- 墨黑分针 (指向12点) -->
+    <!-- 深海墨蓝分针 (指向12点) -->
     <path
-        android:strokeColor="#2B2927"
+        android:strokeColor="#1B3042"
         android:strokeWidth="2.0"
         android:strokeLineCap="round"
         android:pathData="M56,66v-9.5" />
 
-    <!-- 化作时针的若竹绿保鲜嫩叶 -->
+    <!-- 化作时针的水蓝保鲜嫩叶 -->
     <path
-        android:fillColor="#5B7A5E"
+        android:fillColor="#3894D4"
         android:pathData="M56,66C60,62 65.5,62 68,66C65.5,70 60,70 56,66Z" />
 
     <!-- 中心轴芯 -->
     <path
-        android:fillColor="#2B2927"
+        android:fillColor="#1B3042"
         android:pathData="M56,66m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
 </vector>

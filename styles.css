@@ -1,31 +1,32 @@
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bot: env(safe-area-inset-bottom, 0px);
-  --paper-bg: #F7F5F0;
-  --paper-card: #FDFCFA;
-  --paper-subtle: #EDEAE2;
-  --paper-border: rgba(43, 41, 39, 0.09);
-  --text-main: #2B2927;
-  --text-sub: #78736A;
-  --text-muted: #A6A096;
-  --primary: #5B7A5E;
-  --primary-dark: #466249;
-  --primary-light: #EBF1EB;
-  --accent-orange: #C87A4B;
-  --accent-danger: #B84A4A;
+  /* 日式清爽晴空蓝（白磁 × 水浅葱 × 晴空蔚蓝） */
+  --paper-bg: #F4F9FC;
+  --paper-card: #FFFFFF;
+  --paper-subtle: #E6F1F8;
+  --paper-border: rgba(27, 48, 66, 0.09);
+  --text-main: #1B3042;
+  --text-sub: #5A7388;
+  --text-muted: #8FA6B8;
+  --primary: #2E82C4;
+  --primary-dark: #1F659E;
+  --primary-light: #E3F1FC;
+  --accent-orange: #D47A42;
+  --accent-danger: #C94A4A;
 }
 
 [data-theme="dark"] {
-  --paper-bg: #161615;
-  --paper-card: #20201E;
-  --paper-subtle: #2A2927;
+  --paper-bg: #101922;
+  --paper-card: #182430;
+  --paper-subtle: #213040;
   --paper-border: rgba(255, 255, 255, 0.09);
-  --text-main: #F2EFE9;
-  --text-sub: #9E9990;
-  --text-muted: #6E6A63;
-  --primary: #739476;
-  --primary-dark: #8FB092;
-  --primary-light: rgba(115, 148, 118, 0.18);
+  --text-main: #EDF4F9;
+  --text-sub: #8EA4B8;
+  --text-muted: #5E7488;
+  --primary: #4DA0E0;
+  --primary-dark: #74B8EC;
+  --primary-light: rgba(77, 160, 224, 0.18);
 }
 
 * {
@@ -276,14 +277,14 @@ html, body {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: #5B7A5E;
-  color: #FAF8F3;
+  background: #2E82C4;
+  color: #FFFFFF;
   font-size: 10.5px;
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #141413;
+  border: 1.5px solid #141A22;
 }
 
 .cam-shutter-ring {
@@ -318,7 +319,7 @@ html, body {
   width: 100%;
   min-height: 100vh;
   z-index: 120;
-  background: #232220;
+  background: #16222E;
   display: block;
 }
 
@@ -341,9 +342,9 @@ html, body {
 }
 
 .ai-recog-pill {
-  background: rgba(91, 122, 94, 0.28);
-  border: 1px solid rgba(143, 176, 146, 0.42);
-  color: #E2EDE3;
+  background: rgba(46, 130, 196, 0.28);
+  border: 1px solid rgba(116, 184, 236, 0.42);
+  color: #E3F2FA;
   font-size: 11.5px;
   font-weight: 500;
   padding: 4.5px 10px;
@@ -419,9 +420,9 @@ html, body {
   cursor: pointer;
 }
 .candidate-chip.active {
-  background: #5B7A5E;
-  border-color: #5B7A5E;
-  color: #FAF8F3;
+  background: #2E82C4;
+  border-color: #2E82C4;
+  color: #FFFFFF;
 }
 
 .cutout-mini-tuner {
@@ -441,7 +442,7 @@ html, body {
 
 .cutout-mini-tuner input[type="range"] {
   width: 64px;
-  accent-color: #739476;
+  accent-color: #3894D4;
   vertical-align: middle;
 }
 
@@ -864,7 +865,7 @@ input[type="date"].date-input {
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100vw - 24px);
-  background: rgba(43, 41, 39, 0.94);
+  background: rgba(27, 48, 66, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   padding: 5px;
@@ -875,14 +876,14 @@ input[type="date"].date-input {
   align-items: center;
   gap: 4px;
   white-space: nowrap;
-  box-shadow: 0 10px 28px rgba(43, 41, 39, 0.18);
+  box-shadow: 0 10px 28px rgba(27, 48, 66, 0.22);
   z-index: 40;
 }
 
 .pill-nav-btn {
   border: none;
   background: transparent;
-  color: rgba(250, 248, 243, 0.72);
+  color: rgba(244, 249, 252, 0.76);
   height: 38px;
   padding: 0 16px;
   border-radius: 999px;
@@ -901,14 +902,14 @@ input[type="date"].date-input {
 }
 
 .pill-nav-btn.active {
-  background: #FAF8F3;
-  color: #2B2927;
+  background: #FFFFFF;
+  color: #1B3042;
   font-weight: 600;
 }
 
 .pill-cam-fab {
-  background: #5B7A5E;
-  color: #FAF8F3 !important;
+  background: #2E82C4;
+  color: #FFFFFF !important;
   font-weight: 600;
 }
 

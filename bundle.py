@@ -25,7 +25,7 @@ def sd_segment(px: float, py: float, ax: float, ay: float, bx: float, by: float)
 
 
 def make_fridge_dial_png(size: int) -> bytes:
-    """使用抗锯齿 SDF 距离场渲染「暖白冰箱 × 鲜期时计倒计时盘」日式极简 PNG"""
+    """使用抗锯齿 SDF 距离场渲染「日式清爽蓝 · 白磁冰箱 × 鲜期时计倒计时盘」PNG"""
     raw = bytearray()
     s = float(size)
     aa = 1.2 / s
@@ -46,67 +46,66 @@ def make_fridge_dial_png(size: int) -> bytes:
         ny = (y + 0.5) / s
         for x in range(size):
             nx = (x + 0.5) / s
-            # 1. 亚麻暖灰和纸渐变底座 (#EFECE6 -> #E0DAD0)
+            # 1. 日式清爽晴空冰蓝渐变底座 (#E3F2FA -> #B0D8F0)
             t = nx * 0.45 + ny * 0.55
             col = (
-                int(239 * (1 - t) + 224 * t),
-                int(236 * (1 - t) + 218 * t),
-                int(230 * (1 - t) + 208 * t),
+                int(227 * (1 - t) + 176 * t),
+                int(242 * (1 - t) + 216 * t),
+                int(250 * (1 - t) + 240 * t),
             )
 
-            # 2. 底部柔和落影
+            # 2. 底部柔和冰蓝落影
             d_shadow = math.hypot((nx - 0.5) / 0.23, (ny - 0.865) / 0.035) - 1.0
             if d_shadow < 0.25:
-                sh_a = max(0.0, min(1.0, (0.25 - d_shadow) / 0.45)) * 0.28
-                col = blend(col, (180, 172, 160), sh_a)
+                sh_a = max(0.0, min(1.0, (0.25 - d_shadow) / 0.45)) * 0.32
+                col = blend(col, (125, 178, 214), sh_a)
 
             # 3. 冰箱圆润主体 (center 0.50, 0.495, hw=0.273, hh=0.367, r=0.13)
             d_fridge = sd_round_rect(nx, ny, 0.50, 0.495, 0.273, 0.367, 0.13)
             if 0.0 < d_fridge < 0.045:
-                amb = (1.0 - d_fridge / 0.045) ** 2 * 0.08
-                col = blend(col, (43, 41, 39), amb)
+                amb = (1.0 - d_fridge / 0.045) ** 2 * 0.09
+                col = blend(col, (27, 73, 107), amb)
 
-            # 冰箱边框与奶油白柜体
-            col = blend(col, (216, 210, 199), smoothCov(d_fridge))
-            col = blend(col, (253, 252, 250), smoothCov(d_fridge + 0.010))
+            # 冰箱冰蓝外框与白磁柜体
+            col = blend(col, (194, 221, 240), smoothCov(d_fridge))
+            col = blend(col, (255, 255, 255), smoothCov(d_fridge + 0.010))
 
             # 4. 冰箱上下门水平分缝线 (y = 0.36)
             if d_fridge < -0.008:
                 d_seam = abs(ny - 0.360) - 0.0055
-                col = blend(col, (226, 221, 211), smoothCov(d_seam))
+                col = blend(col, (216, 234, 246), smoothCov(d_seam))
 
-            # 5. 胡桃木/黄铜竖把手 (x = 0.31)
+            # 5. 清透雾蓝竖把手 (x = 0.31)
             d_h1 = sd_round_rect(nx, ny, 0.310, 0.250, 0.014, 0.046, 0.014)
-            col = blend(col, (176, 132, 85), smoothCov(d_h1))
+            col = blend(col, (86, 146, 184), smoothCov(d_h1))
             d_h2 = sd_round_rect(nx, ny, 0.310, 0.490, 0.014, 0.070, 0.014)
-            col = blend(col, (176, 132, 85), smoothCov(d_h2))
+            col = blend(col, (86, 146, 184), smoothCov(d_h2))
 
             # 6. 下门「鲜期时计」倒计时圆盘 (center 0.516, 0.610, r = 0.164)
             dcx, dcy, dr = 0.516, 0.610, 0.164
             d_dial = math.hypot(nx - dcx, ny - dcy) - dr
-            col = blend(col, (247, 245, 240), smoothCov(d_dial))
-            # 表盘细环与若竹绿保鲜进度弧
+            col = blend(col, (242, 248, 252), smoothCov(d_dial))
+            # 表盘细环与晴空蔚蓝保鲜进度弧
             d_ring = abs(math.hypot(nx - dcx, ny - dcy) - dr) - 0.012
             if d_ring < aa:
-                ang = math.atan2(ny - dcy, nx - dcx)  # -pi..pi, -pi/2 is 12 o'clock
-                # 顺时针从 12点 (-pi/2) 到 8点 (+5*pi/6)
+                ang = math.atan2(ny - dcy, nx - dcx)
                 in_arc = (ang >= -math.pi * 0.5) or (ang <= -math.pi * 0.85)
-                ring_c = (91, 122, 94) if in_arc else (226, 221, 211)
+                ring_c = (46, 130, 196) if in_arc else (210, 230, 244)
                 col = blend(col, ring_c, smoothCov(d_ring))
 
-            # 墨黑分针 (指向 12 点)
+            # 深海墨蓝分针 (指向 12 点)
             d_hand = sd_segment(nx, ny, dcx, dcy, dcx, dcy - 0.095) - 0.009
-            col = blend(col, (43, 41, 39), smoothCov(d_hand))
+            col = blend(col, (27, 48, 66), smoothCov(d_hand))
 
-            # 若竹绿保鲜嫩叶时针 (指向 3 点方向)
+            # 清爽水蓝保鲜嫩叶时针 (指向 3 点方向)
             d_l1 = math.hypot(nx - (dcx + 0.058), ny - (dcy - 0.036)) - 0.068
             d_l2 = math.hypot(nx - (dcx + 0.058), ny - (dcy + 0.036)) - 0.068
             d_leaf = max(d_l1, d_l2)
-            col = blend(col, (91, 122, 94), smoothCov(d_leaf))
+            col = blend(col, (56, 148, 212), smoothCov(d_leaf))
 
             # 中心轴芯
             d_dot = math.hypot(nx - dcx, ny - dcy) - 0.018
-            col = blend(col, (43, 41, 39), smoothCov(d_dot))
+            col = blend(col, (27, 48, 66), smoothCov(d_dot))
 
             raw.extend((col[0], col[1], col[2], 255))
 
@@ -143,7 +142,7 @@ def build_all():
         f"<script>\n{store_js}\n</script>\n<script>\n{sync_js}\n</script>\n<script>\n{app_js}\n</script>",
     )
     (BASE / "index.html").write_text(html, encoding="utf-8")
-    print("Built 赏味志 (v3.0 Japanese Minimalist) index.html and icons successfully.")
+    print("Built 赏味志 (v3.5 Japanese Refreshing Blue) index.html and icons successfully.")
 
 
 if __name__ == "__main__":
