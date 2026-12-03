@@ -1465,6 +1465,32 @@ input[type="date"].date-input {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  padding-bottom: 14px;
+}
+
+.spatial-summary-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 2px 14px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.spatial-summary-divider::before,
+.spatial-summary-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--paper-border);
+}
+
+.spatial-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   padding-bottom: 24px;
 }
 
@@ -1832,6 +1858,12 @@ input[type="date"].date-input {
         <span style="font-size:11.5px;color:var(--primary);cursor:pointer;font-weight:600;" onclick="window.ShelfLifeApp.switchTab('settings')">+ 添加/管理位置 ›</span>
       </div>
       <div id="spatialPlacesGrid" class="spatial-places-grid"></div>
+
+      <!-- 横线分隔：下方为汇总性质的「全部在库物品」与「已吃完/归档」 -->
+      <div class="spatial-summary-divider">
+        <span>全屋汇总与归档记录</span>
+      </div>
+      <div id="spatialSummaryGrid" class="spatial-summary-grid"></div>
     </div>
 
     <!-- ===== 二级画面：点进某个具体储物位置后，展示该位置内的双列无框实物陈列 ===== -->
@@ -4562,24 +4594,27 @@ window.ShelfLifeApp = (function () {
           `;
         }).join('');
 
-        const summaryCardsHtml = `
-          <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('__all_active__')">
-            <div class="spatial-place-icon-circle" style="background:var(--paper-subtle);color:var(--text-main);">
+        gridEl.innerHTML = placeCardsHtml;
+      }
+
+      const summaryGridEl = document.getElementById('spatialSummaryGrid');
+      if (summaryGridEl) {
+        summaryGridEl.innerHTML = `
+          <div class="spatial-place-card" style="background:var(--paper-subtle);" onclick="window.ShelfLifeApp.enterStorageLocation('__all_active__')">
+            <div class="spatial-place-icon-circle" style="background:var(--paper-card);color:var(--primary-dark);">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
             </div>
             <div class="spatial-place-title">全部在库物品</div>
             <div class="spatial-place-meta">共 ${activeItems.length} 件</div>
           </div>
-          <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('__consumed__')">
-            <div class="spatial-place-icon-circle" style="background:var(--paper-subtle);color:var(--text-sub);">
+          <div class="spatial-place-card" style="background:var(--paper-subtle);" onclick="window.ShelfLifeApp.enterStorageLocation('__consumed__')">
+            <div class="spatial-place-icon-circle" style="background:var(--paper-card);color:var(--text-sub);">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </div>
             <div class="spatial-place-title">已吃完 / 归档</div>
             <div class="spatial-place-meta">${consumedItems.length} 件记录</div>
           </div>
         `;
-
-        gridEl.innerHTML = placeCardsHtml + summaryCardsHtml;
       }
       return;
     }

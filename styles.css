@@ -1451,6 +1451,32 @@ input[type="date"].date-input {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  padding-bottom: 14px;
+}
+
+.spatial-summary-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 2px 14px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.spatial-summary-divider::before,
+.spatial-summary-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--paper-border);
+}
+
+.spatial-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   padding-bottom: 24px;
 }
 

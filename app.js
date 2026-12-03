@@ -850,24 +850,27 @@ window.ShelfLifeApp = (function () {
           `;
         }).join('');
 
-        const summaryCardsHtml = `
-          <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('__all_active__')">
-            <div class="spatial-place-icon-circle" style="background:var(--paper-subtle);color:var(--text-main);">
+        gridEl.innerHTML = placeCardsHtml;
+      }
+
+      const summaryGridEl = document.getElementById('spatialSummaryGrid');
+      if (summaryGridEl) {
+        summaryGridEl.innerHTML = `
+          <div class="spatial-place-card" style="background:var(--paper-subtle);" onclick="window.ShelfLifeApp.enterStorageLocation('__all_active__')">
+            <div class="spatial-place-icon-circle" style="background:var(--paper-card);color:var(--primary-dark);">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
             </div>
             <div class="spatial-place-title">全部在库物品</div>
             <div class="spatial-place-meta">共 ${activeItems.length} 件</div>
           </div>
-          <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('__consumed__')">
-            <div class="spatial-place-icon-circle" style="background:var(--paper-subtle);color:var(--text-sub);">
+          <div class="spatial-place-card" style="background:var(--paper-subtle);" onclick="window.ShelfLifeApp.enterStorageLocation('__consumed__')">
+            <div class="spatial-place-icon-circle" style="background:var(--paper-card);color:var(--text-sub);">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </div>
             <div class="spatial-place-title">已吃完 / 归档</div>
             <div class="spatial-place-meta">${consumedItems.length} 件记录</div>
           </div>
         `;
-
-        gridEl.innerHTML = placeCardsHtml + summaryCardsHtml;
       }
       return;
     }
