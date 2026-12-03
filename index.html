@@ -1376,6 +1376,216 @@ input[type="date"].date-input {
   text-overflow: ellipsis;
 }
 
+/* ==================== v3.8 空间行为轨迹：顶部快过期直达 + 下方大图标储物位置宫格 ==================== */
+.expiring-direct-card {
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-radius: 18px;
+  padding: 13px 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 16px rgba(27, 48, 66, 0.04);
+}
+
+.expiring-direct-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.expiring-direct-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.expiring-direct-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: var(--paper-bg);
+  border: 1px solid var(--paper-border);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.expiring-direct-row:active {
+  transform: scale(0.98);
+}
+
+.expiring-row-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.expiring-row-thumb {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 5px rgba(27, 48, 66, 0.1));
+}
+
+.expiring-row-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.expiring-row-loc {
+  font-size: 11px;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+/* 大图标储物位置双列宫格 */
+.spatial-section-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin: 4px 2px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.spatial-places-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 24px;
+}
+
+.spatial-place-card {
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-radius: 20px;
+  padding: 18px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  box-shadow: 0 6px 20px rgba(27, 48, 66, 0.04);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.spatial-place-card:active {
+  transform: scale(0.96);
+  border-color: var(--primary);
+}
+
+.spatial-place-icon-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.spatial-place-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 4px;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spatial-place-meta {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-sub);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.spatial-place-alert-dot {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #FFF7ED;
+  color: #C2410C;
+  border: 1px solid rgba(212, 122, 66, 0.35);
+}
+
+/* 点开某个具体储物位置后的二级顶部导航栏 */
+.place-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.place-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 自定义储物位置图标选择器（无需选三大区归属） */
+.custom-icon-picker {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+  scrollbar-width: none;
+}
+.custom-icon-picker::-webkit-scrollbar { display: none; }
+
+.custom-icon-opt {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.custom-icon-opt.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
 </style>
 </head>
 <body>
@@ -1575,14 +1785,14 @@ input[type="date"].date-input {
     </section>
   </div>
 
-  <!-- ==================== 视图 2：保鲜库（日式极简双列无框悬浮展示） ==================== -->
+  <!-- ==================== 视图 2：保鲜库（一级：顶部快过期直达 + 下方大图标储物位置宫格；二级：点开具体储物格看内部陈列） ==================== -->
   <main id="view-board" class="board-shell hidden">
     <header class="board-top-bar">
-      <div class="board-brand">
+      <div class="board-brand" onclick="window.ShelfLifeApp.exitStorageLocation()" style="cursor:pointer;">
         <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20256%20256%22%20width%3D%22256%22%20height%3D%22256%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22skyBg%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23E3F2FA%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%23CBE7F7%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23B0D8F0%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22fridgeBody%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%220%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23FFFFFF%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F7FBFE%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22greenLeafGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2348B876%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2328854E%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3Cfilter%20id%3D%22airyShadow%22%20x%3D%22-15%25%22%20y%3D%22-10%25%22%20width%3D%22130%25%22%20height%3D%22135%25%22%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%2210%22%20stdDeviation%3D%2212%22%20flood-color%3D%22%231B496B%22%20flood-opacity%3D%220.14%22/%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222%22%20stdDeviation%3D%223%22%20flood-color%3D%22%231B3042%22%20flood-opacity%3D%220.06%22/%3E%0A%20%20%20%20%3C/filter%3E%0A%20%20%3C/defs%3E%0A%0A%20%20%3C%21--%20%E6%97%A5%E5%BC%8F%E6%B8%85%E7%88%BD%E6%99%B4%E7%A9%BA%E8%93%9D%E5%9C%86%E8%A7%92%E5%BA%95%E5%BA%A7%20--%3E%0A%20%20%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%22240%22%20height%3D%22240%22%20rx%3D%2256%22%20fill%3D%22url%28%23skyBg%29%22/%3E%0A%0A%20%20%3C%21--%20%E5%BA%95%E9%83%A8%E5%86%B0%E8%93%9D%E6%9F%94%E5%92%8C%E6%A4%AD%E5%9C%86%E8%90%BD%E5%BD%B1%20--%3E%0A%20%20%3Cellipse%20cx%3D%22128%22%20cy%3D%22222%22%20rx%3D%2258%22%20ry%3D%228%22%20fill%3D%22%238BBCE0%22%20opacity%3D%220.55%22/%3E%0A%0A%20%20%3C%21--%20%E4%B8%BB%E4%BD%93%EF%BC%9A%E6%97%A5%E5%BC%8F%E7%99%BD%E7%A3%81%E5%8F%8C%E9%97%A8%E5%86%B0%E7%AE%B1%20%2B%20%E6%9A%96%E7%8F%80%E9%92%9F%E8%A1%A8%E7%9B%98%20%2B%20%E7%BB%BF%E5%8F%B6%E6%8C%87%E9%92%88%20--%3E%0A%20%20%3Cg%20filter%3D%22url%28%23airyShadow%29%22%3E%0A%20%20%20%20%3C%21--%20%E5%86%B0%E7%AE%B1%E5%9C%86%E6%B6%A6%E6%9F%9C%E4%BD%93%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2258%22%20y%3D%2230%22%20width%3D%22140%22%20height%3D%22188%22%20rx%3D%2234%22%20fill%3D%22url%28%23fridgeBody%29%22%20stroke%3D%22%23C2DDF0%22%20stroke-width%3D%222.5%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E4%B8%8A%E4%B8%8B%E9%97%A8%E6%9E%81%E7%AE%80%E6%B0%B4%E5%B9%B3%E5%88%86%E7%BC%9D%E7%BA%BF%20--%3E%0A%20%20%20%20%3Cline%20x1%3D%2260%22%20y1%3D%2292%22%20x2%3D%22196%22%20y2%3D%2292%22%20stroke%3D%22%23D8EAF6%22%20stroke-width%3D%223%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E5%B7%A6%E4%BE%A7%E4%B8%A4%E6%9E%9A%E6%9A%96%E6%9C%A8%E9%87%91%E6%9E%81%E7%AE%80%E7%AB%96%E6%8A%8A%E6%89%8B%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2276%22%20y%3D%2252%22%20width%3D%227%22%20height%3D%2224%22%20rx%3D%223.5%22%20fill%3D%22%23C98E4E%22/%3E%0A%20%20%20%20%3Crect%20x%3D%2276%22%20y%3D%22108%22%20width%3D%227%22%20height%3D%2236%22%20rx%3D%223.5%22%20fill%3D%22%23C98E4E%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E8%9E%8D%E5%90%88%E6%A0%B8%E5%BF%83%EF%BC%9A%E5%86%B0%E7%AE%B1%E4%B8%BB%E9%97%A8%E4%B8%8A%E7%9A%84%E3%80%8C%E9%B2%9C%E6%9C%9F%E6%97%B6%E8%AE%A1%E3%80%8D%E9%92%9F%E8%A1%A8%E7%9B%98%EF%BC%88%E6%9A%96%E7%90%A5%E7%8F%80%E9%87%91%E8%A1%A8%E5%9C%88%20%2B%20%E7%BF%A0%E7%BB%BF%E9%B2%9C%E5%8F%B6%EF%BC%89%20--%3E%0A%20%20%20%20%3Cg%20transform%3D%22translate%28132%2C%20156%29%22%3E%0A%20%20%20%20%20%20%3C%21--%20%E6%97%B6%E8%AE%A1%E6%9A%96%E7%99%BD%E5%BA%95%E7%9B%98%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%2242%22%20fill%3D%22%23FFFDF8%22%20stroke%3D%22%23EFE4D2%22%20stroke-width%3D%222.5%22/%3E%0A%20%20%20%20%20%20%3C%21--%2012%E7%82%B9%E3%80%816%E7%82%B9%E3%80%819%E7%82%B9%E6%9A%96%E8%89%B2%E5%88%BB%E5%BA%A6%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%22-33%22%20r%3D%222.2%22%20fill%3D%22%23C9A87C%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22-33%22%20cy%3D%220%22%20r%3D%222.2%22%20fill%3D%22%23C9A87C%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%2233%22%20r%3D%222.2%22%20fill%3D%22%23C9A87C%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E6%9A%96%E7%90%A5%E7%8F%80%E6%A9%99%E9%87%91%E9%92%9F%E8%A1%A8%E5%80%92%E8%AE%A1%E6%97%B6%E5%9C%86%E5%BC%A7%20%28%E4%B8%8E%E8%93%9D%E8%89%B2%E8%83%8C%E6%99%AF%E5%BD%A2%E6%88%90%E6%B8%A9%E6%9A%96%E8%B7%B3%E8%89%B2%E5%AF%B9%E6%AF%94%29%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%20-42%20A%2042%2042%200%201%201%20-36.37%2021%22%20fill%3D%22none%22%20stroke%3D%22%23E08A3C%22%20stroke-width%3D%226.5%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E6%B7%B1%E7%82%AD%E8%A4%90%E5%88%86%E9%92%88%20%28%E6%8C%87%E5%90%9112%E7%82%B9%29%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%22-24%22%20stroke%3D%22%232D3134%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E5%8C%96%E4%BD%9C%E6%97%B6%E9%92%88%E7%9A%84%E7%BF%A0%E7%BB%BF%E8%89%B2%E9%B2%9C%E5%8F%B6%20%28%E6%8C%87%E5%90%91%E5%8F%B3%E4%BE%A7%EF%BC%8C%E5%B8%A6%E5%8F%B6%E8%84%89%29%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%200%20C%2010%20-12%2026%20-12%2033%200%20C%2026%2012%2010%2012%200%200%20Z%22%20fill%3D%22url%28%23greenLeafGrad%29%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%205%200%20H%2024%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.8%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E4%B8%AD%E5%BF%83%E8%BD%B4%E8%8A%AF%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%224.5%22%20fill%3D%22%232D3134%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E" alt="赏味志" />
         <div style="min-width:0;">
-          <div class="board-title">赏味志</div>
-          <div class="board-sub" id="boardSubtitleStats">点选物品可添加开封日期与开封后限期</div>
+          <div class="board-title">赏味志 · 保鲜库</div>
+          <div class="board-sub" id="boardSubtitleStats">先选储物空间 · 再看格内物品</div>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
@@ -1596,37 +1806,58 @@ input[type="date"].date-input {
       </div>
     </header>
 
-    <!-- 改进 A：保鲜库顶部临期主动提醒横幅（有剩余<=3天或过期物品时自动浮现） -->
-    <div id="boardExpiryBanner" class="expiry-alert-banner hidden" onclick="window.ShelfLifeApp.setZoneFilter('alert')">
-      <span id="boardExpiryText">临期提醒</span>
-      <span style="white-space:nowrap;">优先处理 ›</span>
-    </div>
-
-    <!-- 极简分区筛选栏 -->
-    <div class="minimal-zone-bar" id="boardZoneTabs">
-      <button type="button" class="zone-pill active" data-zone="all" onclick="window.ShelfLifeApp.setZoneFilter('all')">全部 <span id="statCountAll"></span></button>
-      <button type="button" class="zone-pill" data-zone="fridge" onclick="window.ShelfLifeApp.setZoneFilter('fridge')">冰箱 <span id="statCountFridge"></span></button>
-      <button type="button" class="zone-pill" data-zone="cabinet" onclick="window.ShelfLifeApp.setZoneFilter('cabinet')">储物柜 <span id="statCountCabinet"></span></button>
-      <button type="button" class="zone-pill" data-zone="care" onclick="window.ShelfLifeApp.setZoneFilter('care')">护肤药箱</button>
-      <button type="button" class="zone-pill" data-zone="opened" onclick="window.ShelfLifeApp.setZoneFilter('opened')">已开封</button>
-      <button type="button" class="zone-pill" data-zone="alert" onclick="window.ShelfLifeApp.setZoneFilter('alert')">临期提醒 <span id="statCountAlert"></span></button>
-      <button type="button" class="zone-pill" data-zone="consumed" onclick="window.ShelfLifeApp.setZoneFilter('consumed')">已用完</button>
-    </div>
-
+    <!-- 顶部全局搜索框（在一级总览或二级格内均可随时搜索） -->
     <div class="board-search-row">
-      <input id="boardSearchInput" type="search" class="text-input" style="flex:1;min-width:0;" placeholder="搜索物品名称或存放位置..." oninput="window.ShelfLifeApp.renderBoard()" />
-      <select id="boardSortSelect" class="select-input" style="width:112px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
+      <input id="boardSearchInput" type="search" class="text-input" style="flex:1;min-width:0;" placeholder="搜索全屋物品名称或备注..." oninput="window.ShelfLifeApp.onBoardSearchInput()" />
+      <select id="boardSortSelect" class="select-input hidden" style="width:116px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
         <option value="expiry">按剩余天数</option>
         <option value="recent">按最新录入</option>
-        <option value="storage">按存放位置</option>
       </select>
-      <button type="button" id="btnBoardViewMode" class="secondary-btn" style="height:39px;border-radius:10px;padding:0 10px;" onclick="window.ShelfLifeApp.toggleBoardViewMode()" title="切换双列平铺或分层抽屉视图">
-        分层视图
-      </button>
     </div>
 
-    <!-- 双列无框悬浮实物网格 -->
-    <div id="boardItemsList" class="sticker-wall-grid"></div>
+    <!-- ===== 一级画面：顶部快要过期物品名字直达 + 下方大图标储物位置宫格 ===== -->
+    <div id="boardSpatialHome">
+      <!-- 顶部：快要过期的那几个物品名字直达区 -->
+      <section id="expiringDirectCard" class="expiring-direct-card">
+        <div class="expiring-direct-head">
+          <span>近期快要过期 · 优先享用</span>
+          <span id="expiringCountBadge" style="font-size:11.5px;color:var(--primary);font-weight:600;"></span>
+        </div>
+        <div id="expiringDirectList" class="expiring-direct-list"></div>
+      </section>
+
+      <!-- 下方：大图标对应每一个具体储物位置 -->
+      <div class="spatial-section-label">
+        <span>选择储物位置打开查看</span>
+        <span style="font-size:11.5px;color:var(--primary);cursor:pointer;font-weight:600;" onclick="window.ShelfLifeApp.switchTab('settings')">+ 添加/管理位置 ›</span>
+      </div>
+      <div id="spatialPlacesGrid" class="spatial-places-grid"></div>
+    </div>
+
+    <!-- ===== 二级画面：点进某个具体储物位置后，展示该位置内的双列无框实物陈列 ===== -->
+    <div id="boardPlaceDetailView" class="hidden">
+      <div class="place-detail-header">
+        <button type="button" class="secondary-btn" style="height:34px;padding:0 11px;" onclick="window.ShelfLifeApp.exitStorageLocation()">
+          ‹ 返回位置
+        </button>
+        <div class="place-detail-title" id="activePlaceHeaderTitle">
+          <span>储物位置</span>
+        </div>
+        <button type="button" id="btnSnapToActivePlace" class="secondary-btn" style="height:34px;padding:0 11px;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.3);font-weight:600;" onclick="window.ShelfLifeApp.snapForActivePlace()">
+          + 拍入此格
+        </button>
+      </div>
+
+      <!-- 格内短胶囊筛选（仅3项，绝不超长） -->
+      <div class="minimal-zone-bar" id="boardZoneTabs">
+        <button type="button" class="zone-pill active" data-zone="all" onclick="window.ShelfLifeApp.setZoneFilter('all')">全部物品 <span id="statCountAll"></span></button>
+        <button type="button" class="zone-pill" data-zone="opened" onclick="window.ShelfLifeApp.setZoneFilter('opened')">已开封</button>
+        <button type="button" class="zone-pill" data-zone="alert" onclick="window.ShelfLifeApp.setZoneFilter('alert')">快过期 <span id="statCountAlert"></span></button>
+      </div>
+
+      <!-- 原先的保鲜库双列无框白边实物陈列 -->
+      <div id="boardItemsList" class="sticker-wall-grid"></div>
+    </div>
   </main>
 
   <!-- ==================== 视图 3：我的设置（储物位置管理 & 双端云同步） ==================== -->
@@ -1644,31 +1875,28 @@ input[type="date"].date-input {
     <!-- 卡片 1：自定义与启停储物位置管理 -->
     <section class="glass-card">
       <div class="form-label" style="font-size:13.5px;color:var(--text-main);margin-bottom:8px;">
-        <span>储物方式管理（可自由开启/停用或新增）</span>
+        <span>储物位置管理（自由开启/停用或新增）</span>
       </div>
       <div style="font-size:11.5px;color:var(--text-sub);margin-bottom:10px;">
-        点击右侧按钮可控制该储物位置是否在录入面板中显示；你也可以在下方添加自己的专属储物空间。
+        启用的储物位置会以大图标展示在保鲜库首页；你也可以直接添加家里的任意专属柜格（无需选大区归属）。
       </div>
 
       <div id="storageManageList" class="storage-manage-list"></div>
 
-      <!-- 新增自定义储物位置表单 -->
+      <!-- 新增自定义储物位置表单（无需选三大区，直接填名字+点选图标） -->
       <div class="add-storage-box">
-        <div class="form-label" style="margin-bottom:8px;">
+        <div class="form-label" style="margin-bottom:6px;">
           <span>+ 添加自定义储物位置</span>
         </div>
-        <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;margin-bottom:8px;">
-          <input id="customStorageNameInput" type="text" class="text-input" placeholder="名称 (如：红酒柜 / 零食箱)" />
-          <select id="customStorageZoneSelect" class="select-input">
-            <option value="cabinet">归属：储物柜区</option>
-            <option value="fridge">归属：冰箱区</option>
-            <option value="care">归属：护肤药箱区</option>
-          </select>
+        <div style="font-size:11px;color:var(--text-sub);margin-bottom:4px;">点选代表图标：</div>
+        <div id="customIconPicker" class="custom-icon-picker"></div>
+        <div style="margin-bottom:8px;">
+          <input id="customStorageNameInput" type="text" class="text-input" placeholder="输入位置名称 (如：饮料冰箱 / 零食柜 / 猫粮桶)" />
         </div>
         <div class="input-action-row">
-          <input id="customStorageHintInput" type="text" class="text-input" placeholder="温度或备注说明 (选填，如：12°C恒温 / 密封)" />
-          <button type="button" class="secondary-btn" style="background:var(--text-main);color:var(--paper-bg);border-color:var(--text-main);" onclick="window.ShelfLifeApp.addCustomStorage()">
-            + 添加
+          <input id="customStorageHintInput" type="text" class="text-input" placeholder="备注说明 (选填，如：客厅边柜 / 密封防潮)" />
+          <button type="button" class="secondary-btn" style="background:var(--primary);color:#FFFFFF;border-color:var(--primary);font-weight:600;" onclick="window.ShelfLifeApp.addCustomStorage()">
+            + 添加位置
           </button>
         </div>
       </div>
@@ -3412,7 +3640,8 @@ window.ShelfLifeApp = (function () {
 
   let currentTab = settings.launchTab || 'camera';
   let currentZoneFilter = 'all';
-  let boardViewMode = settings.boardViewMode || 'grid'; // 'grid' | 'drawer'
+  let selectedPlaceId = null; // null = 一级储物位置大图标总览页；非null = 二级某具体储物位置内物品陈列
+  let customSelectedIconType = 'cabinet_room';
   let videoStream = null;
   let activeSimKind = 'milk';
 
@@ -4035,12 +4264,14 @@ window.ShelfLifeApp = (function () {
     document.getElementById('captureResultOverlay').classList.add('hidden');
     currentStickerDataUrl = '';
     updateCameraBadgeCount();
+    selectedPlaceId = newSelectedStorage;
+    currentZoneFilter = 'all';
     switchTab('board');
-    showToast('已存入「' + itemName + '」，后续点开可登记开封限期');
+    showToast('已存入「' + locInfo.name + ' · ' + itemName + '」');
     triggerSilentAutoSync();
   }
 
-  // ==================== 改进 A：临期主动提醒横幅 + 原生通知推送 ====================
+  // ==================== 改进 A + v3.8：临期主动提醒与两级空间行为轨迹 ====================
   function updateExpiryAlertsAndNotify(activeItems) {
     const urgentItems = [];
     (activeItems || []).forEach((it) => {
@@ -4054,12 +4285,9 @@ window.ShelfLifeApp = (function () {
 
     const camBanner = document.getElementById('camExpiryBanner');
     const camText = document.getElementById('camExpiryText');
-    const boardBanner = document.getElementById('boardExpiryBanner');
-    const boardText = document.getElementById('boardExpiryText');
 
     if (urgentItems.length === 0) {
       if (camBanner) camBanner.classList.add('hidden');
-      if (boardBanner) boardBanner.classList.add('hidden');
       return;
     }
 
@@ -4072,12 +4300,7 @@ window.ShelfLifeApp = (function () {
       camText.textContent = msg;
       camBanner.classList.remove('hidden');
     }
-    if (boardBanner && boardText) {
-      boardText.textContent = msg;
-      boardBanner.classList.remove('hidden');
-    }
 
-    // 每日首次检测到临期物品时，触发安卓原生通知或浏览器通知
     try {
       const todayKey = Store.todayStr();
       const lastNotified = localStorage.getItem('shelflife_last_notified_day');
@@ -4094,23 +4317,41 @@ window.ShelfLifeApp = (function () {
   }
 
   function jumpToExpiringItems() {
+    selectedPlaceId = null;
     switchTab('board');
-    setZoneFilter('alert');
   }
 
-  function toggleBoardViewMode() {
-    boardViewMode = boardViewMode === 'drawer' ? 'grid' : 'drawer';
-    settings.boardViewMode = boardViewMode;
-    Store.saveSettings(settings);
+  function enterStorageLocation(placeId) {
+    selectedPlaceId = placeId;
+    currentZoneFilter = 'all';
+    document.querySelectorAll('#boardZoneTabs .zone-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-zone') === 'all');
+    });
     renderBoard();
-    showToast(boardViewMode === 'drawer' ? '已切换为「按储物格分层视图」' : '已切换为「双列平铺视图」');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function quickCameraForStorage(locId) {
-    selectNewStorage(locId);
-    const loc = Store.getStorageInfo(locId, store);
-    switchTab('camera');
-    showToast('已选定存入「' + loc.name + '」，请拍照');
+  function exitStorageLocation() {
+    selectedPlaceId = null;
+    const sInput = document.getElementById('boardSearchInput');
+    if (sInput) sInput.value = '';
+    renderBoard();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function snapForActivePlace() {
+    if (selectedPlaceId && selectedPlaceId !== '__all_active__' && selectedPlaceId !== '__consumed__') {
+      selectNewStorage(selectedPlaceId);
+      const loc = Store.getStorageInfo(selectedPlaceId, store);
+      switchTab('camera');
+      showToast('已选定存入「' + loc.name + '」，请拍照');
+    } else {
+      switchTab('camera');
+    }
+  }
+
+  function onBoardSearchInput() {
+    renderBoard();
   }
 
   function setZoneFilter(zone) {
@@ -4126,46 +4367,178 @@ window.ShelfLifeApp = (function () {
     const consumedItems = (store.items || []).filter((it) => it && it.status === 'consumed');
 
     updateExpiryAlertsAndNotify(activeItems);
-
-    const viewBtn = document.getElementById('btnBoardViewMode');
-    if (viewBtn) {
-      viewBtn.textContent = boardViewMode === 'drawer' ? '双列视图' : '分层视图';
-    }
-
-    let fridgeCount = 0;
-    let cabinetCount = 0;
-    let alertCount = 0;
-
-    activeItems.forEach((it) => {
-      const st = Store.computeItemStatus(it, store);
-      if (st.activeStorage.zone === 'fridge') fridgeCount++;
-      if (st.activeStorage.zone === 'cabinet') cabinetCount++;
-      if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') alertCount++;
-    });
-
-    const elAll = document.getElementById('statCountAll');
-    const elFridge = document.getElementById('statCountFridge');
-    const elCab = document.getElementById('statCountCabinet');
-    const elAlert = document.getElementById('statCountAlert');
-    if (elAll) elAll.textContent = activeItems.length || '';
-    if (elFridge) elFridge.textContent = fridgeCount || '';
-    if (elCab) elCab.textContent = cabinetCount || '';
-    if (elAlert) elAlert.textContent = alertCount || '';
-
     updateCameraBadgeCount();
 
     const query = ((document.getElementById('boardSearchInput') || {}).value || '').trim().toLowerCase();
-    const sortBy = ((document.getElementById('boardSortSelect') || {}).value) || 'expiry';
+    const sortSelect = document.getElementById('boardSortSelect');
+    const sortBy = (sortSelect && sortSelect.value) || 'expiry';
 
-    let pool = currentZoneFilter === 'consumed' ? consumedItems : activeItems;
-    pool = pool.filter((it) => {
+    const homeEl = document.getElementById('boardSpatialHome');
+    const detailEl = document.getElementById('boardPlaceDetailView');
+
+    // 当处于一级空间总览（未点进某个储物位置，且搜索框为空）
+    if (!selectedPlaceId && !query) {
+      if (homeEl) homeEl.classList.remove('hidden');
+      if (detailEl) detailEl.classList.add('hidden');
+      if (sortSelect) sortSelect.classList.add('hidden');
+
+      // 1. 渲染顶部「快要过期的那几个物品名字」直达区 (daysLeft <= 7)
+      const expiringSoon = [];
+      activeItems.forEach((it) => {
+        const st = Store.computeItemStatus(it, store);
+        if (st.daysLeft !== null && st.daysLeft <= 7) {
+          expiringSoon.push({ it, st });
+        }
+      });
+      expiringSoon.sort((a, b) => (a.st.daysLeft || 0) - (b.st.daysLeft || 0));
+
+      const expBadge = document.getElementById('expiringCountBadge');
+      const expList = document.getElementById('expiringDirectList');
+      if (expBadge) {
+        expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件需优先享用` : '全部状态良好';
+      }
+      if (expList) {
+        if (expiringSoon.length === 0) {
+          expList.innerHTML = `
+            <div style="font-size:12px;color:var(--text-sub);padding:6px 2px;">
+              目前没有 7 天内快要过期的物品，各储物空间保鲜状态良好。
+            </div>
+          `;
+        } else {
+          expList.innerHTML = expiringSoon.slice(0, 6).map(({ it, st }) => {
+            const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+            const qtyStr = qty > 1 ? ` ×${qty}` : '';
+            return `
+              <div class="expiring-direct-row" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
+                <div class="expiring-row-left">
+                  <img class="expiring-row-thumb" src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
+                  <div style="min-width:0;">
+                    <div class="expiring-row-name">${escapeHtml(it.name)}${qtyStr}</div>
+                    <div class="expiring-row-loc">位于：${escapeHtml(st.activeStorage.name)}${st.isOpened ? ' · 已开封' : ''}</div>
+                  </div>
+                </div>
+                <div class="sticker-item-sub urgency-${st.urgency}" style="flex-shrink:0;">
+                  <span class="dot"></span>
+                  <span>${st.statusText}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // 2. 渲染下方「大图标对应每一个具体储物位置」宫格
+      const enabledLocs = Store.getEnabledStorageLocations(store).slice();
+      const locStatsMap = new Map();
+      enabledLocs.forEach((loc) => {
+        locStatsMap.set(loc.id, { loc, count: 0, urgentCount: 0 });
+      });
+
+      activeItems.forEach((it) => {
+        const st = Store.computeItemStatus(it, store);
+        const lid = st.activeStorage.id;
+        if (!locStatsMap.has(lid)) {
+          locStatsMap.set(lid, { loc: st.activeStorage, count: 0, urgentCount: 0 });
+        }
+        const entry = locStatsMap.get(lid);
+        entry.count++;
+        if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') {
+          entry.urgentCount++;
+        }
+      });
+
+      const gridEl = document.getElementById('spatialPlacesGrid');
+      if (gridEl) {
+        const placeCardsHtml = Array.from(locStatsMap.values()).map(({ loc, count, urgentCount }) => {
+          const alertDotHtml = urgentCount > 0
+            ? `<span class="spatial-place-alert-dot">${urgentCount}件临期</span>`
+            : '';
+          return `
+            <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('${loc.id}')">
+              ${alertDotHtml}
+              <div class="spatial-place-icon-circle">
+                ${getVectorIconSvg(loc.iconType, 28)}
+              </div>
+              <div class="spatial-place-title">${escapeHtml(loc.name)}</div>
+              <div class="spatial-place-meta">
+                <span>${count > 0 ? `${count} 件物品` : '空置 · 点击查看'}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const summaryCardsHtml = `
+          <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('__all_active__')">
+            <div class="spatial-place-icon-circle" style="background:var(--paper-subtle);color:var(--text-main);">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
+            <div class="spatial-place-title">全部在库物品</div>
+            <div class="spatial-place-meta">共 ${activeItems.length} 件</div>
+          </div>
+          <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('__consumed__')">
+            <div class="spatial-place-icon-circle" style="background:var(--paper-subtle);color:var(--text-sub);">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <div class="spatial-place-title">已吃完 / 归档</div>
+            <div class="spatial-place-meta">${consumedItems.length} 件记录</div>
+          </div>
+        `;
+
+        gridEl.innerHTML = placeCardsHtml + summaryCardsHtml;
+      }
+      return;
+    }
+
+    // ===== 二级画面：进入某个具体储物位置后（或正在全局搜索），展示原先的双列无框贴纸陈列 =====
+    if (homeEl) homeEl.classList.add('hidden');
+    if (detailEl) detailEl.classList.remove('hidden');
+    if (sortSelect) sortSelect.classList.remove('hidden');
+
+    const headerTitleEl = document.getElementById('activePlaceHeaderTitle');
+    const snapBtn = document.getElementById('btnSnapToActivePlace');
+    const zoneTabs = document.getElementById('boardZoneTabs');
+
+    let basePool = activeItems;
+    if (selectedPlaceId === '__consumed__') {
+      basePool = consumedItems;
+      if (headerTitleEl) headerTitleEl.innerHTML = `<span>已吃完 / 用完归档 (${consumedItems.length})</span>`;
+      if (snapBtn) snapBtn.classList.add('hidden');
+      if (zoneTabs) zoneTabs.classList.add('hidden');
+    } else if (selectedPlaceId && selectedPlaceId !== '__all_active__') {
+      const locInfo = Store.getStorageInfo(selectedPlaceId, store);
+      basePool = activeItems.filter((it) => Store.computeItemStatus(it, store).activeStorage.id === selectedPlaceId);
+      if (headerTitleEl) {
+        headerTitleEl.innerHTML = `<span class="svg-ico">${getVectorIconSvg(locInfo.iconType, 18)}</span><span>${escapeHtml(locInfo.name)} (${basePool.length})</span>`;
+      }
+      if (snapBtn) snapBtn.classList.remove('hidden');
+      if (zoneTabs) zoneTabs.classList.remove('hidden');
+    } else {
+      if (headerTitleEl) {
+        headerTitleEl.innerHTML = `<span>${query ? '搜索结果' : '全部在库物品'} (${activeItems.length})</span>`;
+      }
+      if (snapBtn) snapBtn.classList.remove('hidden');
+      if (zoneTabs) zoneTabs.classList.remove('hidden');
+    }
+
+    let alertCountInPlace = 0;
+    basePool.forEach((it) => {
       const st = Store.computeItemStatus(it, store);
-      if (currentZoneFilter === 'fridge' && st.activeStorage.zone !== 'fridge') return false;
-      if (currentZoneFilter === 'cabinet' && st.activeStorage.zone !== 'cabinet') return false;
-      if (currentZoneFilter === 'care' && st.activeStorage.zone !== 'care') return false;
-      if (currentZoneFilter === 'opened' && !st.isOpened) return false;
-      if (currentZoneFilter === 'alert' && st.urgency === 'good') return false;
+      if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') {
+        alertCountInPlace++;
+      }
+    });
 
+    const elAll = document.getElementById('statCountAll');
+    const elAlert = document.getElementById('statCountAlert');
+    if (elAll) elAll.textContent = basePool.length || '';
+    if (elAlert) elAlert.textContent = alertCountInPlace || '';
+
+    let pool = basePool.filter((it) => {
+      const st = Store.computeItemStatus(it, store);
+      if (selectedPlaceId !== '__consumed__') {
+        if (currentZoneFilter === 'opened' && !st.isOpened) return false;
+        if (currentZoneFilter === 'alert' && st.urgency === 'good') return false;
+      }
       if (query) {
         const hay = [it.name, it.note, st.activeStorage.name, st.initialStorage.name].join(' ').toLowerCase();
         if (!hay.includes(query)) return false;
@@ -4181,82 +4554,24 @@ window.ShelfLifeApp = (function () {
         const db = sb.daysLeft === null ? 99999 : sb.daysLeft;
         return da - db;
       }
-      if (sortBy === 'storage') {
-        return sa.activeStorageId.localeCompare(sb.activeStorageId);
-      }
       return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
     });
 
     const listEl = document.getElementById('boardItemsList');
     if (!listEl) return;
+    listEl.className = 'sticker-wall-grid';
 
     if (pool.length === 0) {
-      listEl.className = 'sticker-wall-grid';
       listEl.innerHTML = `
-        <div style="grid-column:1/-1;text-align:center;padding:56px 16px;">
-          <div style="font-size:14.5px;font-weight:600;color:var(--text-main);margin-bottom:6px;">该分类下暂无物品</div>
-          <div style="font-size:12px;color:var(--text-sub);margin-bottom:18px;">点击下方「拍新物品」全屏拍摄，自动提取中心物品</div>
-          <button type="button" class="primary-submit-btn" style="max-width:180px;margin:0 auto;" onclick="window.ShelfLifeApp.switchTab('camera')">拍新物品</button>
+        <div style="grid-column:1/-1;text-align:center;padding:48px 16px;">
+          <div style="font-size:14.5px;font-weight:600;color:var(--text-main);margin-bottom:6px;">这里还没有存放物品</div>
+          <div style="font-size:12px;color:var(--text-sub);margin-bottom:18px;">点击下方按钮可以直接拍照放入此位置</div>
+          <button type="button" class="primary-submit-btn" style="max-width:190px;margin:0 auto;" onclick="window.ShelfLifeApp.snapForActivePlace()">+ 拍新物品放入此处</button>
         </div>
       `;
       return;
     }
 
-    // 改进 D：分层抽屉视图（像拉开冰箱/储物柜每一层一样按位置归类展示）
-    if (boardViewMode === 'drawer') {
-      listEl.className = 'drawer-shelf-list';
-      const groupsMap = new Map();
-      pool.forEach((it) => {
-        const st = Store.computeItemStatus(it, store);
-        const locId = st.activeStorage.id;
-        if (!groupsMap.has(locId)) {
-          groupsMap.set(locId, { loc: st.activeStorage, list: [] });
-        }
-        groupsMap.get(locId).list.push({ it, st });
-      });
-
-      listEl.innerHTML = Array.from(groupsMap.values()).map((grp) => {
-        const itemsHtml = grp.list.map(({ it, st }) => {
-          const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
-          const qtyHtml = qty > 1 ? `<span class="qty-floating-badge">×${qty}</span>` : '';
-          const stampHtml = st.isOpened ? `<span class="opened-stamp-badge">已开封</span>` : '';
-          return `
-            <div class="drawer-mini-item" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
-              <div class="drawer-mini-fig">
-                <img src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
-                ${qtyHtml}
-                ${stampHtml}
-              </div>
-              <div class="drawer-mini-name">${escapeHtml(it.name)}</div>
-              <div class="sticker-item-sub urgency-${st.urgency}" style="font-size:10px;padding:1.5px 6px;">
-                <span class="dot"></span>
-                <span>${st.statusText}</span>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        return `
-          <section class="drawer-shelf-card">
-            <div class="drawer-shelf-header">
-              <div class="drawer-shelf-title">
-                <span class="svg-ico">${getVectorIconSvg(grp.loc.iconType, 18)}</span>
-                <span>${escapeHtml(grp.loc.name)}</span>
-                <span class="drawer-shelf-count">${grp.list.length} 件</span>
-              </div>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.quickCameraForStorage('${grp.loc.id}')">+ 拍入此格</button>
-            </div>
-            <div class="drawer-shelf-grid">
-              ${itemsHtml}
-            </div>
-          </section>
-        `;
-      }).join('');
-      return;
-    }
-
-    // 默认：双列无框大贴纸平铺视图
-    listEl.className = 'sticker-wall-grid';
     listEl.innerHTML = pool.map((it) => {
       const st = Store.computeItemStatus(it, store);
       const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
@@ -4572,8 +4887,36 @@ window.ShelfLifeApp = (function () {
     });
   }
 
-  // ==================== 储物位置自定义与启停管理 ====================
+  // ==================== 储物位置自定义与启停管理（无需选大区归属，直接填名字+选图标） ====================
+  const ICON_TYPES = [
+    'cabinet_room',
+    'fridge_cold',
+    'fridge_freeze',
+    'fridge_fresh',
+    'cabinet_kitchen',
+    'cabinet_dark',
+    'care_vanity',
+    'care_med',
+    'care_bath'
+  ];
+
+  function renderCustomIconPicker() {
+    const picker = document.getElementById('customIconPicker');
+    if (!picker) return;
+    picker.innerHTML = ICON_TYPES.map((type) => `
+      <button type="button" class="custom-icon-opt ${customSelectedIconType === type ? 'active' : ''}" onclick="window.ShelfLifeApp.selectCustomIconType('${type}')">
+        ${getVectorIconSvg(type, 20)}
+      </button>
+    `).join('');
+  }
+
+  function selectCustomIconType(type) {
+    customSelectedIconType = type;
+    renderCustomIconPicker();
+  }
+
   function renderStorageManageList() {
+    renderCustomIconPicker();
     const listEl = document.getElementById('storageManageList');
     if (!listEl) return;
     if (!Array.isArray(store.disabledStorageIds)) store.disabledStorageIds = [];
@@ -4591,7 +4934,7 @@ window.ShelfLifeApp = (function () {
             <div class="svg-ico">${getVectorIconSvg(loc.iconType, 20)}</div>
             <div style="min-width:0;">
               <div class="storage-manage-title">${escapeHtml(loc.name)} ${isCustom ? '<span style="font-size:10px;color:var(--primary);font-weight:500;">(自定义)</span>' : ''}</div>
-              <div class="storage-manage-sub">${escapeHtml(loc.zoneName || '')} · ${escapeHtml(loc.tempHint || '')}</div>
+              <div class="storage-manage-sub">${escapeHtml(loc.tempHint || '自定义储物空间')}</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -4621,7 +4964,6 @@ window.ShelfLifeApp = (function () {
     store.storageConfigUpdatedAt = Date.now();
     Store.saveStore(store);
 
-    // 若当前新建表单选中的位置被停用，自动切到第一个启用的位置
     const enabledAfter = Store.getEnabledStorageLocations(store);
     if (!enabledAfter.some((s) => s.id === newSelectedStorage)) {
       newSelectedStorage = enabledAfter[0].id;
@@ -4633,33 +4975,25 @@ window.ShelfLifeApp = (function () {
 
   function addCustomStorage() {
     const nameIn = document.getElementById('customStorageNameInput');
-    const zoneSel = document.getElementById('customStorageZoneSelect');
     const hintIn = document.getElementById('customStorageHintInput');
     const rawName = (nameIn ? nameIn.value : '').trim();
     if (!rawName) {
       showToast('请输入自定义储物位置名称');
       return;
     }
-    const zone = (zoneSel ? zoneSel.value : 'cabinet') || 'cabinet';
-    const zoneMap = {
-      fridge: { zoneName: '冰箱区', color: '#4A6B7C', bgLight: '#EBF0F2', iconType: 'fridge_cold' },
-      cabinet: { zoneName: '储物柜', color: '#8C6D46', bgLight: '#F4EFE6', iconType: 'cabinet_room' },
-      care: { zoneName: '护肤药箱', color: '#8E5B66', bgLight: '#F5ECEE', iconType: 'care_vanity' }
-    };
-    const meta = zoneMap[zone] || zoneMap.cabinet;
-    const rawHint = (hintIn ? hintIn.value : '').trim() || meta.zoneName;
+    const rawHint = (hintIn ? hintIn.value : '').trim() || '自定义储物位置';
 
     if (!Array.isArray(store.customStorages)) store.customStorages = [];
     const newLoc = {
       id: 'custom_loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-      zone,
-      zoneName: meta.zoneName,
+      zone: 'custom',
+      zoneName: '自定义',
       name: rawName,
-      shortName: rawName.slice(0, 4),
+      shortName: rawName.slice(0, 5),
       tempHint: rawHint,
-      color: meta.color,
-      bgLight: meta.bgLight,
-      iconType: meta.iconType,
+      color: '#2E82C4',
+      bgLight: '#E3F1FC',
+      iconType: customSelectedIconType || 'cabinet_room',
       isCustom: true,
       updatedAt: Date.now()
     };
@@ -4926,6 +5260,10 @@ window.ShelfLifeApp = (function () {
   }
 
   function switchTab(tab) {
+    // 点击底部「保鲜库」按钮时，若已在保鲜库二级格内，再次点击直接回到一级储物位置总览页
+    if (tab === 'board' && currentTab === 'board' && selectedPlaceId) {
+      selectedPlaceId = null;
+    }
     currentTab = tab;
     document.getElementById('captureResultOverlay').classList.add('hidden');
     document.getElementById('view-camera').classList.toggle('hidden', tab !== 'camera');
@@ -5002,8 +5340,11 @@ window.ShelfLifeApp = (function () {
     quickDecrementItem,
     consumeOneFromModal,
     jumpToExpiringItems,
-    toggleBoardViewMode,
-    quickCameraForStorage,
+    enterStorageLocation,
+    exitStorageLocation,
+    snapForActivePlace,
+    onBoardSearchInput,
+    selectCustomIconType,
     quickToggleConsume,
     toggleConsumeCurrentItem,
     deleteCurrentItem,

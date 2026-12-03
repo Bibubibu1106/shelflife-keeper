@@ -1361,3 +1361,213 @@ input[type="date"].date-input {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ==================== v3.8 空间行为轨迹：顶部快过期直达 + 下方大图标储物位置宫格 ==================== */
+.expiring-direct-card {
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-radius: 18px;
+  padding: 13px 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 16px rgba(27, 48, 66, 0.04);
+}
+
+.expiring-direct-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.expiring-direct-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.expiring-direct-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: var(--paper-bg);
+  border: 1px solid var(--paper-border);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.expiring-direct-row:active {
+  transform: scale(0.98);
+}
+
+.expiring-row-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1;
+}
+
+.expiring-row-thumb {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 5px rgba(27, 48, 66, 0.1));
+}
+
+.expiring-row-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.expiring-row-loc {
+  font-size: 11px;
+  color: var(--text-sub);
+  white-space: nowrap;
+}
+
+/* 大图标储物位置双列宫格 */
+.spatial-section-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-sub);
+  margin: 4px 2px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.spatial-places-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-bottom: 24px;
+}
+
+.spatial-place-card {
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-radius: 20px;
+  padding: 18px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  box-shadow: 0 6px 20px rgba(27, 48, 66, 0.04);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.spatial-place-card:active {
+  transform: scale(0.96);
+  border-color: var(--primary);
+}
+
+.spatial-place-icon-circle {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.spatial-place-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 4px;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spatial-place-meta {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-sub);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.spatial-place-alert-dot {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #FFF7ED;
+  color: #C2410C;
+  border: 1px solid rgba(212, 122, 66, 0.35);
+}
+
+/* 点开某个具体储物位置后的二级顶部导航栏 */
+.place-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--paper-card);
+  border: 1px solid var(--paper-border);
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.place-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 自定义储物位置图标选择器（无需选三大区归属） */
+.custom-icon-picker {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 0 8px;
+  scrollbar-width: none;
+}
+.custom-icon-picker::-webkit-scrollbar { display: none; }
+
+.custom-icon-opt {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.custom-icon-opt.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}

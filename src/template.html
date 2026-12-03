@@ -210,14 +210,14 @@
     </section>
   </div>
 
-  <!-- ==================== 视图 2：保鲜库（日式极简双列无框悬浮展示） ==================== -->
+  <!-- ==================== 视图 2：保鲜库（一级：顶部快过期直达 + 下方大图标储物位置宫格；二级：点开具体储物格看内部陈列） ==================== -->
   <main id="view-board" class="board-shell hidden">
     <header class="board-top-bar">
-      <div class="board-brand">
+      <div class="board-brand" onclick="window.ShelfLifeApp.exitStorageLocation()" style="cursor:pointer;">
         <img src="icon.svg" alt="赏味志" />
         <div style="min-width:0;">
-          <div class="board-title">赏味志</div>
-          <div class="board-sub" id="boardSubtitleStats">点选物品可添加开封日期与开封后限期</div>
+          <div class="board-title">赏味志 · 保鲜库</div>
+          <div class="board-sub" id="boardSubtitleStats">先选储物空间 · 再看格内物品</div>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
@@ -231,37 +231,58 @@
       </div>
     </header>
 
-    <!-- 改进 A：保鲜库顶部临期主动提醒横幅（有剩余<=3天或过期物品时自动浮现） -->
-    <div id="boardExpiryBanner" class="expiry-alert-banner hidden" onclick="window.ShelfLifeApp.setZoneFilter('alert')">
-      <span id="boardExpiryText">临期提醒</span>
-      <span style="white-space:nowrap;">优先处理 ›</span>
-    </div>
-
-    <!-- 极简分区筛选栏 -->
-    <div class="minimal-zone-bar" id="boardZoneTabs">
-      <button type="button" class="zone-pill active" data-zone="all" onclick="window.ShelfLifeApp.setZoneFilter('all')">全部 <span id="statCountAll"></span></button>
-      <button type="button" class="zone-pill" data-zone="fridge" onclick="window.ShelfLifeApp.setZoneFilter('fridge')">冰箱 <span id="statCountFridge"></span></button>
-      <button type="button" class="zone-pill" data-zone="cabinet" onclick="window.ShelfLifeApp.setZoneFilter('cabinet')">储物柜 <span id="statCountCabinet"></span></button>
-      <button type="button" class="zone-pill" data-zone="care" onclick="window.ShelfLifeApp.setZoneFilter('care')">护肤药箱</button>
-      <button type="button" class="zone-pill" data-zone="opened" onclick="window.ShelfLifeApp.setZoneFilter('opened')">已开封</button>
-      <button type="button" class="zone-pill" data-zone="alert" onclick="window.ShelfLifeApp.setZoneFilter('alert')">临期提醒 <span id="statCountAlert"></span></button>
-      <button type="button" class="zone-pill" data-zone="consumed" onclick="window.ShelfLifeApp.setZoneFilter('consumed')">已用完</button>
-    </div>
-
+    <!-- 顶部全局搜索框（在一级总览或二级格内均可随时搜索） -->
     <div class="board-search-row">
-      <input id="boardSearchInput" type="search" class="text-input" style="flex:1;min-width:0;" placeholder="搜索物品名称或存放位置..." oninput="window.ShelfLifeApp.renderBoard()" />
-      <select id="boardSortSelect" class="select-input" style="width:112px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
+      <input id="boardSearchInput" type="search" class="text-input" style="flex:1;min-width:0;" placeholder="搜索全屋物品名称或备注..." oninput="window.ShelfLifeApp.onBoardSearchInput()" />
+      <select id="boardSortSelect" class="select-input hidden" style="width:116px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
         <option value="expiry">按剩余天数</option>
         <option value="recent">按最新录入</option>
-        <option value="storage">按存放位置</option>
       </select>
-      <button type="button" id="btnBoardViewMode" class="secondary-btn" style="height:39px;border-radius:10px;padding:0 10px;" onclick="window.ShelfLifeApp.toggleBoardViewMode()" title="切换双列平铺或分层抽屉视图">
-        分层视图
-      </button>
     </div>
 
-    <!-- 双列无框悬浮实物网格 -->
-    <div id="boardItemsList" class="sticker-wall-grid"></div>
+    <!-- ===== 一级画面：顶部快要过期物品名字直达 + 下方大图标储物位置宫格 ===== -->
+    <div id="boardSpatialHome">
+      <!-- 顶部：快要过期的那几个物品名字直达区 -->
+      <section id="expiringDirectCard" class="expiring-direct-card">
+        <div class="expiring-direct-head">
+          <span>近期快要过期 · 优先享用</span>
+          <span id="expiringCountBadge" style="font-size:11.5px;color:var(--primary);font-weight:600;"></span>
+        </div>
+        <div id="expiringDirectList" class="expiring-direct-list"></div>
+      </section>
+
+      <!-- 下方：大图标对应每一个具体储物位置 -->
+      <div class="spatial-section-label">
+        <span>选择储物位置打开查看</span>
+        <span style="font-size:11.5px;color:var(--primary);cursor:pointer;font-weight:600;" onclick="window.ShelfLifeApp.switchTab('settings')">+ 添加/管理位置 ›</span>
+      </div>
+      <div id="spatialPlacesGrid" class="spatial-places-grid"></div>
+    </div>
+
+    <!-- ===== 二级画面：点进某个具体储物位置后，展示该位置内的双列无框实物陈列 ===== -->
+    <div id="boardPlaceDetailView" class="hidden">
+      <div class="place-detail-header">
+        <button type="button" class="secondary-btn" style="height:34px;padding:0 11px;" onclick="window.ShelfLifeApp.exitStorageLocation()">
+          ‹ 返回位置
+        </button>
+        <div class="place-detail-title" id="activePlaceHeaderTitle">
+          <span>储物位置</span>
+        </div>
+        <button type="button" id="btnSnapToActivePlace" class="secondary-btn" style="height:34px;padding:0 11px;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.3);font-weight:600;" onclick="window.ShelfLifeApp.snapForActivePlace()">
+          + 拍入此格
+        </button>
+      </div>
+
+      <!-- 格内短胶囊筛选（仅3项，绝不超长） -->
+      <div class="minimal-zone-bar" id="boardZoneTabs">
+        <button type="button" class="zone-pill active" data-zone="all" onclick="window.ShelfLifeApp.setZoneFilter('all')">全部物品 <span id="statCountAll"></span></button>
+        <button type="button" class="zone-pill" data-zone="opened" onclick="window.ShelfLifeApp.setZoneFilter('opened')">已开封</button>
+        <button type="button" class="zone-pill" data-zone="alert" onclick="window.ShelfLifeApp.setZoneFilter('alert')">快过期 <span id="statCountAlert"></span></button>
+      </div>
+
+      <!-- 原先的保鲜库双列无框白边实物陈列 -->
+      <div id="boardItemsList" class="sticker-wall-grid"></div>
+    </div>
   </main>
 
   <!-- ==================== 视图 3：我的设置（储物位置管理 & 双端云同步） ==================== -->
@@ -279,31 +300,28 @@
     <!-- 卡片 1：自定义与启停储物位置管理 -->
     <section class="glass-card">
       <div class="form-label" style="font-size:13.5px;color:var(--text-main);margin-bottom:8px;">
-        <span>储物方式管理（可自由开启/停用或新增）</span>
+        <span>储物位置管理（自由开启/停用或新增）</span>
       </div>
       <div style="font-size:11.5px;color:var(--text-sub);margin-bottom:10px;">
-        点击右侧按钮可控制该储物位置是否在录入面板中显示；你也可以在下方添加自己的专属储物空间。
+        启用的储物位置会以大图标展示在保鲜库首页；你也可以直接添加家里的任意专属柜格（无需选大区归属）。
       </div>
 
       <div id="storageManageList" class="storage-manage-list"></div>
 
-      <!-- 新增自定义储物位置表单 -->
+      <!-- 新增自定义储物位置表单（无需选三大区，直接填名字+点选图标） -->
       <div class="add-storage-box">
-        <div class="form-label" style="margin-bottom:8px;">
+        <div class="form-label" style="margin-bottom:6px;">
           <span>+ 添加自定义储物位置</span>
         </div>
-        <div style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;margin-bottom:8px;">
-          <input id="customStorageNameInput" type="text" class="text-input" placeholder="名称 (如：红酒柜 / 零食箱)" />
-          <select id="customStorageZoneSelect" class="select-input">
-            <option value="cabinet">归属：储物柜区</option>
-            <option value="fridge">归属：冰箱区</option>
-            <option value="care">归属：护肤药箱区</option>
-          </select>
+        <div style="font-size:11px;color:var(--text-sub);margin-bottom:4px;">点选代表图标：</div>
+        <div id="customIconPicker" class="custom-icon-picker"></div>
+        <div style="margin-bottom:8px;">
+          <input id="customStorageNameInput" type="text" class="text-input" placeholder="输入位置名称 (如：饮料冰箱 / 零食柜 / 猫粮桶)" />
         </div>
         <div class="input-action-row">
-          <input id="customStorageHintInput" type="text" class="text-input" placeholder="温度或备注说明 (选填，如：12°C恒温 / 密封)" />
-          <button type="button" class="secondary-btn" style="background:var(--text-main);color:var(--paper-bg);border-color:var(--text-main);" onclick="window.ShelfLifeApp.addCustomStorage()">
-            + 添加
+          <input id="customStorageHintInput" type="text" class="text-input" placeholder="备注说明 (选填，如：客厅边柜 / 密封防潮)" />
+          <button type="button" class="secondary-btn" style="background:var(--primary);color:#FFFFFF;border-color:var(--primary);font-weight:600;" onclick="window.ShelfLifeApp.addCustomStorage()">
+            + 添加位置
           </button>
         </div>
       </div>

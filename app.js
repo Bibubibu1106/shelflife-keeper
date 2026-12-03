@@ -9,7 +9,8 @@ window.ShelfLifeApp = (function () {
 
   let currentTab = settings.launchTab || 'camera';
   let currentZoneFilter = 'all';
-  let boardViewMode = settings.boardViewMode || 'grid'; // 'grid' | 'drawer'
+  let selectedPlaceId = null; // null = 一级储物位置大图标总览页；非null = 二级某具体储物位置内物品陈列
+  let customSelectedIconType = 'cabinet_room';
   let videoStream = null;
   let activeSimKind = 'milk';
 
@@ -632,12 +633,14 @@ window.ShelfLifeApp = (function () {
     document.getElementById('captureResultOverlay').classList.add('hidden');
     currentStickerDataUrl = '';
     updateCameraBadgeCount();
+    selectedPlaceId = newSelectedStorage;
+    currentZoneFilter = 'all';
     switchTab('board');
-    showToast('已存入「' + itemName + '」，后续点开可登记开封限期');
+    showToast('已存入「' + locInfo.name + ' · ' + itemName + '」');
     triggerSilentAutoSync();
   }
 
-  // ==================== 改进 A：临期主动提醒横幅 + 原生通知推送 ====================
+  // ==================== 改进 A + v3.8：临期主动提醒与两级空间行为轨迹 ====================
   function updateExpiryAlertsAndNotify(activeItems) {
     const urgentItems = [];
     (activeItems || []).forEach((it) => {
@@ -651,12 +654,9 @@ window.ShelfLifeApp = (function () {
 
     const camBanner = document.getElementById('camExpiryBanner');
     const camText = document.getElementById('camExpiryText');
-    const boardBanner = document.getElementById('boardExpiryBanner');
-    const boardText = document.getElementById('boardExpiryText');
 
     if (urgentItems.length === 0) {
       if (camBanner) camBanner.classList.add('hidden');
-      if (boardBanner) boardBanner.classList.add('hidden');
       return;
     }
 
@@ -669,12 +669,7 @@ window.ShelfLifeApp = (function () {
       camText.textContent = msg;
       camBanner.classList.remove('hidden');
     }
-    if (boardBanner && boardText) {
-      boardText.textContent = msg;
-      boardBanner.classList.remove('hidden');
-    }
 
-    // 每日首次检测到临期物品时，触发安卓原生通知或浏览器通知
     try {
       const todayKey = Store.todayStr();
       const lastNotified = localStorage.getItem('shelflife_last_notified_day');
@@ -691,23 +686,41 @@ window.ShelfLifeApp = (function () {
   }
 
   function jumpToExpiringItems() {
+    selectedPlaceId = null;
     switchTab('board');
-    setZoneFilter('alert');
   }
 
-  function toggleBoardViewMode() {
-    boardViewMode = boardViewMode === 'drawer' ? 'grid' : 'drawer';
-    settings.boardViewMode = boardViewMode;
-    Store.saveSettings(settings);
+  function enterStorageLocation(placeId) {
+    selectedPlaceId = placeId;
+    currentZoneFilter = 'all';
+    document.querySelectorAll('#boardZoneTabs .zone-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-zone') === 'all');
+    });
     renderBoard();
-    showToast(boardViewMode === 'drawer' ? '已切换为「按储物格分层视图」' : '已切换为「双列平铺视图」');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function quickCameraForStorage(locId) {
-    selectNewStorage(locId);
-    const loc = Store.getStorageInfo(locId, store);
-    switchTab('camera');
-    showToast('已选定存入「' + loc.name + '」，请拍照');
+  function exitStorageLocation() {
+    selectedPlaceId = null;
+    const sInput = document.getElementById('boardSearchInput');
+    if (sInput) sInput.value = '';
+    renderBoard();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function snapForActivePlace() {
+    if (selectedPlaceId && selectedPlaceId !== '__all_active__' && selectedPlaceId !== '__consumed__') {
+      selectNewStorage(selectedPlaceId);
+      const loc = Store.getStorageInfo(selectedPlaceId, store);
+      switchTab('camera');
+      showToast('已选定存入「' + loc.name + '」，请拍照');
+    } else {
+      switchTab('camera');
+    }
+  }
+
+  function onBoardSearchInput() {
+    renderBoard();
   }
 
   function setZoneFilter(zone) {
@@ -723,46 +736,178 @@ window.ShelfLifeApp = (function () {
     const consumedItems = (store.items || []).filter((it) => it && it.status === 'consumed');
 
     updateExpiryAlertsAndNotify(activeItems);
-
-    const viewBtn = document.getElementById('btnBoardViewMode');
-    if (viewBtn) {
-      viewBtn.textContent = boardViewMode === 'drawer' ? '双列视图' : '分层视图';
-    }
-
-    let fridgeCount = 0;
-    let cabinetCount = 0;
-    let alertCount = 0;
-
-    activeItems.forEach((it) => {
-      const st = Store.computeItemStatus(it, store);
-      if (st.activeStorage.zone === 'fridge') fridgeCount++;
-      if (st.activeStorage.zone === 'cabinet') cabinetCount++;
-      if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') alertCount++;
-    });
-
-    const elAll = document.getElementById('statCountAll');
-    const elFridge = document.getElementById('statCountFridge');
-    const elCab = document.getElementById('statCountCabinet');
-    const elAlert = document.getElementById('statCountAlert');
-    if (elAll) elAll.textContent = activeItems.length || '';
-    if (elFridge) elFridge.textContent = fridgeCount || '';
-    if (elCab) elCab.textContent = cabinetCount || '';
-    if (elAlert) elAlert.textContent = alertCount || '';
-
     updateCameraBadgeCount();
 
     const query = ((document.getElementById('boardSearchInput') || {}).value || '').trim().toLowerCase();
-    const sortBy = ((document.getElementById('boardSortSelect') || {}).value) || 'expiry';
+    const sortSelect = document.getElementById('boardSortSelect');
+    const sortBy = (sortSelect && sortSelect.value) || 'expiry';
 
-    let pool = currentZoneFilter === 'consumed' ? consumedItems : activeItems;
-    pool = pool.filter((it) => {
+    const homeEl = document.getElementById('boardSpatialHome');
+    const detailEl = document.getElementById('boardPlaceDetailView');
+
+    // 当处于一级空间总览（未点进某个储物位置，且搜索框为空）
+    if (!selectedPlaceId && !query) {
+      if (homeEl) homeEl.classList.remove('hidden');
+      if (detailEl) detailEl.classList.add('hidden');
+      if (sortSelect) sortSelect.classList.add('hidden');
+
+      // 1. 渲染顶部「快要过期的那几个物品名字」直达区 (daysLeft <= 7)
+      const expiringSoon = [];
+      activeItems.forEach((it) => {
+        const st = Store.computeItemStatus(it, store);
+        if (st.daysLeft !== null && st.daysLeft <= 7) {
+          expiringSoon.push({ it, st });
+        }
+      });
+      expiringSoon.sort((a, b) => (a.st.daysLeft || 0) - (b.st.daysLeft || 0));
+
+      const expBadge = document.getElementById('expiringCountBadge');
+      const expList = document.getElementById('expiringDirectList');
+      if (expBadge) {
+        expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件需优先享用` : '全部状态良好';
+      }
+      if (expList) {
+        if (expiringSoon.length === 0) {
+          expList.innerHTML = `
+            <div style="font-size:12px;color:var(--text-sub);padding:6px 2px;">
+              目前没有 7 天内快要过期的物品，各储物空间保鲜状态良好。
+            </div>
+          `;
+        } else {
+          expList.innerHTML = expiringSoon.slice(0, 6).map(({ it, st }) => {
+            const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
+            const qtyStr = qty > 1 ? ` ×${qty}` : '';
+            return `
+              <div class="expiring-direct-row" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
+                <div class="expiring-row-left">
+                  <img class="expiring-row-thumb" src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
+                  <div style="min-width:0;">
+                    <div class="expiring-row-name">${escapeHtml(it.name)}${qtyStr}</div>
+                    <div class="expiring-row-loc">位于：${escapeHtml(st.activeStorage.name)}${st.isOpened ? ' · 已开封' : ''}</div>
+                  </div>
+                </div>
+                <div class="sticker-item-sub urgency-${st.urgency}" style="flex-shrink:0;">
+                  <span class="dot"></span>
+                  <span>${st.statusText}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // 2. 渲染下方「大图标对应每一个具体储物位置」宫格
+      const enabledLocs = Store.getEnabledStorageLocations(store).slice();
+      const locStatsMap = new Map();
+      enabledLocs.forEach((loc) => {
+        locStatsMap.set(loc.id, { loc, count: 0, urgentCount: 0 });
+      });
+
+      activeItems.forEach((it) => {
+        const st = Store.computeItemStatus(it, store);
+        const lid = st.activeStorage.id;
+        if (!locStatsMap.has(lid)) {
+          locStatsMap.set(lid, { loc: st.activeStorage, count: 0, urgentCount: 0 });
+        }
+        const entry = locStatsMap.get(lid);
+        entry.count++;
+        if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') {
+          entry.urgentCount++;
+        }
+      });
+
+      const gridEl = document.getElementById('spatialPlacesGrid');
+      if (gridEl) {
+        const placeCardsHtml = Array.from(locStatsMap.values()).map(({ loc, count, urgentCount }) => {
+          const alertDotHtml = urgentCount > 0
+            ? `<span class="spatial-place-alert-dot">${urgentCount}件临期</span>`
+            : '';
+          return `
+            <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('${loc.id}')">
+              ${alertDotHtml}
+              <div class="spatial-place-icon-circle">
+                ${getVectorIconSvg(loc.iconType, 28)}
+              </div>
+              <div class="spatial-place-title">${escapeHtml(loc.name)}</div>
+              <div class="spatial-place-meta">
+                <span>${count > 0 ? `${count} 件物品` : '空置 · 点击查看'}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const summaryCardsHtml = `
+          <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('__all_active__')">
+            <div class="spatial-place-icon-circle" style="background:var(--paper-subtle);color:var(--text-main);">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            </div>
+            <div class="spatial-place-title">全部在库物品</div>
+            <div class="spatial-place-meta">共 ${activeItems.length} 件</div>
+          </div>
+          <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('__consumed__')">
+            <div class="spatial-place-icon-circle" style="background:var(--paper-subtle);color:var(--text-sub);">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <div class="spatial-place-title">已吃完 / 归档</div>
+            <div class="spatial-place-meta">${consumedItems.length} 件记录</div>
+          </div>
+        `;
+
+        gridEl.innerHTML = placeCardsHtml + summaryCardsHtml;
+      }
+      return;
+    }
+
+    // ===== 二级画面：进入某个具体储物位置后（或正在全局搜索），展示原先的双列无框贴纸陈列 =====
+    if (homeEl) homeEl.classList.add('hidden');
+    if (detailEl) detailEl.classList.remove('hidden');
+    if (sortSelect) sortSelect.classList.remove('hidden');
+
+    const headerTitleEl = document.getElementById('activePlaceHeaderTitle');
+    const snapBtn = document.getElementById('btnSnapToActivePlace');
+    const zoneTabs = document.getElementById('boardZoneTabs');
+
+    let basePool = activeItems;
+    if (selectedPlaceId === '__consumed__') {
+      basePool = consumedItems;
+      if (headerTitleEl) headerTitleEl.innerHTML = `<span>已吃完 / 用完归档 (${consumedItems.length})</span>`;
+      if (snapBtn) snapBtn.classList.add('hidden');
+      if (zoneTabs) zoneTabs.classList.add('hidden');
+    } else if (selectedPlaceId && selectedPlaceId !== '__all_active__') {
+      const locInfo = Store.getStorageInfo(selectedPlaceId, store);
+      basePool = activeItems.filter((it) => Store.computeItemStatus(it, store).activeStorage.id === selectedPlaceId);
+      if (headerTitleEl) {
+        headerTitleEl.innerHTML = `<span class="svg-ico">${getVectorIconSvg(locInfo.iconType, 18)}</span><span>${escapeHtml(locInfo.name)} (${basePool.length})</span>`;
+      }
+      if (snapBtn) snapBtn.classList.remove('hidden');
+      if (zoneTabs) zoneTabs.classList.remove('hidden');
+    } else {
+      if (headerTitleEl) {
+        headerTitleEl.innerHTML = `<span>${query ? '搜索结果' : '全部在库物品'} (${activeItems.length})</span>`;
+      }
+      if (snapBtn) snapBtn.classList.remove('hidden');
+      if (zoneTabs) zoneTabs.classList.remove('hidden');
+    }
+
+    let alertCountInPlace = 0;
+    basePool.forEach((it) => {
       const st = Store.computeItemStatus(it, store);
-      if (currentZoneFilter === 'fridge' && st.activeStorage.zone !== 'fridge') return false;
-      if (currentZoneFilter === 'cabinet' && st.activeStorage.zone !== 'cabinet') return false;
-      if (currentZoneFilter === 'care' && st.activeStorage.zone !== 'care') return false;
-      if (currentZoneFilter === 'opened' && !st.isOpened) return false;
-      if (currentZoneFilter === 'alert' && st.urgency === 'good') return false;
+      if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') {
+        alertCountInPlace++;
+      }
+    });
 
+    const elAll = document.getElementById('statCountAll');
+    const elAlert = document.getElementById('statCountAlert');
+    if (elAll) elAll.textContent = basePool.length || '';
+    if (elAlert) elAlert.textContent = alertCountInPlace || '';
+
+    let pool = basePool.filter((it) => {
+      const st = Store.computeItemStatus(it, store);
+      if (selectedPlaceId !== '__consumed__') {
+        if (currentZoneFilter === 'opened' && !st.isOpened) return false;
+        if (currentZoneFilter === 'alert' && st.urgency === 'good') return false;
+      }
       if (query) {
         const hay = [it.name, it.note, st.activeStorage.name, st.initialStorage.name].join(' ').toLowerCase();
         if (!hay.includes(query)) return false;
@@ -778,82 +923,24 @@ window.ShelfLifeApp = (function () {
         const db = sb.daysLeft === null ? 99999 : sb.daysLeft;
         return da - db;
       }
-      if (sortBy === 'storage') {
-        return sa.activeStorageId.localeCompare(sb.activeStorageId);
-      }
       return (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0);
     });
 
     const listEl = document.getElementById('boardItemsList');
     if (!listEl) return;
+    listEl.className = 'sticker-wall-grid';
 
     if (pool.length === 0) {
-      listEl.className = 'sticker-wall-grid';
       listEl.innerHTML = `
-        <div style="grid-column:1/-1;text-align:center;padding:56px 16px;">
-          <div style="font-size:14.5px;font-weight:600;color:var(--text-main);margin-bottom:6px;">该分类下暂无物品</div>
-          <div style="font-size:12px;color:var(--text-sub);margin-bottom:18px;">点击下方「拍新物品」全屏拍摄，自动提取中心物品</div>
-          <button type="button" class="primary-submit-btn" style="max-width:180px;margin:0 auto;" onclick="window.ShelfLifeApp.switchTab('camera')">拍新物品</button>
+        <div style="grid-column:1/-1;text-align:center;padding:48px 16px;">
+          <div style="font-size:14.5px;font-weight:600;color:var(--text-main);margin-bottom:6px;">这里还没有存放物品</div>
+          <div style="font-size:12px;color:var(--text-sub);margin-bottom:18px;">点击下方按钮可以直接拍照放入此位置</div>
+          <button type="button" class="primary-submit-btn" style="max-width:190px;margin:0 auto;" onclick="window.ShelfLifeApp.snapForActivePlace()">+ 拍新物品放入此处</button>
         </div>
       `;
       return;
     }
 
-    // 改进 D：分层抽屉视图（像拉开冰箱/储物柜每一层一样按位置归类展示）
-    if (boardViewMode === 'drawer') {
-      listEl.className = 'drawer-shelf-list';
-      const groupsMap = new Map();
-      pool.forEach((it) => {
-        const st = Store.computeItemStatus(it, store);
-        const locId = st.activeStorage.id;
-        if (!groupsMap.has(locId)) {
-          groupsMap.set(locId, { loc: st.activeStorage, list: [] });
-        }
-        groupsMap.get(locId).list.push({ it, st });
-      });
-
-      listEl.innerHTML = Array.from(groupsMap.values()).map((grp) => {
-        const itemsHtml = grp.list.map(({ it, st }) => {
-          const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
-          const qtyHtml = qty > 1 ? `<span class="qty-floating-badge">×${qty}</span>` : '';
-          const stampHtml = st.isOpened ? `<span class="opened-stamp-badge">已开封</span>` : '';
-          return `
-            <div class="drawer-mini-item" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
-              <div class="drawer-mini-fig">
-                <img src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
-                ${qtyHtml}
-                ${stampHtml}
-              </div>
-              <div class="drawer-mini-name">${escapeHtml(it.name)}</div>
-              <div class="sticker-item-sub urgency-${st.urgency}" style="font-size:10px;padding:1.5px 6px;">
-                <span class="dot"></span>
-                <span>${st.statusText}</span>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        return `
-          <section class="drawer-shelf-card">
-            <div class="drawer-shelf-header">
-              <div class="drawer-shelf-title">
-                <span class="svg-ico">${getVectorIconSvg(grp.loc.iconType, 18)}</span>
-                <span>${escapeHtml(grp.loc.name)}</span>
-                <span class="drawer-shelf-count">${grp.list.length} 件</span>
-              </div>
-              <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.quickCameraForStorage('${grp.loc.id}')">+ 拍入此格</button>
-            </div>
-            <div class="drawer-shelf-grid">
-              ${itemsHtml}
-            </div>
-          </section>
-        `;
-      }).join('');
-      return;
-    }
-
-    // 默认：双列无框大贴纸平铺视图
-    listEl.className = 'sticker-wall-grid';
     listEl.innerHTML = pool.map((it) => {
       const st = Store.computeItemStatus(it, store);
       const qty = Math.max(1, parseInt(it.quantity, 10) || 1);
@@ -1169,8 +1256,36 @@ window.ShelfLifeApp = (function () {
     });
   }
 
-  // ==================== 储物位置自定义与启停管理 ====================
+  // ==================== 储物位置自定义与启停管理（无需选大区归属，直接填名字+选图标） ====================
+  const ICON_TYPES = [
+    'cabinet_room',
+    'fridge_cold',
+    'fridge_freeze',
+    'fridge_fresh',
+    'cabinet_kitchen',
+    'cabinet_dark',
+    'care_vanity',
+    'care_med',
+    'care_bath'
+  ];
+
+  function renderCustomIconPicker() {
+    const picker = document.getElementById('customIconPicker');
+    if (!picker) return;
+    picker.innerHTML = ICON_TYPES.map((type) => `
+      <button type="button" class="custom-icon-opt ${customSelectedIconType === type ? 'active' : ''}" onclick="window.ShelfLifeApp.selectCustomIconType('${type}')">
+        ${getVectorIconSvg(type, 20)}
+      </button>
+    `).join('');
+  }
+
+  function selectCustomIconType(type) {
+    customSelectedIconType = type;
+    renderCustomIconPicker();
+  }
+
   function renderStorageManageList() {
+    renderCustomIconPicker();
     const listEl = document.getElementById('storageManageList');
     if (!listEl) return;
     if (!Array.isArray(store.disabledStorageIds)) store.disabledStorageIds = [];
@@ -1188,7 +1303,7 @@ window.ShelfLifeApp = (function () {
             <div class="svg-ico">${getVectorIconSvg(loc.iconType, 20)}</div>
             <div style="min-width:0;">
               <div class="storage-manage-title">${escapeHtml(loc.name)} ${isCustom ? '<span style="font-size:10px;color:var(--primary);font-weight:500;">(自定义)</span>' : ''}</div>
-              <div class="storage-manage-sub">${escapeHtml(loc.zoneName || '')} · ${escapeHtml(loc.tempHint || '')}</div>
+              <div class="storage-manage-sub">${escapeHtml(loc.tempHint || '自定义储物空间')}</div>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
@@ -1218,7 +1333,6 @@ window.ShelfLifeApp = (function () {
     store.storageConfigUpdatedAt = Date.now();
     Store.saveStore(store);
 
-    // 若当前新建表单选中的位置被停用，自动切到第一个启用的位置
     const enabledAfter = Store.getEnabledStorageLocations(store);
     if (!enabledAfter.some((s) => s.id === newSelectedStorage)) {
       newSelectedStorage = enabledAfter[0].id;
@@ -1230,33 +1344,25 @@ window.ShelfLifeApp = (function () {
 
   function addCustomStorage() {
     const nameIn = document.getElementById('customStorageNameInput');
-    const zoneSel = document.getElementById('customStorageZoneSelect');
     const hintIn = document.getElementById('customStorageHintInput');
     const rawName = (nameIn ? nameIn.value : '').trim();
     if (!rawName) {
       showToast('请输入自定义储物位置名称');
       return;
     }
-    const zone = (zoneSel ? zoneSel.value : 'cabinet') || 'cabinet';
-    const zoneMap = {
-      fridge: { zoneName: '冰箱区', color: '#4A6B7C', bgLight: '#EBF0F2', iconType: 'fridge_cold' },
-      cabinet: { zoneName: '储物柜', color: '#8C6D46', bgLight: '#F4EFE6', iconType: 'cabinet_room' },
-      care: { zoneName: '护肤药箱', color: '#8E5B66', bgLight: '#F5ECEE', iconType: 'care_vanity' }
-    };
-    const meta = zoneMap[zone] || zoneMap.cabinet;
-    const rawHint = (hintIn ? hintIn.value : '').trim() || meta.zoneName;
+    const rawHint = (hintIn ? hintIn.value : '').trim() || '自定义储物位置';
 
     if (!Array.isArray(store.customStorages)) store.customStorages = [];
     const newLoc = {
       id: 'custom_loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-      zone,
-      zoneName: meta.zoneName,
+      zone: 'custom',
+      zoneName: '自定义',
       name: rawName,
-      shortName: rawName.slice(0, 4),
+      shortName: rawName.slice(0, 5),
       tempHint: rawHint,
-      color: meta.color,
-      bgLight: meta.bgLight,
-      iconType: meta.iconType,
+      color: '#2E82C4',
+      bgLight: '#E3F1FC',
+      iconType: customSelectedIconType || 'cabinet_room',
       isCustom: true,
       updatedAt: Date.now()
     };
@@ -1523,6 +1629,10 @@ window.ShelfLifeApp = (function () {
   }
 
   function switchTab(tab) {
+    // 点击底部「保鲜库」按钮时，若已在保鲜库二级格内，再次点击直接回到一级储物位置总览页
+    if (tab === 'board' && currentTab === 'board' && selectedPlaceId) {
+      selectedPlaceId = null;
+    }
     currentTab = tab;
     document.getElementById('captureResultOverlay').classList.add('hidden');
     document.getElementById('view-camera').classList.toggle('hidden', tab !== 'camera');
@@ -1599,8 +1709,11 @@ window.ShelfLifeApp = (function () {
     quickDecrementItem,
     consumeOneFromModal,
     jumpToExpiringItems,
-    toggleBoardViewMode,
-    quickCameraForStorage,
+    enterStorageLocation,
+    exitStorageLocation,
+    snapForActivePlace,
+    onBoardSearchInput,
+    selectCustomIconType,
     quickToggleConsume,
     toggleConsumeCurrentItem,
     deleteCurrentItem,
