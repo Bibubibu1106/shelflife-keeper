@@ -1807,6 +1807,28 @@ window.ShelfLifeApp = (function () {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function openLink(url) {
+    if (!url) return;
+    if (window.AndroidBridge && typeof window.AndroidBridge.openExternalUrl === 'function') {
+      window.AndroidBridge.openExternalUrl(url);
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  function copyText(str, okMsg) {
+    if (!str) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(str).then(() => {
+        showToast(okMsg || '已复制到剪贴板');
+      }).catch(() => {
+        showToast(str);
+      });
+    } else {
+      showToast(str);
+    }
+  }
+
   function init() {
     initNewItemForm();
     bindStickerStageDrag();
@@ -1875,6 +1897,8 @@ window.ShelfLifeApp = (function () {
     restoreDeletedPresets,
     onNewCustomIconFile,
     triggerReplaceLocIcon,
-    onReplaceLocIconFile
+    onReplaceLocIconFile,
+    openLink,
+    copyText
   };
 })();
