@@ -1,6 +1,8 @@
 // 赏味志 · 安卓 + iOS 双端无冲突云同步引擎（含物品照片与自定义储物位置同步）
 window.ShelfLifeSync = (function () {
   const GIST_FILENAME = 'shelflife_keeper_sync_v1.json';
+  const TIMETRACE_FILENAME = 'timetrace_todo_sync_v1.json';
+  const TIMETRACE_CACHE_KEY = 'timetrace_todo_store_v1';
   const GITEE_GISTS_API = ['https:/', 'gitee.com', 'api', 'v5', 'gists'].join('/');
 
   function mergeItemsById(listA, listB) {
@@ -151,12 +153,143 @@ window.ShelfLifeSync = (function () {
     return mergeStores(localStore, remoteStore);
   }
 
+  function defaultTimeTraceCategories() {
+    const t = 1700000000002;
+    return [
+      { id: 'cat_work', name: '工作', color: '#3b82f6', updatedAt: t, deletedAt: null },
+      { id: 'cat_life', name: '生活', color: '#10b981', updatedAt: t, deletedAt: null },
+      { id: 'cat_shop', name: '购物', color: '#f59e0b', updatedAt: t, deletedAt: null },
+      { id: 'cat_idea', name: '灵感', color: '#ec4899', updatedAt: t, deletedAt: null }
+    ];
+  }
+
+  // 一键将用完/丢弃的物品写入「时光待办」的【待办清单 · 购物分类】
+  async function addShoppingTaskToTimeTrace(cfg, itemMeta) {
+    const cleanName = String((itemMeta && itemMeta.name) || '').trim() || '未命名物品';
+    const locName = String((itemMeta && itemMeta.locName) || '').trim();
+    const taskTitle = '采购：' + cleanName;
+    const now = Date.now();
+    const newTask = {
+      id: 't_sl_shop_' + now + '_' + Math.random().toString(36).slice(2, 7),
+      title: taskTitle,
+      note: '来自「赏味志」用完补货提醒' + (locName ? ('（原存放位置：' + locName + '）') : ''),
+      completeNote: '',
+      categoryId: 'cat_shop',
+      taskKind: 'list',
+      starred: false,
+      dueDate: null,
+      dueTime: null,
+      createdAt: now,
+      completedAt: null,
+      expiredAt: null,
+      updatedAt: now,
+      deletedAt: null
+    };
+
+    // 1. 若同域下存在时光待办本地存储，同步写入一份
+    let updatedLocal = false;
+    try {
+      const rawLocal = localStorage.getItem(TIMETRACE_CACHE_KEY);
+      if (rawLocal) {
+        const parsedLocal = JSON.parse(rawLocal);
+        if (parsedLocal && Array.isArray(parsedLocal.tasks)) {
+          const dup = parsedLocal.tasks.find((t) => t && !t.deletedAt && !t.completedAt && !t.expiredAt && t.title === taskTitle);
+          if (!dup) {
+            parsedLocal.tasks.unshift(newTask);
+            parsedLocal.updatedAt = now;
+            localStorage.setItem(TIMETRACE_CACHE_KEY, JSON.stringify(parsedLocal));
+          }
+          updatedLocal = true;
+        }
+      }
+    } catch (e) {}
+
+    // 2. 写入共用的 Gitee Gist 云端同步库中的 timetrace_todo_sync_v1.json（独立文件，与赏味志互不覆盖）
+    const token = (cfg && cfg.giteeToken || '').trim();
+    let targetGistId = (cfg && cfg.gistId || '').trim();
+    if (!token) {
+      if (updatedLocal) return { ok: true, mode: 'local', title: taskTitle };
+      throw new Error('请先在「设置」中粘贴时光待办 TT1-... 配对码开启云端互通');
+    }
+
+    let remoteTodoStore = null;
+    if (targetGistId) {
+      const gRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(targetGistId) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now());
+      if (gRes.ok) {
+        const gObj = await gRes.json();
+        if (gObj.files && gObj.files[TIMETRACE_FILENAME] && gObj.files[TIMETRACE_FILENAME].content) {
+          try { remoteTodoStore = JSON.parse(gObj.files[TIMETRACE_FILENAME].content); } catch (e) {}
+        }
+      }
+    }
+
+    // 若当前 Gist 中还没有 timetrace_todo_sync_v1.json，顺带检查同令牌下是否另有时光待办 Gist
+    if (!remoteTodoStore) {
+      try {
+        const listRes = await fetch(GITEE_GISTS_API + '?access_token=' + encodeURIComponent(token) + '&per_page=15&_t=' + Date.now());
+        if (listRes.ok) {
+          const gists = await listRes.json();
+          if (Array.isArray(gists)) {
+            const found = gists.find((g) => g && g.files && g.files[TIMETRACE_FILENAME]);
+            if (found && found.id) {
+              targetGistId = found.id;
+              const dRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(found.id) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now());
+              if (dRes.ok) {
+                const dObj = await dRes.json();
+                if (dObj.files && dObj.files[TIMETRACE_FILENAME] && dObj.files[TIMETRACE_FILENAME].content) {
+                  try { remoteTodoStore = JSON.parse(dObj.files[TIMETRACE_FILENAME].content); } catch (e) {}
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (!targetGistId) {
+      throw new Error('尚未绑定云端同步库 ID，请先在设置中粘贴配对码或创建云端库');
+    }
+
+    if (!remoteTodoStore || !Array.isArray(remoteTodoStore.tasks)) {
+      remoteTodoStore = {
+        schemaVersion: 1,
+        updatedAt: now,
+        categories: defaultTimeTraceCategories(),
+        tasks: []
+      };
+    }
+
+    const existingOpen = remoteTodoStore.tasks.find(
+      (t) => t && !t.deletedAt && !t.completedAt && !t.expiredAt && (t.title === taskTitle || t.title === cleanName)
+    );
+    if (!existingOpen) {
+      remoteTodoStore.tasks.unshift(newTask);
+    } else {
+      existingOpen.updatedAt = now;
+    }
+    remoteTodoStore.updatedAt = now;
+
+    const patchRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(targetGistId), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      body: JSON.stringify({
+        access_token: token,
+        files: { [TIMETRACE_FILENAME]: { content: JSON.stringify(remoteTodoStore) } }
+      })
+    });
+    if (!patchRes.ok) {
+      throw new Error('同步至时光待办云端失败 (' + patchRes.status + ')');
+    }
+    return { ok: true, mode: 'cloud', title: taskTitle, duplicate: Boolean(existingOpen) };
+  }
+
   return {
     mergeStores,
     encodePairCode,
     decodePairCode,
     createGiteeVault,
     syncGitee,
-    syncCustomServer
+    syncCustomServer,
+    addShoppingTaskToTimeTrace
   };
 })();

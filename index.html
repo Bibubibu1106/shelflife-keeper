@@ -1155,15 +1155,21 @@ input[type="date"].date-input {
 }
 
 .toast-action-btn {
-  background: #2E82C4;
-  color: #FFFFFF;
-  border: none;
+  background: rgba(255, 255, 255, 0.16);
+  color: #FAF8F3;
+  border: 1px solid rgba(255, 255, 255, 0.24);
   padding: 4px 10px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 600;
   flex-shrink: 0;
   cursor: pointer;
+}
+
+.toast-action-btn.shop {
+  background: #2E82C4;
+  color: #FFFFFF;
+  border-color: #5BA4DC;
 }
 
 /* ==================== 改进 A：临期主动提醒横幅 ==================== */
@@ -1615,10 +1621,13 @@ input[type="date"].date-input {
 </style>
 </head>
 <body>
-  <!-- 顶部提示条（支持一键撤销删除） -->
+  <!-- 顶部提示条（支持一键加入待办采购清单 + 撤销） -->
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite">
-    <span id="toastText">已保存</span>
-    <button id="toastActionBtn" class="toast-action-btn hidden" type="button">撤销</button>
+    <span id="toastText" style="overflow:hidden;text-overflow:ellipsis;">已保存</span>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+      <button id="toastSecondBtn" class="toast-action-btn shop hidden" type="button">+ 加入待办采购清单</button>
+      <button id="toastActionBtn" class="toast-action-btn hidden" type="button">撤销</button>
+    </div>
   </div>
 
   <!-- ==================== 视图 1：开幕 100% 全屏相机 ==================== -->
@@ -1651,13 +1660,16 @@ input[type="date"].date-input {
 
     <!-- 中央极简四角取景框 -->
     <div class="cam-center-reticle-wrap">
-      <div class="cam-reticle-box" id="camReticleBox">
+      <div class="cam-reticle-box" id="camReticleBox" onclick="window.ShelfLifeApp.captureFromVideo()" style="cursor:pointer;">
         <span class="reticle-corner tl"></span>
         <span class="reticle-corner tr"></span>
         <span class="reticle-corner bl"></span>
         <span class="reticle-corner br"></span>
       </div>
       <div class="cam-reticle-tip" id="camStatusHint">将物品对准中心 · 轻触快门自动提取并识别</div>
+      <button type="button" id="btnEnableLiveCam" class="cam-glass-btn hidden" style="margin-top:10px;pointer-events:auto;height:32px;padding:0 13px;font-size:11.5px;" onclick="window.ShelfLifeApp.requestLiveVideoStream()">
+        <span>开启实时取景扫码</span>
+      </button>
     </div>
 
     <!-- 底部快门栏 -->
@@ -1669,6 +1681,8 @@ input[type="date"].date-input {
           <span>相册</span>
           <input id="filePhotoInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.handleFileSelect(event)" />
         </label>
+        <!-- iOS 免权限弹窗系统相机直拍入口 -->
+        <input id="iosNativeCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="window.ShelfLifeApp.handleFileSelect(event)" />
 
         <!-- 中：全屏相机大快门圆环 -->
         <button type="button" class="cam-shutter-ring" onclick="window.ShelfLifeApp.captureFromVideo()" aria-label="拍照提取中心物品">
@@ -1936,12 +1950,15 @@ input[type="date"].date-input {
 
       <div class="form-group">
         <label class="form-label">
-          <span>配对码</span>
+          <span>配对码（与「时光待办」通用）</span>
         </label>
         <div class="input-action-row">
-          <input id="pairCodeInput" type="text" class="text-input" placeholder="粘贴 SL1-... 或 TT1-... 配对码" />
+          <input id="pairCodeInput" type="text" class="text-input" placeholder="粘贴 SL1-... 或时光待办 TT1-... 配对码" />
           <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.applyPairCode()">导入</button>
           <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.copyPairCode()">复制</button>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-sub);margin-top:6px;line-height:1.45;">
+          支持直接粘贴「时光待办」的 <b>TT1-...</b> 配对码（或将本机 <b>SL1-...</b> 粘贴到时光待办）：两款 App 在同一云端库内各自独立读写专属文件，绝不混杂覆盖，并支持临期提醒与「用完一键进采购清单」联动。
         </div>
       </div>
 
@@ -2056,7 +2073,7 @@ input[type="date"].date-input {
       </div>
 
       <!-- 核心快捷操作三按钮：1. ✓ 已用完 2. ✕ 已丢弃 3. + 登记开封限期 -->
-      <div style="display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:7px;margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:7px;margin-bottom:8px;">
         <button type="button" id="btnMarkConsumed" class="primary-submit-btn" style="height:40px;background:#2E82C4;color:#FFFFFF;font-size:12.5px;" onclick="window.ShelfLifeApp.finishCurrentItem('consumed')">
           ✓ 已用完
         </button>
@@ -2065,6 +2082,11 @@ input[type="date"].date-input {
         </button>
         <button type="button" id="btnToggleOpenPanel" class="secondary-btn" style="height:40px;width:100%;font-size:12.5px;font-weight:600;" onclick="window.ShelfLifeApp.toggleModalOpenState()">
           + 登记开封
+        </button>
+      </div>
+      <div style="margin-bottom:14px;">
+        <button type="button" class="secondary-btn" style="width:100%;height:34px;font-size:12px;font-weight:600;color:#2E82C4;border-color:rgba(46,130,196,0.32);background:var(--primary-light);" onclick="window.ShelfLifeApp.addCurrentItemToTodoShopping()">
+          + 顺手加入「时光待办」采购清单
         </button>
       </div>
 
@@ -3552,6 +3574,8 @@ window.ShelfLifeStore = (function () {
 // 赏味志 · 安卓 + iOS 双端无冲突云同步引擎（含物品照片与自定义储物位置同步）
 window.ShelfLifeSync = (function () {
   const GIST_FILENAME = 'shelflife_keeper_sync_v1.json';
+  const TIMETRACE_FILENAME = 'timetrace_todo_sync_v1.json';
+  const TIMETRACE_CACHE_KEY = 'timetrace_todo_store_v1';
   const GITEE_GISTS_API = ['https:/', 'gitee.com', 'api', 'v5', 'gists'].join('/');
 
   function mergeItemsById(listA, listB) {
@@ -3702,13 +3726,144 @@ window.ShelfLifeSync = (function () {
     return mergeStores(localStore, remoteStore);
   }
 
+  function defaultTimeTraceCategories() {
+    const t = 1700000000002;
+    return [
+      { id: 'cat_work', name: '工作', color: '#3b82f6', updatedAt: t, deletedAt: null },
+      { id: 'cat_life', name: '生活', color: '#10b981', updatedAt: t, deletedAt: null },
+      { id: 'cat_shop', name: '购物', color: '#f59e0b', updatedAt: t, deletedAt: null },
+      { id: 'cat_idea', name: '灵感', color: '#ec4899', updatedAt: t, deletedAt: null }
+    ];
+  }
+
+  // 一键将用完/丢弃的物品写入「时光待办」的【待办清单 · 购物分类】
+  async function addShoppingTaskToTimeTrace(cfg, itemMeta) {
+    const cleanName = String((itemMeta && itemMeta.name) || '').trim() || '未命名物品';
+    const locName = String((itemMeta && itemMeta.locName) || '').trim();
+    const taskTitle = '采购：' + cleanName;
+    const now = Date.now();
+    const newTask = {
+      id: 't_sl_shop_' + now + '_' + Math.random().toString(36).slice(2, 7),
+      title: taskTitle,
+      note: '来自「赏味志」用完补货提醒' + (locName ? ('（原存放位置：' + locName + '）') : ''),
+      completeNote: '',
+      categoryId: 'cat_shop',
+      taskKind: 'list',
+      starred: false,
+      dueDate: null,
+      dueTime: null,
+      createdAt: now,
+      completedAt: null,
+      expiredAt: null,
+      updatedAt: now,
+      deletedAt: null
+    };
+
+    // 1. 若同域下存在时光待办本地存储，同步写入一份
+    let updatedLocal = false;
+    try {
+      const rawLocal = localStorage.getItem(TIMETRACE_CACHE_KEY);
+      if (rawLocal) {
+        const parsedLocal = JSON.parse(rawLocal);
+        if (parsedLocal && Array.isArray(parsedLocal.tasks)) {
+          const dup = parsedLocal.tasks.find((t) => t && !t.deletedAt && !t.completedAt && !t.expiredAt && t.title === taskTitle);
+          if (!dup) {
+            parsedLocal.tasks.unshift(newTask);
+            parsedLocal.updatedAt = now;
+            localStorage.setItem(TIMETRACE_CACHE_KEY, JSON.stringify(parsedLocal));
+          }
+          updatedLocal = true;
+        }
+      }
+    } catch (e) {}
+
+    // 2. 写入共用的 Gitee Gist 云端同步库中的 timetrace_todo_sync_v1.json（独立文件，与赏味志互不覆盖）
+    const token = (cfg && cfg.giteeToken || '').trim();
+    let targetGistId = (cfg && cfg.gistId || '').trim();
+    if (!token) {
+      if (updatedLocal) return { ok: true, mode: 'local', title: taskTitle };
+      throw new Error('请先在「设置」中粘贴时光待办 TT1-... 配对码开启云端互通');
+    }
+
+    let remoteTodoStore = null;
+    if (targetGistId) {
+      const gRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(targetGistId) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now());
+      if (gRes.ok) {
+        const gObj = await gRes.json();
+        if (gObj.files && gObj.files[TIMETRACE_FILENAME] && gObj.files[TIMETRACE_FILENAME].content) {
+          try { remoteTodoStore = JSON.parse(gObj.files[TIMETRACE_FILENAME].content); } catch (e) {}
+        }
+      }
+    }
+
+    // 若当前 Gist 中还没有 timetrace_todo_sync_v1.json，顺带检查同令牌下是否另有时光待办 Gist
+    if (!remoteTodoStore) {
+      try {
+        const listRes = await fetch(GITEE_GISTS_API + '?access_token=' + encodeURIComponent(token) + '&per_page=15&_t=' + Date.now());
+        if (listRes.ok) {
+          const gists = await listRes.json();
+          if (Array.isArray(gists)) {
+            const found = gists.find((g) => g && g.files && g.files[TIMETRACE_FILENAME]);
+            if (found && found.id) {
+              targetGistId = found.id;
+              const dRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(found.id) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now());
+              if (dRes.ok) {
+                const dObj = await dRes.json();
+                if (dObj.files && dObj.files[TIMETRACE_FILENAME] && dObj.files[TIMETRACE_FILENAME].content) {
+                  try { remoteTodoStore = JSON.parse(dObj.files[TIMETRACE_FILENAME].content); } catch (e) {}
+                }
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (!targetGistId) {
+      throw new Error('尚未绑定云端同步库 ID，请先在设置中粘贴配对码或创建云端库');
+    }
+
+    if (!remoteTodoStore || !Array.isArray(remoteTodoStore.tasks)) {
+      remoteTodoStore = {
+        schemaVersion: 1,
+        updatedAt: now,
+        categories: defaultTimeTraceCategories(),
+        tasks: []
+      };
+    }
+
+    const existingOpen = remoteTodoStore.tasks.find(
+      (t) => t && !t.deletedAt && !t.completedAt && !t.expiredAt && (t.title === taskTitle || t.title === cleanName)
+    );
+    if (!existingOpen) {
+      remoteTodoStore.tasks.unshift(newTask);
+    } else {
+      existingOpen.updatedAt = now;
+    }
+    remoteTodoStore.updatedAt = now;
+
+    const patchRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(targetGistId), {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+      body: JSON.stringify({
+        access_token: token,
+        files: { [TIMETRACE_FILENAME]: { content: JSON.stringify(remoteTodoStore) } }
+      })
+    });
+    if (!patchRes.ok) {
+      throw new Error('同步至时光待办云端失败 (' + patchRes.status + ')');
+    }
+    return { ok: true, mode: 'cloud', title: taskTitle, duplicate: Boolean(existingOpen) };
+  }
+
   return {
     mergeStores,
     encodePairCode,
     decodePairCode,
     createGiteeVault,
     syncGitee,
-    syncCustomServer
+    syncCustomServer,
+    addShoppingTaskToTimeTrace
   };
 })();
 
@@ -3825,10 +3980,17 @@ window.ShelfLifeApp = (function () {
     return getVectorIconSvg((loc && loc.iconType) || 'cabinet_room', size);
   }
 
-  function showToast(msg, actionLabel, actionCallback) {
+  function isIOSBrowser() {
+    const ua = navigator.userAgent || '';
+    const isAppleTouch = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return isAppleTouch && !window.AndroidBridge;
+  }
+
+  function showToast(msg, actionLabel, actionCallback, secondLabel, secondCallback) {
     const bar = document.getElementById('toastBar');
     const txt = document.getElementById('toastText');
     const btn = document.getElementById('toastActionBtn');
+    const secBtn = document.getElementById('toastSecondBtn');
     if (!bar || !txt || !btn) return;
     txt.textContent = msg;
     if (actionLabel && typeof actionCallback === 'function') {
@@ -3842,23 +4004,48 @@ window.ShelfLifeApp = (function () {
       btn.classList.add('hidden');
       btn.onclick = null;
     }
+    if (secBtn) {
+      if (secondLabel && typeof secondCallback === 'function') {
+        secBtn.textContent = secondLabel;
+        secBtn.classList.remove('hidden');
+        secBtn.onclick = function () {
+          bar.classList.remove('show');
+          secondCallback();
+        };
+      } else {
+        secBtn.classList.add('hidden');
+        secBtn.onclick = null;
+      }
+    }
     bar.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
+    const duration = (secondLabel && typeof secondCallback === 'function') ? 5600 : 3600;
     toastTimer = setTimeout(() => {
       bar.classList.remove('show');
-    }, 3600);
+    }, duration);
   }
 
-  async function startCamera() {
+  async function startCamera(forceLiveStream) {
     updateCameraBadgeCount();
     drawFallbackViewfinder(activeSimKind);
 
     const video = document.getElementById('cameraVideo');
     const hint = document.getElementById('camStatusHint');
+    const liveBtn = document.getElementById('btnEnableLiveCam');
     if (!video) return;
 
     if (videoStream) {
       video.srcObject = videoStream;
+      if (liveBtn) liveBtn.classList.add('hidden');
+      return;
+    }
+
+    // iOS 网页端 / 主屏幕 WebApp 冷启动时不自动请求 getUserMedia，彻底消除每次打开 App 弹出「想要访问相机」的权限弹窗！
+    // 在 iPhone 上点快门直接唤起 iOS 原生系统相机（0 权限弹窗、画质更高）；若需实时扫条码，可手动点「开启实时取景扫码」。
+    if (isIOSBrowser() && !forceLiveStream) {
+      video.style.opacity = '0';
+      if (hint) hint.textContent = '轻触快门直接调用系统相机拍照（免权限弹窗 · 自动抠图）';
+      if (liveBtn) liveBtn.classList.remove('hidden');
       return;
     }
 
@@ -3878,13 +4065,18 @@ window.ShelfLifeApp = (function () {
       });
       video.srcObject = videoStream;
       video.style.opacity = '1';
+      if (liveBtn) liveBtn.classList.add('hidden');
       await video.play().catch(() => {});
       if (hint) hint.textContent = '将物品对准中心 · 轻触快门自动提取（经过条码自动识名）';
       startBarcodeDetectorLoop();
     } catch (err) {
       video.style.opacity = '0';
-      if (hint) hint.textContent = '轻触快门体验抠图识物 · 或从左下角相册选图';
+      if (hint) hint.textContent = '轻触快门直接拍照抠图 · 或从左下角相册选图';
     }
+  }
+
+  function requestLiveVideoStream() {
+    startCamera(true);
   }
 
   function stopCamera() {
@@ -4064,8 +4256,8 @@ window.ShelfLifeApp = (function () {
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
       rawCapturedCanvas = c;
     } else {
-      const fInput = document.getElementById('filePhotoInput');
-      if (fInput) fInput.click();
+      const camInput = document.getElementById('iosNativeCameraInput') || document.getElementById('filePhotoInput');
+      if (camInput) camInput.click();
       return;
     }
 
@@ -4085,6 +4277,7 @@ window.ShelfLifeApp = (function () {
     const file = ev.target && ev.target.files && ev.target.files[0];
     if (!file) return;
     loadImageFromFileOrBlob(file);
+    try { ev.target.value = ''; } catch (e) {}
   }
 
   function loadImageFromFileOrBlob(blob) {
@@ -5019,6 +5212,36 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
+  async function addItemToTodoShopping(item) {
+    if (!item || typeof Sync.addShoppingTaskToTimeTrace !== 'function') return;
+    const st = Store.computeItemStatus(item, store);
+    const locName = st && st.activeStorage ? st.activeStorage.name : '';
+    try {
+      showToast('正在加入「时光待办」采购清单...');
+      const res = await Sync.addShoppingTaskToTimeTrace(settings, {
+        name: item.name,
+        locName
+      });
+      if (res && res.duplicate) {
+        showToast(`✓「${res.title}」已在时光待办清单中`);
+      } else {
+        showToast(`✓ 已将「采购：${item.name}」加入时光待办清单`);
+      }
+    } catch (err) {
+      showToast(err.message || '加入采购清单失败');
+    }
+  }
+
+  function addCurrentItemToTodoShopping() {
+    if (!editingItemId) return;
+    const item = (store.items || []).find((it) => it.id === editingItemId);
+    if (!item) return;
+    const customName = (document.getElementById('detailNameInput').value || '').trim();
+    if (customName) item.name = customName;
+    closeDetailModal();
+    addItemToTodoShopping(item);
+  }
+
   // 物品唯一双结局：'consumed' (✓ 已用完) 或 'discarded' (✕ 已丢弃)
   function quickFinishItem(itemId, endingType) {
     const item = (store.items || []).find((it) => it.id === itemId);
@@ -5032,17 +5255,28 @@ window.ShelfLifeApp = (function () {
     renderBoard();
 
     const labelMap = {
-      consumed: `✓「${item.name}」已标记用完`,
-      discarded: `✕「${item.name}」已标记丢弃`,
+      consumed: `✓「${item.name}」已用完`,
+      discarded: `✕「${item.name}」已丢弃`,
       active: `↩「${item.name}」已恢复在库`
     };
-    showToast(labelMap[nextStatus] || '已更新', '撤销', () => {
+    const undoFn = () => {
       item.status = prevStatus;
       item.updatedAt = Date.now();
       Store.saveStore(store);
       renderBoard();
       triggerSilentAutoSync();
-    });
+    };
+    if (nextStatus === 'consumed' || nextStatus === 'discarded') {
+      showToast(
+        labelMap[nextStatus] || '已更新',
+        '撤销',
+        undoFn,
+        '+ 加入待办采购清单',
+        () => addItemToTodoShopping(item)
+      );
+    } else {
+      showToast(labelMap[nextStatus] || '已更新', '撤销', undoFn);
+    }
     triggerSilentAutoSync();
   }
 
@@ -5650,6 +5884,7 @@ window.ShelfLifeApp = (function () {
     switchTab,
     toggleTheme,
     captureFromVideo,
+    requestLiveVideoStream,
     retakePhoto,
     handleFileSelect,
     toggleCutoutMode,
@@ -5673,6 +5908,7 @@ window.ShelfLifeApp = (function () {
     saveDetailModal,
     quickFinishItem,
     finishCurrentItem,
+    addCurrentItemToTodoShopping,
     triggerBarcodeLookupPrompt,
     jumpToExpiringItems,
     enterStorageLocation,

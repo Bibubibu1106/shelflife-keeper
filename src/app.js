@@ -109,10 +109,17 @@ window.ShelfLifeApp = (function () {
     return getVectorIconSvg((loc && loc.iconType) || 'cabinet_room', size);
   }
 
-  function showToast(msg, actionLabel, actionCallback) {
+  function isIOSBrowser() {
+    const ua = navigator.userAgent || '';
+    const isAppleTouch = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return isAppleTouch && !window.AndroidBridge;
+  }
+
+  function showToast(msg, actionLabel, actionCallback, secondLabel, secondCallback) {
     const bar = document.getElementById('toastBar');
     const txt = document.getElementById('toastText');
     const btn = document.getElementById('toastActionBtn');
+    const secBtn = document.getElementById('toastSecondBtn');
     if (!bar || !txt || !btn) return;
     txt.textContent = msg;
     if (actionLabel && typeof actionCallback === 'function') {
@@ -126,23 +133,48 @@ window.ShelfLifeApp = (function () {
       btn.classList.add('hidden');
       btn.onclick = null;
     }
+    if (secBtn) {
+      if (secondLabel && typeof secondCallback === 'function') {
+        secBtn.textContent = secondLabel;
+        secBtn.classList.remove('hidden');
+        secBtn.onclick = function () {
+          bar.classList.remove('show');
+          secondCallback();
+        };
+      } else {
+        secBtn.classList.add('hidden');
+        secBtn.onclick = null;
+      }
+    }
     bar.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
+    const duration = (secondLabel && typeof secondCallback === 'function') ? 5600 : 3600;
     toastTimer = setTimeout(() => {
       bar.classList.remove('show');
-    }, 3600);
+    }, duration);
   }
 
-  async function startCamera() {
+  async function startCamera(forceLiveStream) {
     updateCameraBadgeCount();
     drawFallbackViewfinder(activeSimKind);
 
     const video = document.getElementById('cameraVideo');
     const hint = document.getElementById('camStatusHint');
+    const liveBtn = document.getElementById('btnEnableLiveCam');
     if (!video) return;
 
     if (videoStream) {
       video.srcObject = videoStream;
+      if (liveBtn) liveBtn.classList.add('hidden');
+      return;
+    }
+
+    // iOS 网页端 / 主屏幕 WebApp 冷启动时不自动请求 getUserMedia，彻底消除每次打开 App 弹出「想要访问相机」的权限弹窗！
+    // 在 iPhone 上点快门直接唤起 iOS 原生系统相机（0 权限弹窗、画质更高）；若需实时扫条码，可手动点「开启实时取景扫码」。
+    if (isIOSBrowser() && !forceLiveStream) {
+      video.style.opacity = '0';
+      if (hint) hint.textContent = '轻触快门直接调用系统相机拍照（免权限弹窗 · 自动抠图）';
+      if (liveBtn) liveBtn.classList.remove('hidden');
       return;
     }
 
@@ -162,13 +194,18 @@ window.ShelfLifeApp = (function () {
       });
       video.srcObject = videoStream;
       video.style.opacity = '1';
+      if (liveBtn) liveBtn.classList.add('hidden');
       await video.play().catch(() => {});
       if (hint) hint.textContent = '将物品对准中心 · 轻触快门自动提取（经过条码自动识名）';
       startBarcodeDetectorLoop();
     } catch (err) {
       video.style.opacity = '0';
-      if (hint) hint.textContent = '轻触快门体验抠图识物 · 或从左下角相册选图';
+      if (hint) hint.textContent = '轻触快门直接拍照抠图 · 或从左下角相册选图';
     }
+  }
+
+  function requestLiveVideoStream() {
+    startCamera(true);
   }
 
   function stopCamera() {
@@ -348,8 +385,8 @@ window.ShelfLifeApp = (function () {
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
       rawCapturedCanvas = c;
     } else {
-      const fInput = document.getElementById('filePhotoInput');
-      if (fInput) fInput.click();
+      const camInput = document.getElementById('iosNativeCameraInput') || document.getElementById('filePhotoInput');
+      if (camInput) camInput.click();
       return;
     }
 
@@ -369,6 +406,7 @@ window.ShelfLifeApp = (function () {
     const file = ev.target && ev.target.files && ev.target.files[0];
     if (!file) return;
     loadImageFromFileOrBlob(file);
+    try { ev.target.value = ''; } catch (e) {}
   }
 
   function loadImageFromFileOrBlob(blob) {
@@ -1303,6 +1341,36 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
+  async function addItemToTodoShopping(item) {
+    if (!item || typeof Sync.addShoppingTaskToTimeTrace !== 'function') return;
+    const st = Store.computeItemStatus(item, store);
+    const locName = st && st.activeStorage ? st.activeStorage.name : '';
+    try {
+      showToast('正在加入「时光待办」采购清单...');
+      const res = await Sync.addShoppingTaskToTimeTrace(settings, {
+        name: item.name,
+        locName
+      });
+      if (res && res.duplicate) {
+        showToast(`✓「${res.title}」已在时光待办清单中`);
+      } else {
+        showToast(`✓ 已将「采购：${item.name}」加入时光待办清单`);
+      }
+    } catch (err) {
+      showToast(err.message || '加入采购清单失败');
+    }
+  }
+
+  function addCurrentItemToTodoShopping() {
+    if (!editingItemId) return;
+    const item = (store.items || []).find((it) => it.id === editingItemId);
+    if (!item) return;
+    const customName = (document.getElementById('detailNameInput').value || '').trim();
+    if (customName) item.name = customName;
+    closeDetailModal();
+    addItemToTodoShopping(item);
+  }
+
   // 物品唯一双结局：'consumed' (✓ 已用完) 或 'discarded' (✕ 已丢弃)
   function quickFinishItem(itemId, endingType) {
     const item = (store.items || []).find((it) => it.id === itemId);
@@ -1316,17 +1384,28 @@ window.ShelfLifeApp = (function () {
     renderBoard();
 
     const labelMap = {
-      consumed: `✓「${item.name}」已标记用完`,
-      discarded: `✕「${item.name}」已标记丢弃`,
+      consumed: `✓「${item.name}」已用完`,
+      discarded: `✕「${item.name}」已丢弃`,
       active: `↩「${item.name}」已恢复在库`
     };
-    showToast(labelMap[nextStatus] || '已更新', '撤销', () => {
+    const undoFn = () => {
       item.status = prevStatus;
       item.updatedAt = Date.now();
       Store.saveStore(store);
       renderBoard();
       triggerSilentAutoSync();
-    });
+    };
+    if (nextStatus === 'consumed' || nextStatus === 'discarded') {
+      showToast(
+        labelMap[nextStatus] || '已更新',
+        '撤销',
+        undoFn,
+        '+ 加入待办采购清单',
+        () => addItemToTodoShopping(item)
+      );
+    } else {
+      showToast(labelMap[nextStatus] || '已更新', '撤销', undoFn);
+    }
     triggerSilentAutoSync();
   }
 
@@ -1934,6 +2013,7 @@ window.ShelfLifeApp = (function () {
     switchTab,
     toggleTheme,
     captureFromVideo,
+    requestLiveVideoStream,
     retakePhoto,
     handleFileSelect,
     toggleCutoutMode,
@@ -1957,6 +2037,7 @@ window.ShelfLifeApp = (function () {
     saveDetailModal,
     quickFinishItem,
     finishCurrentItem,
+    addCurrentItemToTodoShopping,
     triggerBarcodeLookupPrompt,
     jumpToExpiringItems,
     enterStorageLocation,

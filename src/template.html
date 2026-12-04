@@ -14,10 +14,13 @@
   <!-- BUILD_CSS_INJECT -->
 </head>
 <body>
-  <!-- 顶部提示条（支持一键撤销删除） -->
+  <!-- 顶部提示条（支持一键加入待办采购清单 + 撤销） -->
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite">
-    <span id="toastText">已保存</span>
-    <button id="toastActionBtn" class="toast-action-btn hidden" type="button">撤销</button>
+    <span id="toastText" style="overflow:hidden;text-overflow:ellipsis;">已保存</span>
+    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+      <button id="toastSecondBtn" class="toast-action-btn shop hidden" type="button">+ 加入待办采购清单</button>
+      <button id="toastActionBtn" class="toast-action-btn hidden" type="button">撤销</button>
+    </div>
   </div>
 
   <!-- ==================== 视图 1：开幕 100% 全屏相机 ==================== -->
@@ -50,13 +53,16 @@
 
     <!-- 中央极简四角取景框 -->
     <div class="cam-center-reticle-wrap">
-      <div class="cam-reticle-box" id="camReticleBox">
+      <div class="cam-reticle-box" id="camReticleBox" onclick="window.ShelfLifeApp.captureFromVideo()" style="cursor:pointer;">
         <span class="reticle-corner tl"></span>
         <span class="reticle-corner tr"></span>
         <span class="reticle-corner bl"></span>
         <span class="reticle-corner br"></span>
       </div>
       <div class="cam-reticle-tip" id="camStatusHint">将物品对准中心 · 轻触快门自动提取并识别</div>
+      <button type="button" id="btnEnableLiveCam" class="cam-glass-btn hidden" style="margin-top:10px;pointer-events:auto;height:32px;padding:0 13px;font-size:11.5px;" onclick="window.ShelfLifeApp.requestLiveVideoStream()">
+        <span>开启实时取景扫码</span>
+      </button>
     </div>
 
     <!-- 底部快门栏 -->
@@ -68,6 +74,8 @@
           <span>相册</span>
           <input id="filePhotoInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.handleFileSelect(event)" />
         </label>
+        <!-- iOS 免权限弹窗系统相机直拍入口 -->
+        <input id="iosNativeCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="window.ShelfLifeApp.handleFileSelect(event)" />
 
         <!-- 中：全屏相机大快门圆环 -->
         <button type="button" class="cam-shutter-ring" onclick="window.ShelfLifeApp.captureFromVideo()" aria-label="拍照提取中心物品">
@@ -335,12 +343,15 @@
 
       <div class="form-group">
         <label class="form-label">
-          <span>配对码</span>
+          <span>配对码（与「时光待办」通用）</span>
         </label>
         <div class="input-action-row">
-          <input id="pairCodeInput" type="text" class="text-input" placeholder="粘贴 SL1-... 或 TT1-... 配对码" />
+          <input id="pairCodeInput" type="text" class="text-input" placeholder="粘贴 SL1-... 或时光待办 TT1-... 配对码" />
           <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.applyPairCode()">导入</button>
           <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.copyPairCode()">复制</button>
+        </div>
+        <div style="font-size:11.5px;color:var(--text-sub);margin-top:6px;line-height:1.45;">
+          支持直接粘贴「时光待办」的 <b>TT1-...</b> 配对码（或将本机 <b>SL1-...</b> 粘贴到时光待办）：两款 App 在同一云端库内各自独立读写专属文件，绝不混杂覆盖，并支持临期提醒与「用完一键进采购清单」联动。
         </div>
       </div>
 
@@ -455,7 +466,7 @@
       </div>
 
       <!-- 核心快捷操作三按钮：1. ✓ 已用完 2. ✕ 已丢弃 3. + 登记开封限期 -->
-      <div style="display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:7px;margin-bottom:14px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:7px;margin-bottom:8px;">
         <button type="button" id="btnMarkConsumed" class="primary-submit-btn" style="height:40px;background:#2E82C4;color:#FFFFFF;font-size:12.5px;" onclick="window.ShelfLifeApp.finishCurrentItem('consumed')">
           ✓ 已用完
         </button>
@@ -464,6 +475,11 @@
         </button>
         <button type="button" id="btnToggleOpenPanel" class="secondary-btn" style="height:40px;width:100%;font-size:12.5px;font-weight:600;" onclick="window.ShelfLifeApp.toggleModalOpenState()">
           + 登记开封
+        </button>
+      </div>
+      <div style="margin-bottom:14px;">
+        <button type="button" class="secondary-btn" style="width:100%;height:34px;font-size:12px;font-weight:600;color:#2E82C4;border-color:rgba(46,130,196,0.32);background:var(--primary-light);" onclick="window.ShelfLifeApp.addCurrentItemToTodoShopping()">
+          + 顺手加入「时光待办」采购清单
         </button>
       </div>
 
