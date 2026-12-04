@@ -60,6 +60,15 @@ window.ShelfLifeSync = (function () {
       remoteStore && remoteStore.deletedItemIds
     );
 
+    const lAlert = (localStore && localStore.alertConfig) || {};
+    const rAlert = (remoteStore && remoteStore.alertConfig) || {};
+    const newerAlert = (Number(lAlert.updatedAt) || 0) >= (Number(rAlert.updatedAt) || 0) ? lAlert : rAlert;
+    const alertConfig = {
+      shelfDays: Number(newerAlert.shelfDays) > 0 ? Number(newerAlert.shelfDays) : 7,
+      todoDays: Number(newerAlert.todoDays) > 0 ? Number(newerAlert.todoDays) : 3,
+      updatedAt: Math.max(Number(lAlert.updatedAt) || 0, Number(rAlert.updatedAt) || 0)
+    };
+
     return {
       schemaVersion: 4,
       updatedAt: Date.now(),
@@ -69,6 +78,7 @@ window.ShelfLifeSync = (function () {
       presetCustomIcons,
       barcodeMemory,
       deletedItemIds,
+      alertConfig,
       customStorages: mergeItemsById(
         (localStore && localStore.customStorages) || [],
         (remoteStore && remoteStore.customStorages) || []

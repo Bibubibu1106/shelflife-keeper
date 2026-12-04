@@ -1151,11 +1151,22 @@ window.ShelfLifeApp = (function () {
     renderBoard();
   }
 
+  function getAlertDaysConfig() {
+    const cfg = (store && store.alertConfig) || {};
+    return {
+      shelfDays: Number(cfg.shelfDays) > 0 ? Number(cfg.shelfDays) : 7,
+      todoDays: Number(cfg.todoDays) > 0 ? Number(cfg.todoDays) : 3
+    };
+  }
+
   function renderBoard() {
     const activeItems = (store.items || []).filter((it) => it && !isItemArchived(it));
     const archivedItems = (store.items || []).filter((it) => isItemArchived(it));
     const consumedCount = archivedItems.filter((it) => it.status === 'consumed').length;
     const discardedCount = archivedItems.filter((it) => it.status === 'discarded').length;
+    const totalArchived = consumedCount + discardedCount;
+    const noWasteRate = totalArchived > 0 ? Math.round((consumedCount / totalArchived) * 100) : 100;
+    const { shelfDays } = getAlertDaysConfig();
 
     updateExpiryAlertsAndNotify(activeItems);
     updateCameraBadgeCount();
@@ -1167,6 +1178,8 @@ window.ShelfLifeApp = (function () {
 
     const homeEl = document.getElementById('boardSpatialHome');
     const detailEl = document.getElementById('boardPlaceDetailView');
+    const noWasteWrap = document.getElementById('noWasteBannerWrap');
+    if (noWasteWrap) noWasteWrap.classList.add('hidden');
 
     // 当处于一级空间总览（未点进某个储物位置，且搜索框为空）
     if (!selectedPlaceId && !query) {
@@ -1174,11 +1187,11 @@ window.ShelfLifeApp = (function () {
       if (detailEl) detailEl.classList.add('hidden');
       if (sortSelect) sortSelect.classList.add('hidden');
 
-      // 1. 渲染顶部「快要过期的那几个物品名字」直达区 (daysLeft <= 7)
+      // 1. 渲染顶部「快要过期的那几个物品名字」直达区 (daysLeft <= shelfDays)
       const expiringSoon = [];
       activeItems.forEach((it) => {
         const st = Store.computeItemStatus(it, store);
-        if (st.daysLeft !== null && st.daysLeft <= 7) {
+        if (st.daysLeft !== null && st.daysLeft <= shelfDays) {
           expiringSoon.push({ it, st });
         }
       });
@@ -1187,13 +1200,13 @@ window.ShelfLifeApp = (function () {
       const expBadge = document.getElementById('expiringCountBadge');
       const expList = document.getElementById('expiringDirectList');
       if (expBadge) {
-        expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件需优先处理` : '全部状态良好';
+        expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件需优先处理（≤${shelfDays}天）` : `全部状态良好（提前${shelfDays}天提醒）`;
       }
       if (expList) {
         if (expiringSoon.length === 0) {
           expList.innerHTML = `
             <div style="font-size:12px;color:var(--text-sub);padding:6px 2px;">
-              目前没有 7 天内快要过期的物品，各储物空间保鲜状态良好。
+              目前没有 ${shelfDays} 天内快要过期的物品，各储物空间保鲜状态良好。
             </div>
           `;
         } else {
@@ -1265,6 +1278,9 @@ window.ShelfLifeApp = (function () {
 
       const summaryGridEl = document.getElementById('spatialSummaryGrid');
       if (summaryGridEl) {
+        const rateBadgeHtml = totalArchived > 0
+          ? `<span class="spatial-place-alert-dot" style="background:${noWasteRate >= 85 ? '#E6F5EC' : '#FEF3C7'};color:${noWasteRate >= 85 ? '#267847' : '#B45309'};border-color:${noWasteRate >= 85 ? 'rgba(38,120,71,0.28)' : 'rgba(180,83,9,0.28)'};">🌸 不浪费 ${noWasteRate}%</span>`
+          : '';
         summaryGridEl.innerHTML = `
           <div class="spatial-place-card" style="background:var(--paper-subtle);" onclick="window.ShelfLifeApp.enterStorageLocation('__all_active__')">
             <div class="spatial-place-icon-circle" style="background:var(--paper-card);color:var(--primary-dark);">
@@ -1274,6 +1290,7 @@ window.ShelfLifeApp = (function () {
             <div class="spatial-place-meta">共 ${activeItems.length} 件</div>
           </div>
           <div class="spatial-place-card" style="background:var(--paper-subtle);" onclick="window.ShelfLifeApp.enterStorageLocation('__consumed__')">
+            ${rateBadgeHtml}
             <div class="spatial-place-icon-circle" style="background:var(--paper-card);color:var(--text-sub);">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             </div>
@@ -1298,6 +1315,37 @@ window.ShelfLifeApp = (function () {
     if (selectedPlaceId === '__consumed__') {
       basePool = archivedItems;
       if (headerTitleEl) headerTitleEl.innerHTML = `<span>已用完 / 已丢弃记录 (${archivedItems.length})</span>`;
+      if (noWasteWrap) {
+        const nowDt = new Date();
+        const curYm = nowDt.getFullYear() + '-' + pad2(nowDt.getMonth() + 1);
+        const monthConsumed = archivedItems.filter((it) => {
+          if (it.status !== 'consumed') return false;
+          const ts = Number(it.finishedAt) || Number(it.updatedAt) || 0;
+          if (!ts) return false;
+          const d = new Date(ts);
+          return (d.getFullYear() + '-' + pad2(d.getMonth() + 1)) === curYm;
+        }).length;
+        const honorTitle = totalArchived === 0
+          ? '🌸 等待记录第一份保鲜成果'
+          : (noWasteRate >= 90 ? '🌸 零浪费保鲜达人 · 每一份好物都没被辜负' : (noWasteRate >= 75 ? '✨ 保鲜习惯良好 · 继续保持及时享用' : '💡 建议开启临期提醒 · 减少放过期浪费'));
+        noWasteWrap.classList.remove('hidden');
+        noWasteWrap.innerHTML = `
+          <div class="glass-card" style="padding:13px 15px;margin-bottom:12px;border-color:rgba(46,130,196,0.28);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;">
+              <span style="font-size:13px;font-weight:700;color:var(--text-main);">${honorTitle}</span>
+              <span style="font-size:14px;font-weight:800;color:${noWasteRate >= 85 ? '#267847' : '#2E82C4'};">不浪费率 ${noWasteRate}%</span>
+            </div>
+            <div style="height:7px;border-radius:999px;background:var(--paper-subtle);overflow:hidden;margin-bottom:8px;">
+              <div style="height:100%;width:${noWasteRate}%;background:linear-gradient(90deg,#349B60,#2E82C4);border-radius:999px;"></div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-sub);">
+              <span>本月已用完：<b style="color:var(--text-main);">${monthConsumed} 件</b></span>
+              <span>累计正常用完：<b style="color:#267847;">${consumedCount} 件</b></span>
+              <span>过期丢弃：<b style="color:#C94A4A;">${discardedCount} 件</b></span>
+            </div>
+          </div>
+        `;
+      }
       if (snapBtn) {
         if (archivedItems.length > 0) {
           snapBtn.classList.remove('hidden');
@@ -2083,6 +2131,43 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
+  function updateAlertDaysInputs() {
+    const { shelfDays, todoDays } = getAlertDaysConfig();
+    const sIn = document.getElementById('alertShelfDaysInput');
+    const tIn = document.getElementById('alertTodoDaysInput');
+    if (sIn) sIn.value = shelfDays;
+    if (tIn) tIn.value = todoDays;
+    document.querySelectorAll('[data-shelf-days]').forEach((btn) => {
+      const active = Number(btn.getAttribute('data-shelf-days')) === shelfDays;
+      btn.style.borderColor = active ? 'var(--primary)' : '';
+      btn.style.background = active ? 'var(--primary-light)' : '';
+      btn.style.color = active ? 'var(--primary-dark)' : '';
+    });
+    document.querySelectorAll('[data-todo-days]').forEach((btn) => {
+      const active = Number(btn.getAttribute('data-todo-days')) === todoDays;
+      btn.style.borderColor = active ? 'var(--primary)' : '';
+      btn.style.background = active ? 'var(--primary-light)' : '';
+      btn.style.color = active ? 'var(--primary-dark)' : '';
+    });
+  }
+
+  function onAlertDaysChange(which, val) {
+    const num = Math.max(1, Math.min(365, parseInt(val, 10) || (which === 'shelf' ? 7 : 3)));
+    const cur = getAlertDaysConfig();
+    store.alertConfig = {
+      shelfDays: which === 'shelf' ? num : cur.shelfDays,
+      todoDays: which === 'todo' ? num : cur.todoDays,
+      updatedAt: Date.now() + 1000
+    };
+    Store.saveStore(store);
+    updateAlertDaysInputs();
+    renderBoard();
+    showToast(which === 'shelf'
+      ? `✓ 已将「赏味志」临期提醒设为提前 ${num} 天`
+      : `✓ 已将「时光待办」临期提醒设为提前 ${num} 天（已同步）`);
+    triggerSilentAutoSync();
+  }
+
   function initSettingsView() {
     renderStorageManageList();
     document.getElementById('giteeTokenInput').value = settings.giteeToken || '';
@@ -2092,6 +2177,7 @@ window.ShelfLifeApp = (function () {
     }
     updateSyncStatusLabels();
     updateLaunchTabButtons();
+    updateAlertDaysInputs();
     updateStorageFootprintLabel();
   }
 
@@ -2477,6 +2563,7 @@ window.ShelfLifeApp = (function () {
     exportJsonBackup,
     importJsonBackup,
     clearArchivedItemsHistory,
+    onAlertDaysChange,
     setLaunchTab,
     toggleStorageEnabled,
     addCustomStorage,

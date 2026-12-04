@@ -270,6 +270,9 @@
         <button type="button" class="zone-pill" data-zone="alert" onclick="window.ShelfLifeApp.setZoneFilter('alert')">快过期 <span id="statCountAlert"></span></button>
       </div>
 
+      <!-- 已用完 / 已丢弃视图顶部专属：保鲜不浪费小红花统计卡 -->
+      <div id="noWasteBannerWrap" class="hidden"></div>
+
       <!-- 原先的保鲜库双列无框白边实物陈列 -->
       <div id="boardItemsList" class="sticker-wall-grid"></div>
     </div>
@@ -386,10 +389,50 @@
       </div>
     </section>
 
-    <!-- 卡片 3：启动默认画面 -->
+    <!-- 卡片 3：临期提醒天数自定义 & 启动默认界面 -->
     <section class="glass-card">
-      <div class="form-group" style="margin-bottom:0;">
-        <label class="form-label"><span>打开 App 默认进入界面</span></label>
+      <div class="form-label" style="font-size:13.5px;color:var(--text-main);margin-bottom:10px;">
+        <span>临期提醒时间与启动设置（自动同步至双 App）</span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          <span>1.「赏味志」保鲜库顶部提前提醒天数</span>
+          <span style="font-size:11px;color:var(--primary);font-weight:600;">剩余 ≤ N 天列为快过期</span>
+        </label>
+        <div class="input-action-row" style="align-items:center;">
+          <input id="alertShelfDaysInput" type="number" min="1" max="365" value="7" class="num-input" style="max-width:86px;text-align:center;" onchange="window.ShelfLifeApp.onAlertDaysChange('shelf', this.value)" />
+          <span style="font-size:12.5px;color:var(--text-sub);">天内到期提醒</span>
+          <div class="quick-chips" style="margin-top:0;margin-left:auto;">
+            <button type="button" class="mini-chip" data-shelf-days="3" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 3)">3天</button>
+            <button type="button" class="mini-chip" data-shelf-days="5" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 5)">5天</button>
+            <button type="button" class="mini-chip" data-shelf-days="7" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 7)">7天</button>
+            <button type="button" class="mini-chip" data-shelf-days="14" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 14)">14天</button>
+            <button type="button" class="mini-chip" data-shelf-days="30" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 30)">30天</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">
+          <span>2.「时光待办」今日日程置顶提醒天数</span>
+          <span style="font-size:11px;color:var(--primary);font-weight:600;">剩余 ≤ M 天在待办日程置顶</span>
+        </label>
+        <div class="input-action-row" style="align-items:center;">
+          <input id="alertTodoDaysInput" type="number" min="1" max="365" value="3" class="num-input" style="max-width:86px;text-align:center;" onchange="window.ShelfLifeApp.onAlertDaysChange('todo', this.value)" />
+          <span style="font-size:12.5px;color:var(--text-sub);">天内联动提醒</span>
+          <div class="quick-chips" style="margin-top:0;margin-left:auto;">
+            <button type="button" class="mini-chip" data-todo-days="1" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 1)">1天</button>
+            <button type="button" class="mini-chip" data-todo-days="2" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 2)">2天</button>
+            <button type="button" class="mini-chip" data-todo-days="3" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 3)">3天</button>
+            <button type="button" class="mini-chip" data-todo-days="5" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 5)">5天</button>
+            <button type="button" class="mini-chip" data-todo-days="7" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 7)">7天</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;padding-top:8px;border-top:1px solid var(--border-subtle);">
+        <label class="form-label"><span>3. 打开「赏味志」默认进入界面</span></label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button type="button" id="btnLaunchCam" class="secondary-btn" style="width:100%;" onclick="window.ShelfLifeApp.setLaunchTab('camera')">全屏相机 (默认)</button>
           <button type="button" id="btnLaunchBoard" class="secondary-btn" style="width:100%;" onclick="window.ShelfLifeApp.setLaunchTab('board')">保鲜库</button>
