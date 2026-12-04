@@ -5,13 +5,29 @@ window.ShelfLifeSync = (function () {
   const TIMETRACE_CACHE_KEY = 'timetrace_todo_store_v1';
   const GITEE_GISTS_API = ['https:/', 'gitee.com', 'api', 'v5', 'gists'].join('/');
 
-  function mergeItemsById(listA, listB) {
+  function mergeDeletedItemMaps(mapA, mapB) {
+    const out = {};
+    const a = (mapA && typeof mapA === 'object') ? mapA : {};
+    const b = (mapB && typeof mapB === 'object') ? mapB : {};
+    Object.keys(a).forEach((k) => { out[k] = Number(a[k]) || 1; });
+    Object.keys(b).forEach((k) => {
+      const tb = Number(b[k]) || 1;
+      if (!out[k] || tb > out[k]) out[k] = tb;
+    });
+    return out;
+  }
+
+  function mergeItemsById(listA, listB, deletedMap) {
+    const del = deletedMap || {};
     const map = new Map();
     (listA || []).forEach((it) => {
-      if (it && it.id) map.set(it.id, it);
+      if (!it || !it.id) return;
+      if (del[it.id] && del[it.id] >= (Number(it.updatedAt) || 0)) return;
+      map.set(it.id, it);
     });
     (listB || []).forEach((it) => {
       if (!it || !it.id) return;
+      if (del[it.id] && del[it.id] >= (Number(it.updatedAt) || 0)) return;
       const cur = map.get(it.id);
       if (!cur || (Number(it.updatedAt) || 0) >= (Number(cur.updatedAt) || 0)) {
         map.set(it.id, it);
@@ -39,6 +55,11 @@ window.ShelfLifeSync = (function () {
       (localStore && localStore.barcodeMemory) || {}
     );
 
+    const deletedItemIds = mergeDeletedItemMaps(
+      localStore && localStore.deletedItemIds,
+      remoteStore && remoteStore.deletedItemIds
+    );
+
     return {
       schemaVersion: 4,
       updatedAt: Date.now(),
@@ -47,11 +68,16 @@ window.ShelfLifeSync = (function () {
       deletedPresetIds: Array.isArray(deletedPresetIds) ? deletedPresetIds : [],
       presetCustomIcons,
       barcodeMemory,
+      deletedItemIds,
       customStorages: mergeItemsById(
         (localStore && localStore.customStorages) || [],
         (remoteStore && remoteStore.customStorages) || []
       ),
-      items: mergeItemsById((localStore && localStore.items) || [], (remoteStore && remoteStore.items) || [])
+      items: mergeItemsById(
+        (localStore && localStore.items) || [],
+        (remoteStore && remoteStore.items) || [],
+        deletedItemIds
+      )
     };
   }
 

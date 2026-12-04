@@ -1159,6 +1159,7 @@ window.ShelfLifeApp = (function () {
 
     updateExpiryAlertsAndNotify(activeItems);
     updateCameraBadgeCount();
+    updateSyncStatusLabels();
 
     const query = ((document.getElementById('boardSearchInput') || {}).value || '').trim().toLowerCase();
     const sortSelect = document.getElementById('boardSortSelect');
@@ -1297,7 +1298,18 @@ window.ShelfLifeApp = (function () {
     if (selectedPlaceId === '__consumed__') {
       basePool = archivedItems;
       if (headerTitleEl) headerTitleEl.innerHTML = `<span>已用完 / 已丢弃记录 (${archivedItems.length})</span>`;
-      if (snapBtn) snapBtn.classList.add('hidden');
+      if (snapBtn) {
+        if (archivedItems.length > 0) {
+          snapBtn.classList.remove('hidden');
+          snapBtn.textContent = '清空记录';
+          snapBtn.style.color = '#B84A4A';
+          snapBtn.style.background = '#FDF4F4';
+          snapBtn.style.borderColor = 'rgba(184,74,74,0.3)';
+          snapBtn.onclick = function () { clearArchivedItemsHistory(); };
+        } else {
+          snapBtn.classList.add('hidden');
+        }
+      }
       if (zoneTabs) zoneTabs.classList.add('hidden');
     } else if (selectedPlaceId && selectedPlaceId !== '__all_active__') {
       const locInfo = Store.getStorageInfo(selectedPlaceId, store);
@@ -1305,13 +1317,27 @@ window.ShelfLifeApp = (function () {
       if (headerTitleEl) {
         headerTitleEl.innerHTML = `<span class="svg-ico">${renderLocationIcon(locInfo, 20)}</span><span>${escapeHtml(locInfo.name)} (${basePool.length})</span>`;
       }
-      if (snapBtn) snapBtn.classList.remove('hidden');
+      if (snapBtn) {
+        snapBtn.classList.remove('hidden');
+        snapBtn.textContent = '+ 拍入此格';
+        snapBtn.style.color = 'var(--primary-dark)';
+        snapBtn.style.background = 'var(--primary-light)';
+        snapBtn.style.borderColor = 'rgba(46,130,196,0.3)';
+        snapBtn.onclick = function () { snapForActivePlace(); };
+      }
       if (zoneTabs) zoneTabs.classList.remove('hidden');
     } else {
       if (headerTitleEl) {
         headerTitleEl.innerHTML = `<span>${query ? '搜索结果' : '全部在库物品'} (${activeItems.length})</span>`;
       }
-      if (snapBtn) snapBtn.classList.remove('hidden');
+      if (snapBtn) {
+        snapBtn.classList.remove('hidden');
+        snapBtn.textContent = '+ 拍新物品';
+        snapBtn.style.color = 'var(--primary-dark)';
+        snapBtn.style.background = 'var(--primary-light)';
+        snapBtn.style.borderColor = 'rgba(46,130,196,0.3)';
+        snapBtn.onclick = function () { snapForActivePlace(); };
+      }
       if (zoneTabs) zoneTabs.classList.remove('hidden');
     }
 
@@ -1382,6 +1408,10 @@ window.ShelfLifeApp = (function () {
         ? '已正常用完'
         : (it.status === 'discarded' ? '已过期丢弃' : st.statusText);
 
+      const quickDelBtnHtml = isItemArchived(it)
+        ? `<button type="button" class="mini-chip" style="margin-top:6px;height:24px;padding:0 10px;font-size:11px;color:#B84A4A;border-color:rgba(184,74,74,0.28);background:#FDF4F4;" onclick="window.ShelfLifeApp.quickDeleteItem(event, '${it.id}')">✕ 删除记录</button>`
+        : '';
+
       return `
         <div class="sticker-wall-item" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
           <div class="sticker-figure-wrap">
@@ -1395,6 +1425,7 @@ window.ShelfLifeApp = (function () {
             <span>·</span>
             <span>${subText}</span>
           </div>
+          ${quickDelBtnHtml}
         </div>
       `;
     }).join('');
@@ -1698,24 +1729,46 @@ window.ShelfLifeApp = (function () {
     quickFinishItem(id, endingType);
   }
 
-  function deleteCurrentItem() {
-    if (!editingItemId) return;
-    const idx = (store.items || []).findIndex((it) => it.id === editingItemId);
+  function deleteItemByIdInternal(itemId) {
+    const idx = (store.items || []).findIndex((it) => it.id === itemId);
     if (idx === -1) return;
     lastDeletedItem = store.items[idx];
+    const delId = lastDeletedItem.id;
+    const delTs = Date.now() + 2000;
+    if (!store.deletedItemIds || typeof store.deletedItemIds !== 'object') {
+      store.deletedItemIds = {};
+    }
+    store.deletedItemIds[delId] = delTs;
     store.items.splice(idx, 1);
     Store.saveStore(store);
-    closeDetailModal();
     renderBoard();
-    showToast(`已删除「${lastDeletedItem.name}」`, '撤销', () => {
+    updateStorageFootprintLabel();
+    showToast(`已彻底删除「${lastDeletedItem.name}」`, '撤销', () => {
       if (lastDeletedItem) {
+        if (store.deletedItemIds) delete store.deletedItemIds[delId];
+        lastDeletedItem.updatedAt = Date.now() + 3000;
         store.items.unshift(lastDeletedItem);
         lastDeletedItem = null;
         Store.saveStore(store);
         renderBoard();
+        updateStorageFootprintLabel();
         showToast('已恢复物品');
+        triggerSilentAutoSync();
       }
     });
+    triggerSilentAutoSync();
+  }
+
+  function deleteCurrentItem() {
+    if (!editingItemId) return;
+    const id = editingItemId;
+    closeDetailModal();
+    deleteItemByIdInternal(id);
+  }
+
+  function quickDeleteItem(ev, itemId) {
+    if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+    deleteItemByIdInternal(itemId);
   }
 
   // ==================== 储物位置自定义与启停管理（预设与自定义均可删除、换图标/上传照片、新增） ====================
@@ -2010,16 +2063,23 @@ window.ShelfLifeApp = (function () {
 
   function clearArchivedItemsHistory() {
     const all = (store && Array.isArray(store.items)) ? store.items : [];
-    const archCnt = all.filter((it) => it && isItemArchived(it)).length;
-    if (archCnt === 0) {
+    const archivedList = all.filter((it) => it && isItemArchived(it));
+    if (archivedList.length === 0) {
       showToast('当前没有已用完或已丢弃的历史记录');
       return;
     }
+    if (!store.deletedItemIds || typeof store.deletedItemIds !== 'object') {
+      store.deletedItemIds = {};
+    }
+    const delTs = Date.now() + 2000;
+    archivedList.forEach((it) => {
+      if (it && it.id) store.deletedItemIds[it.id] = delTs;
+    });
     store.items = all.filter((it) => it && !isItemArchived(it));
     Store.saveStore(store);
     renderBoard();
     updateStorageFootprintLabel();
-    showToast(`✓ 已清理 ${archCnt} 条历史记录并释放存储空间`);
+    showToast(`✓ 已彻底清空 ${archivedList.length} 条历史记录`);
     triggerSilentAutoSync();
   }
 
@@ -2035,16 +2095,35 @@ window.ShelfLifeApp = (function () {
     updateStorageFootprintLabel();
   }
 
+  function pad2(n) {
+    return (n < 10 ? '0' : '') + n;
+  }
+
   function updateSyncStatusLabels() {
     const camSync = document.getElementById('camSyncStatusText');
     const lastLabel = document.getElementById('lastSyncTimeLabel');
+    const cardBadge = document.getElementById('syncCardTimeBadge');
+    const quickBtnLabel = document.getElementById('quickSyncBtnLabel');
+    const boardSub = document.getElementById('boardSubtitleStats');
+    const activeCount = ((store && store.items) || []).filter((it) => it && !isItemArchived(it)).length;
+
     if (settings.lastSyncedAt) {
       const dt = new Date(settings.lastSyncedAt);
-      const hm = (dt.getHours() < 10 ? '0' : '') + dt.getHours() + ':' + (dt.getMinutes() < 10 ? '0' : '') + dt.getMinutes();
+      const hm = pad2(dt.getHours()) + ':' + pad2(dt.getMinutes());
+      const hms = hm + ':' + pad2(dt.getSeconds());
+      const mdHms = pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()) + ' ' + hms;
       if (camSync) camSync.textContent = hm;
-      if (lastLabel) lastLabel.textContent = '上次云同步：' + hm;
+      if (lastLabel) lastLabel.textContent = '上次云同步：' + mdHms;
+      if (cardBadge) cardBadge.textContent = '✓ 上次同步：' + mdHms;
+      if (quickBtnLabel) quickBtnLabel.textContent = '同步 · ' + hm;
+      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 上次同步 ${hms}`;
     } else if (settings.giteeToken && settings.gistId) {
       if (camSync) camSync.textContent = '已连云';
+      if (cardBadge) cardBadge.textContent = '已绑定云端库 · 待同步';
+      if (quickBtnLabel) quickBtnLabel.textContent = '同步';
+      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 已连云端`;
+    } else {
+      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 先选储物空间`;
     }
   }
 
@@ -2102,12 +2181,15 @@ window.ShelfLifeApp = (function () {
       if (pairIn) pairIn.value = Sync.encodePairCode(settings);
 
       updateSyncStatusLabels();
+      updateStorageFootprintLabel();
       renderBoard();
-      showToast('云端同步完成（共 ' + store.items.length + ' 件物品）');
+      const dt = new Date(settings.lastSyncedAt);
+      const hms = pad2(dt.getHours()) + ':' + pad2(dt.getMinutes()) + ':' + pad2(dt.getSeconds());
+      showToast('✓ 云端同步完成 (' + hms + ')');
     } catch (err) {
       showToast(err.message || '同步失败');
     } finally {
-      if (labelEl) labelEl.textContent = '同步';
+      updateSyncStatusLabels();
     }
   }
 
@@ -2386,6 +2468,7 @@ window.ShelfLifeApp = (function () {
     onBoardSearchInput,
     selectCustomIconType,
     deleteCurrentItem,
+    quickDeleteItem,
     createCloudVault,
     syncNowFromSettings,
     quickCloudSync,
