@@ -158,16 +158,20 @@ window.ShelfLifeSync = (function () {
     }
 
     const merged = mergeStores(localStore, remoteStore);
-    const patchRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(gistId), {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
-      body: JSON.stringify({
-        access_token: token,
-        files: { [GIST_FILENAME]: { content: JSON.stringify(merged) } }
-      })
-    });
-    if (!patchRes.ok) {
-      throw new Error('回写云端失败 (' + patchRes.status + ')');
+    const cmpA = JSON.stringify(Object.assign({}, merged, { updatedAt: 0 }));
+    const cmpB = JSON.stringify(Object.assign({}, mergeStores(remoteStore, remoteStore), { updatedAt: 0 }));
+    if (cmpA !== cmpB || !(gistObj.files && gistObj.files[GIST_FILENAME])) {
+      const patchRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(gistId), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+        body: JSON.stringify({
+          access_token: token,
+          files: { [GIST_FILENAME]: { content: JSON.stringify(merged) } }
+        })
+      });
+      if (!patchRes.ok) {
+        throw new Error('回写云端失败 (' + patchRes.status + ')');
+      }
     }
     return merged;
   }
