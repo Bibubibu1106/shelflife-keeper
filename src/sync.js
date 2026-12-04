@@ -121,6 +121,33 @@ window.ShelfLifeSync = (function () {
       } catch (e) {}
     }
 
+    // 顺带检查同令牌下是否另有含 shelflife_keeper_sync_v1.json 的 Gist（例如时光待办单独创建的 Gist），自动合并状态
+    const extraGistIds = [];
+    try {
+      const listRes = await fetch(GITEE_GISTS_API + '?access_token=' + encodeURIComponent(token) + '&per_page=15&_t=' + Date.now());
+      if (listRes.ok) {
+        const gists = await listRes.json();
+        if (Array.isArray(gists)) {
+          for (let i = 0; i < gists.length; i++) {
+            const g = gists[i];
+            if (g && g.id && g.id !== gistId && g.files && g.files[GIST_FILENAME]) {
+              extraGistIds.push(g.id);
+              const dRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(g.id) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now());
+              if (dRes.ok) {
+                const dObj = await dRes.json();
+                if (dObj.files && dObj.files[GIST_FILENAME] && dObj.files[GIST_FILENAME].content) {
+                  try {
+                    const extraStore = JSON.parse(dObj.files[GIST_FILENAME].content);
+                    remoteStore = mergeStores(remoteStore, extraStore);
+                  } catch (e) {}
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {}
+
     const merged = mergeStores(localStore, remoteStore);
     const patchRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(gistId), {
       method: 'PATCH',
@@ -133,6 +160,20 @@ window.ShelfLifeSync = (function () {
     if (!patchRes.ok) {
       throw new Error('回写云端失败 (' + patchRes.status + ')');
     }
+
+    for (let i = 0; i < extraGistIds.length; i++) {
+      try {
+        await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(extraGistIds[i]), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json;charset=UTF-8' },
+          body: JSON.stringify({
+            access_token: token,
+            files: { [GIST_FILENAME]: { content: JSON.stringify(merged) } }
+          })
+        });
+      } catch (e) {}
+    }
+
     return merged;
   }
 
