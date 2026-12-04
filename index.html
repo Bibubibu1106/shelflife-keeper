@@ -1777,7 +1777,7 @@ input[type="date"].date-input {
         <label class="form-label">
           <span>生产日期</span>
         </label>
-        <input id="newProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('prod')" />
+        <input id="newProdDateInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onNewDateOrShelfChange('prod')" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('prod')" />
         <div class="quick-chips">
           <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(0)">今天</button>
           <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(1)">昨天</button>
@@ -1802,7 +1802,7 @@ input[type="date"].date-input {
             <option value="years">年</option>
           </select>
           <span class="expiry-date-label">到期日期</span>
-          <input id="newExpiryDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('expiry')" title="到期日" />
+          <input id="newExpiryDateInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onNewDateOrShelfChange('expiry')" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('expiry')" title="到期日" />
         </div>
         <div class="quick-chips">
           <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(5, 'days')">5天</button>
@@ -2168,7 +2168,7 @@ input[type="date"].date-input {
         <!-- 1. 开封日期 -->
         <div class="form-group">
           <label class="form-label"><span>开封日期</span></label>
-          <input id="detailOpenedDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('date')" />
+          <input id="detailOpenedDateInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onDetailOpenedChange('date')" onchange="window.ShelfLifeApp.onDetailOpenedChange('date')" />
           <div class="quick-chips">
             <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(0)">今天开封</button>
             <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(1)">昨天开封</button>
@@ -2192,7 +2192,7 @@ input[type="date"].date-input {
               <option value="years">年</option>
             </select>
             <span class="expiry-date-label">到期日期</span>
-            <input id="detailOpenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('expiry')" />
+            <input id="detailOpenedExpiryInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onDetailOpenedChange('expiry')" onchange="window.ShelfLifeApp.onDetailOpenedChange('expiry')" />
           </div>
           <div class="quick-chips">
             <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'days')">3天</button>
@@ -2216,12 +2216,12 @@ input[type="date"].date-input {
       <div class="glass-card" style="padding:14px;margin-bottom:12px;">
         <div class="form-group">
           <label class="form-label"><span>生产/购入日期</span></label>
-          <input id="detailProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
+          <input id="detailProdDateInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onDetailBaseChange('prod')" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
         </div>
         <div class="form-group">
           <label class="form-label"><span>保质期</span></label>
           <div class="shelf-inline-row">
-            <input id="detailShelfValInput" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailBaseChange('duration')" />
+            <input id="detailShelfValInput" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailBaseChange('duration')" onchange="window.ShelfLifeApp.onDetailBaseChange('duration')" />
             <select id="detailShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onDetailBaseChange('duration')">
               <option value="days">天</option>
               <option value="weeks">周</option>
@@ -2229,7 +2229,7 @@ input[type="date"].date-input {
               <option value="years">年</option>
             </select>
             <span class="expiry-date-label">到期日期</span>
-            <input id="detailUnopenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('expiry')" />
+            <input id="detailUnopenedExpiryInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onDetailBaseChange('expiry')" onchange="window.ShelfLifeApp.onDetailBaseChange('expiry')" />
           </div>
         </div>
         <div class="form-group" style="margin-bottom:0;">
@@ -5310,24 +5310,92 @@ window.ShelfLifeApp = (function () {
     onNewDateOrShelfChange('duration');
   }
 
+  // 根据「开始日期」与「结束日期」精确反算保质期 { value, unit }（如 2026-12-04 至 2026-12-07 自动算出 3 天）
+  function computeDurationBetweenDates(startStr, endStr) {
+    const dStart = Store.parseDateLocal(startStr);
+    const dEnd = Store.parseDateLocal(endStr);
+    if (!dStart || !dEnd) return null;
+    const diffDays = Math.round((dEnd.getTime() - dStart.getTime()) / 86400000);
+    if (diffDays <= 0) {
+      return { value: 1, unit: 'days' };
+    }
+    const yDiff = dEnd.getFullYear() - dStart.getFullYear();
+    if (yDiff >= 1 && dEnd.getMonth() === dStart.getMonth() && dEnd.getDate() === dStart.getDate()) {
+      return { value: yDiff, unit: 'years' };
+    }
+    const mDiff = (dEnd.getFullYear() - dStart.getFullYear()) * 12 + (dEnd.getMonth() - dStart.getMonth());
+    if (mDiff >= 1 && dEnd.getDate() === dStart.getDate()) {
+      if (mDiff % 12 === 0) {
+        return { value: mDiff / 12, unit: 'years' };
+      }
+      return { value: mDiff, unit: 'months' };
+    }
+    if (diffDays >= 7 && diffDays % 7 === 0 && diffDays <= 56) {
+      return { value: diffDays / 7, unit: 'weeks' };
+    }
+    return { value: diffDays, unit: 'days' };
+  }
+
+  // 根据「结束日期」减去「时长」反算「开始日期」
+  function subtractDurationFromDate(endDateStr, val, unit) {
+    const dt = Store.parseDateLocal(endDateStr);
+    const v = Number(val) || 0;
+    if (!dt || v <= 0) return '';
+    if (unit === 'days') dt.setDate(dt.getDate() - v);
+    else if (unit === 'weeks') dt.setDate(dt.getDate() - v * 7);
+    else if (unit === 'months') dt.setMonth(dt.getMonth() - v);
+    else if (unit === 'years') dt.setFullYear(dt.getFullYear() - v);
+    return Store.formatDateLocal(dt);
+  }
+
   function onNewDateOrShelfChange(source) {
-    const prodVal = document.getElementById('newProdDateInput').value || Store.todayStr();
-    const shelfVal = parseInt(document.getElementById('newShelfValueInput').value, 10) || 0;
-    const shelfUnit = document.getElementById('newShelfUnitSelect').value || 'months';
+    const prodInput = document.getElementById('newProdDateInput');
+    const shelfValInput = document.getElementById('newShelfValueInput');
+    const shelfUnitSelect = document.getElementById('newShelfUnitSelect');
     const expiryInput = document.getElementById('newExpiryDateInput');
     const remainEl = document.getElementById('newRemainDaysPreview');
 
-    if (source === 'prod' || source === 'duration') {
-      if (prodVal && shelfVal > 0) {
+    let prodVal = prodInput ? prodInput.value : '';
+    let shelfVal = parseInt(shelfValInput ? shelfValInput.value : '', 10) || 0;
+    let shelfUnit = (shelfUnitSelect && shelfUnitSelect.value) || 'months';
+    let expVal = expiryInput ? expiryInput.value : '';
+
+    if (source === 'duration') {
+      // 用户修改了【保质期数字】或【单位】：由生产日期推算到期日期（若无生产日期但有到期日，则反推生产日期）
+      if (prodVal && shelfVal > 0 && expiryInput) {
         expiryInput.value = Store.addDurationToDate(prodVal, shelfVal, shelfUnit);
+      } else if (!prodVal && expVal && shelfVal > 0 && prodInput) {
+        prodInput.value = subtractDurationFromDate(expVal, shelfVal, shelfUnit);
+      }
+    } else if (source === 'expiry') {
+      // 用户修改了【到期日期】：由生产日期与到期日期自动反算前面的【数字】与【天/周/月/年】
+      if (prodVal && expVal) {
+        const calc = computeDurationBetweenDates(prodVal, expVal);
+        if (calc) {
+          if (shelfValInput) shelfValInput.value = calc.value;
+          if (shelfUnitSelect) shelfUnitSelect.value = calc.unit;
+        }
+      } else if (!prodVal && expVal && shelfVal > 0 && prodInput) {
+        prodInput.value = subtractDurationFromDate(expVal, shelfVal, shelfUnit);
+      }
+    } else if (source === 'prod') {
+      // 用户修改了【生产日期】：优先根据当前保质期重算到期日期；若尚无保质期但有到期日期则反算保质期
+      if (prodVal && shelfVal > 0 && expiryInput) {
+        expiryInput.value = Store.addDurationToDate(prodVal, shelfVal, shelfUnit);
+      } else if (prodVal && expVal) {
+        const calc = computeDurationBetweenDates(prodVal, expVal);
+        if (calc) {
+          if (shelfValInput) shelfValInput.value = calc.value;
+          if (shelfUnitSelect) shelfUnitSelect.value = calc.unit;
+        }
       }
     }
 
-    const finalExp = expiryInput.value;
+    const finalExp = expiryInput ? expiryInput.value : '';
     if (remainEl && finalExp) {
       const dLeft = Store.diffDaysFromToday(finalExp);
       if (dLeft !== null) {
-        remainEl.textContent = dLeft >= 0 ? `至 ${finalExp}（剩 ${dLeft} 天）` : `已过期 ${Math.abs(dLeft)} 天`;
+        remainEl.textContent = dLeft >= 0 ? `剩 ${dLeft} 天` : `已过期 ${Math.abs(dLeft)} 天`;
       }
     }
   }
@@ -5801,10 +5869,21 @@ window.ShelfLifeApp = (function () {
     document.getElementById('detailNameInput').value = item.name || '';
     document.getElementById('detailNoteInput').value = item.note || '';
 
-    document.getElementById('detailProdDateInput').value = item.prodDate || Store.todayStr();
-    document.getElementById('detailShelfValInput').value = item.shelfLifeValue || 6;
-    document.getElementById('detailShelfUnitSelect').value = item.shelfLifeUnit || 'months';
-    document.getElementById('detailUnopenedExpiryInput').value = item.unopenedExpiryDate || '';
+    const initProd = item.prodDate || Store.todayStr();
+    const initExp = item.unopenedExpiryDate || '';
+    let initShelfVal = item.shelfLifeValue || 6;
+    let initShelfUnit = item.shelfLifeUnit || 'months';
+    if (initProd && initExp && Store.addDurationToDate(initProd, initShelfVal, initShelfUnit) !== initExp) {
+      const recalc = computeDurationBetweenDates(initProd, initExp);
+      if (recalc) {
+        initShelfVal = recalc.value;
+        initShelfUnit = recalc.unit;
+      }
+    }
+    document.getElementById('detailProdDateInput').value = initProd;
+    document.getElementById('detailShelfValInput').value = initShelfVal;
+    document.getElementById('detailShelfUnitSelect').value = initShelfUnit;
+    document.getElementById('detailUnopenedExpiryInput').value = initExp || Store.addDurationToDate(initProd, initShelfVal, initShelfUnit);
     modalInitialStorage = item.initialStorage || 'fridge_cold';
 
     modalIsOpened = autoActivateOpenStage ? true : Boolean(item.isOpened);
@@ -5897,16 +5976,46 @@ window.ShelfLifeApp = (function () {
   }
 
   function onDetailOpenedChange(source) {
-    const oDate = document.getElementById('detailOpenedDateInput').value || Store.todayStr();
-    const oVal = parseInt(document.getElementById('detailOpenedLimitVal').value, 10) || 0;
-    const oUnit = document.getElementById('detailOpenedLimitUnit').value || 'days';
+    const oDateInput = document.getElementById('detailOpenedDateInput');
+    const oValInput = document.getElementById('detailOpenedLimitVal');
+    const oUnitSelect = document.getElementById('detailOpenedLimitUnit');
     const oExpInput = document.getElementById('detailOpenedExpiryInput');
 
-    if ((source === 'date' || source === 'duration') && oDate && oVal > 0) {
-      oExpInput.value = Store.addDurationToDate(oDate, oVal, oUnit);
+    const oDate = (oDateInput && oDateInput.value) || '';
+    const oVal = parseInt(oValInput ? oValInput.value : '', 10) || 0;
+    const oUnit = (oUnitSelect && oUnitSelect.value) || 'days';
+    const oExp = (oExpInput && oExpInput.value) || '';
+
+    if (source === 'duration') {
+      if (oDate && oVal > 0 && oExpInput) {
+        oExpInput.value = Store.addDurationToDate(oDate, oVal, oUnit);
+      } else if (!oDate && oExp && oVal > 0 && oDateInput) {
+        oDateInput.value = subtractDurationFromDate(oExp, oVal, oUnit);
+      }
+    } else if (source === 'expiry') {
+      if (oDate && oExp) {
+        const calc = computeDurationBetweenDates(oDate, oExp);
+        if (calc) {
+          if (oValInput) oValInput.value = calc.value;
+          if (oUnitSelect) oUnitSelect.value = calc.unit;
+        }
+      } else if (!oDate && oExp && oVal > 0 && oDateInput) {
+        oDateInput.value = subtractDurationFromDate(oExp, oVal, oUnit);
+      }
+    } else if (source === 'date') {
+      if (oDate && oVal > 0 && oExpInput) {
+        oExpInput.value = Store.addDurationToDate(oDate, oVal, oUnit);
+      } else if (oDate && oExp) {
+        const calc = computeDurationBetweenDates(oDate, oExp);
+        if (calc) {
+          if (oValInput) oValInput.value = calc.value;
+          if (oUnitSelect) oUnitSelect.value = calc.unit;
+        }
+      }
     }
+
     const hintEl = document.getElementById('detailOpenedExpiryHint');
-    if (hintEl && oExpInput.value) {
+    if (hintEl && oExpInput && oExpInput.value) {
       const dl = Store.diffDaysFromToday(oExpInput.value);
       hintEl.textContent = dl !== null ? (dl >= 0 ? `开封后剩 ${dl} 天` : `已超开封限期 ${Math.abs(dl)} 天`) : '';
     }
@@ -5914,13 +6023,42 @@ window.ShelfLifeApp = (function () {
   }
 
   function onDetailBaseChange(source) {
-    const pDate = document.getElementById('detailProdDateInput').value || Store.todayStr();
-    const sVal = parseInt(document.getElementById('detailShelfValInput').value, 10) || 0;
-    const sUnit = document.getElementById('detailShelfUnitSelect').value || 'months';
+    const pDateInput = document.getElementById('detailProdDateInput');
+    const sValInput = document.getElementById('detailShelfValInput');
+    const sUnitSelect = document.getElementById('detailShelfUnitSelect');
     const uExpInput = document.getElementById('detailUnopenedExpiryInput');
 
-    if ((source === 'prod' || source === 'duration') && pDate && sVal > 0) {
-      uExpInput.value = Store.addDurationToDate(pDate, sVal, sUnit);
+    const pDate = (pDateInput && pDateInput.value) || '';
+    const sVal = parseInt(sValInput ? sValInput.value : '', 10) || 0;
+    const sUnit = (sUnitSelect && sUnitSelect.value) || 'months';
+    const uExp = (uExpInput && uExpInput.value) || '';
+
+    if (source === 'duration') {
+      if (pDate && sVal > 0 && uExpInput) {
+        uExpInput.value = Store.addDurationToDate(pDate, sVal, sUnit);
+      } else if (!pDate && uExp && sVal > 0 && pDateInput) {
+        pDateInput.value = subtractDurationFromDate(uExp, sVal, sUnit);
+      }
+    } else if (source === 'expiry') {
+      if (pDate && uExp) {
+        const calc = computeDurationBetweenDates(pDate, uExp);
+        if (calc) {
+          if (sValInput) sValInput.value = calc.value;
+          if (sUnitSelect) sUnitSelect.value = calc.unit;
+        }
+      } else if (!pDate && uExp && sVal > 0 && pDateInput) {
+        pDateInput.value = subtractDurationFromDate(uExp, sVal, sUnit);
+      }
+    } else if (source === 'prod') {
+      if (pDate && sVal > 0 && uExpInput) {
+        uExpInput.value = Store.addDurationToDate(pDate, sVal, sUnit);
+      } else if (pDate && uExp) {
+        const calc = computeDurationBetweenDates(pDate, uExp);
+        if (calc) {
+          if (sValInput) sValInput.value = calc.value;
+          if (sUnitSelect) sUnitSelect.value = calc.unit;
+        }
+      }
     }
     updateDetailHeroPreview();
   }

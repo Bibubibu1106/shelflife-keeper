@@ -138,7 +138,7 @@
         <label class="form-label">
           <span>生产日期</span>
         </label>
-        <input id="newProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('prod')" />
+        <input id="newProdDateInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onNewDateOrShelfChange('prod')" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('prod')" />
         <div class="quick-chips">
           <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(0)">今天</button>
           <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickProdDate(1)">昨天</button>
@@ -163,7 +163,7 @@
             <option value="years">年</option>
           </select>
           <span class="expiry-date-label">到期日期</span>
-          <input id="newExpiryDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('expiry')" title="到期日" />
+          <input id="newExpiryDateInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onNewDateOrShelfChange('expiry')" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('expiry')" title="到期日" />
         </div>
         <div class="quick-chips">
           <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setQuickShelfLife(5, 'days')">5天</button>
@@ -529,7 +529,7 @@
         <!-- 1. 开封日期 -->
         <div class="form-group">
           <label class="form-label"><span>开封日期</span></label>
-          <input id="detailOpenedDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('date')" />
+          <input id="detailOpenedDateInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onDetailOpenedChange('date')" onchange="window.ShelfLifeApp.onDetailOpenedChange('date')" />
           <div class="quick-chips">
             <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(0)">今天开封</button>
             <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailOpenedQuickDate(1)">昨天开封</button>
@@ -553,7 +553,7 @@
               <option value="years">年</option>
             </select>
             <span class="expiry-date-label">到期日期</span>
-            <input id="detailOpenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('expiry')" />
+            <input id="detailOpenedExpiryInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onDetailOpenedChange('expiry')" onchange="window.ShelfLifeApp.onDetailOpenedChange('expiry')" />
           </div>
           <div class="quick-chips">
             <button type="button" class="mini-chip" onclick="window.ShelfLifeApp.setDetailQuickOpenLimit(3, 'days')">3天</button>
@@ -577,12 +577,12 @@
       <div class="glass-card" style="padding:14px;margin-bottom:12px;">
         <div class="form-group">
           <label class="form-label"><span>生产/购入日期</span></label>
-          <input id="detailProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
+          <input id="detailProdDateInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onDetailBaseChange('prod')" onchange="window.ShelfLifeApp.onDetailBaseChange('prod')" />
         </div>
         <div class="form-group">
           <label class="form-label"><span>保质期</span></label>
           <div class="shelf-inline-row">
-            <input id="detailShelfValInput" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailBaseChange('duration')" />
+            <input id="detailShelfValInput" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailBaseChange('duration')" onchange="window.ShelfLifeApp.onDetailBaseChange('duration')" />
             <select id="detailShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onDetailBaseChange('duration')">
               <option value="days">天</option>
               <option value="weeks">周</option>
@@ -590,7 +590,7 @@
               <option value="years">年</option>
             </select>
             <span class="expiry-date-label">到期日期</span>
-            <input id="detailUnopenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('expiry')" />
+            <input id="detailUnopenedExpiryInput" type="date" class="date-input" oninput="window.ShelfLifeApp.onDetailBaseChange('expiry')" onchange="window.ShelfLifeApp.onDetailBaseChange('expiry')" />
           </div>
         </div>
         <div class="form-group" style="margin-bottom:0;">
