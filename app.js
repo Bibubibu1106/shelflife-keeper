@@ -814,10 +814,10 @@ window.ShelfLifeApp = (function () {
           d[i + 2] = 0;
           d[i + 3] = 0;
         } else {
-          d[i] = Math.min(255, (d[i] + 3) & 0xF8);
-          d[i + 1] = Math.min(255, (d[i + 1] + 3) & 0xF8);
-          d[i + 2] = Math.min(255, (d[i + 2] + 3) & 0xF8);
-          d[i + 3] = a > 242 ? 255 : ((a + 7) & 0xF0);
+          d[i] = Math.min(255, d[i] + 3) & 0xF8;
+          d[i + 1] = Math.min(255, d[i + 1] + 3) & 0xF8;
+          d[i + 2] = Math.min(255, d[i + 2] + 3) & 0xF8;
+          d[i + 3] = a > 242 ? 255 : (Math.min(255, a + 7) & 0xF0);
         }
       }
       ctx.putImageData(imgData, 0, 0);
@@ -825,7 +825,41 @@ window.ShelfLifeApp = (function () {
     return c.toDataURL('image/png');
   }
 
-  // 已用完 / 已丢弃的历史物品自动将贴纸缩至 96×96 微缩图 (~3KB)，并限制最多保留最近 60 条历史，确保存储永远轻巧
+  // 自动修复早期因 R=254+3=257 位溢出变成青色边 (R=0, G>=232, B>=232) 的历史贴纸，还原为纯净白边
+  function repairCyanBorderStickers() {
+    if (!store || !Array.isArray(store.items)) return;
+    store.items.forEach((it) => {
+      if (!it || !it.stickerDataUrl || !it.stickerDataUrl.startsWith('data:image/png')) return;
+      const img = new Image();
+      img.onload = function () {
+        const w = img.width;
+        const h = img.height;
+        if (!w || !h) return;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        let fixedCount = 0;
+        for (let i = 0; i < d.length; i += 4) {
+          if (d[i + 3] > 20 && d[i] === 0 && d[i + 1] >= 224 && d[i + 2] >= 224) {
+            d[i] = 248;
+            fixedCount++;
+          }
+        }
+        if (fixedCount > 15) {
+          ctx.putImageData(imgData, 0, 0);
+          it.stickerDataUrl = c.toDataURL('image/png');
+          it.updatedAt = Date.now() + 500;
+          Store.saveStore(store);
+          renderBoard();
+        }
+      };
+      img.src = it.stickerDataUrl;
+    });
+  }
   function slimArchivedItemSticker(item) {
     if (!item || !item.stickerDataUrl || item.stickerDataUrl.length < 8000) return;
     const img = new Image();
@@ -2442,6 +2476,7 @@ window.ShelfLifeApp = (function () {
       }
       const merged = await Sync.syncGitee(settings, store);
       store = Store.saveStore(merged);
+      repairCyanBorderStickers();
       settings.lastSyncedAt = Date.now();
       Store.saveSettings(settings);
 
@@ -2477,6 +2512,7 @@ window.ShelfLifeApp = (function () {
     try {
       const merged = await Sync.syncGitee(settings, store);
       store = Store.saveStore(merged);
+      repairCyanBorderStickers();
       settings.lastSyncedAt = Date.now();
       Store.saveSettings(settings);
       updateSyncStatusLabels();
@@ -2675,9 +2711,11 @@ window.ShelfLifeApp = (function () {
     }
   }
 
+  //自动修复早期因 R=254+3=257 位溢出变成青色边 (R=0, G>=232, B>=232) 的历史贴纸，还原为纯净白边
   function init() {
     initNewItemForm();
     bindStickerStageDrag();
+    repairCyanBorderStickers();
     initSettingsView();
     renderBoard();
     switchTab(settings.launchTab || 'camera');
