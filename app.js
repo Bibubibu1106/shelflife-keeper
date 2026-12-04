@@ -1854,36 +1854,6 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
-  async function addItemToTodoShopping(item) {
-    if (!item || typeof Sync.addShoppingTaskToTimeTrace !== 'function') return;
-    const st = Store.computeItemStatus(item, store);
-    const locName = st && st.activeStorage ? st.activeStorage.name : '';
-    try {
-      showToast('正在加入「时光待办」采购清单...');
-      const res = await Sync.addShoppingTaskToTimeTrace(settings, {
-        name: item.name,
-        locName
-      });
-      if (res && res.duplicate) {
-        showToast(`✓「${res.title}」已在时光待办清单中`);
-      } else {
-        showToast(`✓ 已将「采购：${item.name}」加入时光待办清单`);
-      }
-    } catch (err) {
-      showToast(err.message || '加入采购清单失败');
-    }
-  }
-
-  function addCurrentItemToTodoShopping() {
-    if (!editingItemId) return;
-    const item = (store.items || []).find((it) => it.id === editingItemId);
-    if (!item) return;
-    const customName = (document.getElementById('detailNameInput').value || '').trim();
-    if (customName) item.name = customName;
-    closeDetailModal();
-    addItemToTodoShopping(item);
-  }
-
   // 物品唯一双结局：'consumed' (✓ 已用完) 或 'discarded' (✕ 已丢弃)
   function quickFinishItem(itemId, endingType) {
     const item = (store.items || []).find((it) => it.id === itemId);
@@ -1906,24 +1876,13 @@ window.ShelfLifeApp = (function () {
       discarded: `✕「${item.name}」已丢弃`,
       active: `↩「${item.name}」已恢复在库`
     };
-    const undoFn = () => {
+    showToast(labelMap[nextStatus] || '已更新', '撤销', () => {
       item.status = prevStatus;
       item.updatedAt = Date.now();
       Store.saveStore(store);
       renderBoard();
       triggerSilentAutoSync();
-    };
-    if (nextStatus === 'consumed' || nextStatus === 'discarded') {
-      showToast(
-        labelMap[nextStatus] || '已更新',
-        '撤销',
-        undoFn,
-        '+ 加入待办采购清单',
-        () => addItemToTodoShopping(item)
-      );
-    } else {
-      showToast(labelMap[nextStatus] || '已更新', '撤销', undoFn);
-    }
+    });
     triggerSilentAutoSync();
   }
 
@@ -2766,7 +2725,6 @@ window.ShelfLifeApp = (function () {
     saveDetailModal,
     quickFinishItem,
     finishCurrentItem,
-    addCurrentItemToTodoShopping,
     triggerBarcodeLookupPrompt,
     openBarcodeScannerModal,
     closeBarcodeScannerModal,

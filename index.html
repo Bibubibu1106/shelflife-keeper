@@ -1653,13 +1653,10 @@ input[type="date"].date-input {
 </style>
 </head>
 <body>
-  <!-- 顶部提示条（支持一键加入待办采购清单 + 撤销） -->
+  <!-- 顶部提示条（支持一键撤销） -->
   <div id="toastBar" class="toast-bar" role="status" aria-live="polite">
     <span id="toastText" style="overflow:hidden;text-overflow:ellipsis;">已保存</span>
-    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
-      <button id="toastSecondBtn" class="toast-action-btn shop hidden" type="button">+ 加入待办采购清单</button>
-      <button id="toastActionBtn" class="toast-action-btn hidden" type="button">撤销</button>
-    </div>
+    <button id="toastActionBtn" class="toast-action-btn hidden" type="button">撤销</button>
   </div>
 
   <!-- ==================== 视图 1：开幕 100% 全屏相机 ==================== -->
@@ -2107,7 +2104,7 @@ input[type="date"].date-input {
       </div>
 
       <!-- 核心快捷操作三按钮：1. ✓ 已用完 2. ✕ 已丢弃 3. + 登记开封限期 -->
-      <div style="display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:7px;margin-bottom:8px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:7px;margin-bottom:14px;">
         <button type="button" id="btnMarkConsumed" class="primary-submit-btn" style="height:40px;background:#2E82C4;color:#FFFFFF;font-size:12.5px;" onclick="window.ShelfLifeApp.finishCurrentItem('consumed')">
           ✓ 已用完
         </button>
@@ -2116,11 +2113,6 @@ input[type="date"].date-input {
         </button>
         <button type="button" id="btnToggleOpenPanel" class="secondary-btn" style="height:40px;width:100%;font-size:12.5px;font-weight:600;" onclick="window.ShelfLifeApp.toggleModalOpenState()">
           + 登记开封
-        </button>
-      </div>
-      <div style="margin-bottom:14px;">
-        <button type="button" class="secondary-btn" style="width:100%;height:34px;font-size:12px;font-weight:600;color:#2E82C4;border-color:rgba(46,130,196,0.32);background:var(--primary-light);" onclick="window.ShelfLifeApp.addCurrentItemToTodoShopping()">
-          + 顺手加入「时光待办」采购清单
         </button>
       </div>
 
@@ -4149,144 +4141,13 @@ window.ShelfLifeSync = (function () {
     return mergeStores(localStore, remoteStore);
   }
 
-  function defaultTimeTraceCategories() {
-    const t = 1700000000002;
-    return [
-      { id: 'cat_work', name: '工作', color: '#3b82f6', updatedAt: t, deletedAt: null },
-      { id: 'cat_life', name: '生活', color: '#10b981', updatedAt: t, deletedAt: null },
-      { id: 'cat_shop', name: '购物', color: '#f59e0b', updatedAt: t, deletedAt: null },
-      { id: 'cat_idea', name: '灵感', color: '#ec4899', updatedAt: t, deletedAt: null }
-    ];
-  }
-
-  // 一键将用完/丢弃的物品写入「时光待办」的【待办清单 · 购物分类】
-  async function addShoppingTaskToTimeTrace(cfg, itemMeta) {
-    const cleanName = String((itemMeta && itemMeta.name) || '').trim() || '未命名物品';
-    const locName = String((itemMeta && itemMeta.locName) || '').trim();
-    const taskTitle = '采购：' + cleanName;
-    const now = Date.now();
-    const newTask = {
-      id: 't_sl_shop_' + now + '_' + Math.random().toString(36).slice(2, 7),
-      title: taskTitle,
-      note: '来自「赏味志」用完补货提醒' + (locName ? ('（原存放位置：' + locName + '）') : ''),
-      completeNote: '',
-      categoryId: 'cat_shop',
-      taskKind: 'list',
-      starred: false,
-      dueDate: null,
-      dueTime: null,
-      createdAt: now,
-      completedAt: null,
-      expiredAt: null,
-      updatedAt: now,
-      deletedAt: null
-    };
-
-    // 1. 若同域下存在时光待办本地存储，同步写入一份
-    let updatedLocal = false;
-    try {
-      const rawLocal = localStorage.getItem(TIMETRACE_CACHE_KEY);
-      if (rawLocal) {
-        const parsedLocal = JSON.parse(rawLocal);
-        if (parsedLocal && Array.isArray(parsedLocal.tasks)) {
-          const dup = parsedLocal.tasks.find((t) => t && !t.deletedAt && !t.completedAt && !t.expiredAt && t.title === taskTitle);
-          if (!dup) {
-            parsedLocal.tasks.unshift(newTask);
-            parsedLocal.updatedAt = now;
-            localStorage.setItem(TIMETRACE_CACHE_KEY, JSON.stringify(parsedLocal));
-          }
-          updatedLocal = true;
-        }
-      }
-    } catch (e) {}
-
-    // 2. 写入共用的 Gitee Gist 云端同步库中的 timetrace_todo_sync_v1.json（独立文件，与赏味志互不覆盖）
-    const token = (cfg && cfg.giteeToken || '').trim();
-    let targetGistId = (cfg && cfg.gistId || '').trim();
-    if (!token) {
-      if (updatedLocal) return { ok: true, mode: 'local', title: taskTitle };
-      throw new Error('请先在「设置」中粘贴时光待办 TT1-... 配对码开启云端互通');
-    }
-
-    let remoteTodoStore = null;
-    if (targetGistId) {
-      const gRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(targetGistId) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now());
-      if (gRes.ok) {
-        const gObj = await gRes.json();
-        if (gObj.files && gObj.files[TIMETRACE_FILENAME] && gObj.files[TIMETRACE_FILENAME].content) {
-          try { remoteTodoStore = JSON.parse(gObj.files[TIMETRACE_FILENAME].content); } catch (e) {}
-        }
-      }
-    }
-
-    // 若当前 Gist 中还没有 timetrace_todo_sync_v1.json，顺带检查同令牌下是否另有时光待办 Gist
-    if (!remoteTodoStore) {
-      try {
-        const listRes = await fetch(GITEE_GISTS_API + '?access_token=' + encodeURIComponent(token) + '&per_page=15&_t=' + Date.now());
-        if (listRes.ok) {
-          const gists = await listRes.json();
-          if (Array.isArray(gists)) {
-            const found = gists.find((g) => g && g.files && g.files[TIMETRACE_FILENAME]);
-            if (found && found.id) {
-              targetGistId = found.id;
-              const dRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(found.id) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now());
-              if (dRes.ok) {
-                const dObj = await dRes.json();
-                if (dObj.files && dObj.files[TIMETRACE_FILENAME] && dObj.files[TIMETRACE_FILENAME].content) {
-                  try { remoteTodoStore = JSON.parse(dObj.files[TIMETRACE_FILENAME].content); } catch (e) {}
-                }
-              }
-            }
-          }
-        }
-      } catch (e) {}
-    }
-
-    if (!targetGistId) {
-      throw new Error('尚未绑定云端同步库 ID，请先在设置中粘贴配对码或创建云端库');
-    }
-
-    if (!remoteTodoStore || !Array.isArray(remoteTodoStore.tasks)) {
-      remoteTodoStore = {
-        schemaVersion: 1,
-        updatedAt: now,
-        categories: defaultTimeTraceCategories(),
-        tasks: []
-      };
-    }
-
-    const existingOpen = remoteTodoStore.tasks.find(
-      (t) => t && !t.deletedAt && !t.completedAt && !t.expiredAt && (t.title === taskTitle || t.title === cleanName)
-    );
-    if (!existingOpen) {
-      remoteTodoStore.tasks.unshift(newTask);
-    } else {
-      existingOpen.updatedAt = now;
-    }
-    remoteTodoStore.updatedAt = now;
-
-    const patchRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(targetGistId), {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json;charset=UTF-8' },
-      body: JSON.stringify({
-        access_token: token,
-        files: { [TIMETRACE_FILENAME]: { content: JSON.stringify(remoteTodoStore) } }
-      })
-    });
-    if (!patchRes.ok) {
-      throw new Error('同步至时光待办云端失败 (' + patchRes.status + ')');
-    }
-    return { ok: true, mode: 'cloud', title: taskTitle, duplicate: Boolean(existingOpen) };
-  }
-
   return {
     mergeStores,
     encodePairCode,
     decodePairCode,
     createGiteeVault,
     syncGitee,
-    syncCustomServer,
-    addShoppingTaskToTimeTrace
+    syncCustomServer
   };
 })();
 
@@ -6148,36 +6009,6 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
-  async function addItemToTodoShopping(item) {
-    if (!item || typeof Sync.addShoppingTaskToTimeTrace !== 'function') return;
-    const st = Store.computeItemStatus(item, store);
-    const locName = st && st.activeStorage ? st.activeStorage.name : '';
-    try {
-      showToast('正在加入「时光待办」采购清单...');
-      const res = await Sync.addShoppingTaskToTimeTrace(settings, {
-        name: item.name,
-        locName
-      });
-      if (res && res.duplicate) {
-        showToast(`✓「${res.title}」已在时光待办清单中`);
-      } else {
-        showToast(`✓ 已将「采购：${item.name}」加入时光待办清单`);
-      }
-    } catch (err) {
-      showToast(err.message || '加入采购清单失败');
-    }
-  }
-
-  function addCurrentItemToTodoShopping() {
-    if (!editingItemId) return;
-    const item = (store.items || []).find((it) => it.id === editingItemId);
-    if (!item) return;
-    const customName = (document.getElementById('detailNameInput').value || '').trim();
-    if (customName) item.name = customName;
-    closeDetailModal();
-    addItemToTodoShopping(item);
-  }
-
   // 物品唯一双结局：'consumed' (✓ 已用完) 或 'discarded' (✕ 已丢弃)
   function quickFinishItem(itemId, endingType) {
     const item = (store.items || []).find((it) => it.id === itemId);
@@ -6200,24 +6031,13 @@ window.ShelfLifeApp = (function () {
       discarded: `✕「${item.name}」已丢弃`,
       active: `↩「${item.name}」已恢复在库`
     };
-    const undoFn = () => {
+    showToast(labelMap[nextStatus] || '已更新', '撤销', () => {
       item.status = prevStatus;
       item.updatedAt = Date.now();
       Store.saveStore(store);
       renderBoard();
       triggerSilentAutoSync();
-    };
-    if (nextStatus === 'consumed' || nextStatus === 'discarded') {
-      showToast(
-        labelMap[nextStatus] || '已更新',
-        '撤销',
-        undoFn,
-        '+ 加入待办采购清单',
-        () => addItemToTodoShopping(item)
-      );
-    } else {
-      showToast(labelMap[nextStatus] || '已更新', '撤销', undoFn);
-    }
+    });
     triggerSilentAutoSync();
   }
 
@@ -7060,7 +6880,6 @@ window.ShelfLifeApp = (function () {
     saveDetailModal,
     quickFinishItem,
     finishCurrentItem,
-    addCurrentItemToTodoShopping,
     triggerBarcodeLookupPrompt,
     openBarcodeScannerModal,
     closeBarcodeScannerModal,
