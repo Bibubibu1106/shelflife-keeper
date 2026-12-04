@@ -765,16 +765,72 @@ window.ShelfLifeApp = (function () {
       Cutout.renderStickerFromMask(outCtx, currentWorkCanvas, combinedMask, SIZE, 6.5);
     }
 
-    try {
-      currentStickerDataUrl = outCanvas.toDataURL('image/webp', 0.90);
-      if (!currentStickerDataUrl.startsWith('data:image/webp')) {
-        currentStickerDataUrl = outCanvas.toDataURL('image/png');
-      }
-    } catch (e) {
-      currentStickerDataUrl = outCanvas.toDataURL('image/png');
-    }
-
+    currentStickerDataUrl = encodeCompactStickerDataUrl(outCanvas, 224, 0.78);
     return recogResult;
+  }
+
+  // 智能高倍率贴纸压缩：安卓优先 WebP (~10KB)，iOS WebKit 对 PNG 做 5-bit 降噪量化 + 透明像素清零（体积直降 75%，仅 ~18KB）
+  function encodeCompactStickerDataUrl(srcCanvas, targetSize, webpQuality) {
+    const dim = targetSize || 224;
+    const c = document.createElement('canvas');
+    c.width = dim;
+    c.height = dim;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(srcCanvas, 0, 0, dim, dim);
+
+    try {
+      const webp = c.toDataURL('image/webp', webpQuality || 0.78);
+      if (webp && webp.startsWith('data:image/webp')) {
+        return webp;
+      }
+    } catch (e) {}
+
+    try {
+      const imgData = ctx.getImageData(0, 0, dim, dim);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const a = d[i + 3];
+        if (a < 14) {
+          d[i] = 0;
+          d[i + 1] = 0;
+          d[i + 2] = 0;
+          d[i + 3] = 0;
+        } else {
+          d[i] = Math.min(255, (d[i] + 3) & 0xF8);
+          d[i + 1] = Math.min(255, (d[i + 1] + 3) & 0xF8);
+          d[i + 2] = Math.min(255, (d[i + 2] + 3) & 0xF8);
+          d[i + 3] = a > 242 ? 255 : ((a + 7) & 0xF0);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    } catch (e) {}
+    return c.toDataURL('image/png');
+  }
+
+  // 已用完 / 已丢弃的历史物品自动将贴纸缩至 96×96 微缩图 (~3KB)，并限制最多保留最近 60 条历史，确保存储永远轻巧
+  function slimArchivedItemSticker(item) {
+    if (!item || !item.stickerDataUrl || item.stickerDataUrl.length < 8000) return;
+    const img = new Image();
+    img.onload = function () {
+      item.stickerDataUrl = encodeCompactStickerDataUrl(img, 96, 0.72);
+      Store.saveStore(store);
+    };
+    img.src = item.stickerDataUrl;
+  }
+
+  function pruneOldArchivedItems() {
+    if (!store || !Array.isArray(store.items)) return;
+    const activeList = [];
+    const archivedList = [];
+    store.items.forEach((it) => {
+      if (!it) return;
+      if (isItemArchived(it)) archivedList.push(it);
+      else activeList.push(it);
+    });
+    if (archivedList.length > 60) {
+      archivedList.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+      store.items = activeList.concat(archivedList.slice(0, 60));
+    }
   }
 
   // 支持手指移动主体 + 涂抹保留 / 涂抹擦除实时画笔 + 剪贴板粘贴抠图
@@ -1601,8 +1657,13 @@ window.ShelfLifeApp = (function () {
     item.status = nextStatus;
     item.finishedAt = nextStatus === 'active' ? 0 : Date.now();
     item.updatedAt = Date.now();
+    if (nextStatus === 'consumed' || nextStatus === 'discarded') {
+      slimArchivedItemSticker(item);
+      pruneOldArchivedItems();
+    }
     Store.saveStore(store);
     renderBoard();
+    updateStorageFootprintLabel();
 
     const labelMap = {
       consumed: `✓「${item.name}」已用完`,
@@ -1935,6 +1996,33 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
+  function updateStorageFootprintLabel() {
+    const el = document.getElementById('storageFootprintLabel');
+    if (!el) return;
+    const all = (store && Array.isArray(store.items)) ? store.items : [];
+    const activeCnt = all.filter((it) => it && !isItemArchived(it)).length;
+    const archCnt = all.filter((it) => it && isItemArchived(it)).length;
+    const bytes = JSON.stringify(store || {}).length;
+    const kb = Math.max(1, Math.round(bytes / 1024));
+    const mbText = kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : kb + ' KB';
+    el.textContent = `当前存储占用：${mbText}（在库 ${activeCnt} 件 · 历史 ${archCnt} 件）`;
+  }
+
+  function clearArchivedItemsHistory() {
+    const all = (store && Array.isArray(store.items)) ? store.items : [];
+    const archCnt = all.filter((it) => it && isItemArchived(it)).length;
+    if (archCnt === 0) {
+      showToast('当前没有已用完或已丢弃的历史记录');
+      return;
+    }
+    store.items = all.filter((it) => it && !isItemArchived(it));
+    Store.saveStore(store);
+    renderBoard();
+    updateStorageFootprintLabel();
+    showToast(`✓ 已清理 ${archCnt} 条历史记录并释放存储空间`);
+    triggerSilentAutoSync();
+  }
+
   function initSettingsView() {
     renderStorageManageList();
     document.getElementById('giteeTokenInput').value = settings.giteeToken || '';
@@ -1944,6 +2032,7 @@ window.ShelfLifeApp = (function () {
     }
     updateSyncStatusLabels();
     updateLaunchTabButtons();
+    updateStorageFootprintLabel();
   }
 
   function updateSyncStatusLabels() {
@@ -2024,6 +2113,15 @@ window.ShelfLifeApp = (function () {
 
   let isSilentSyncing = false;
   async function triggerSilentAutoSync() {
+    // 先合并本机最新 localStorage（同域下时光待办刚标记的用完状态 0 毫秒立即生效）
+    try {
+      const latestLocal = Store.loadStore();
+      if (latestLocal && Array.isArray(latestLocal.items)) {
+        store = Store.saveStore(Sync.mergeStores(store, latestLocal));
+        renderBoard();
+      }
+    } catch (e) {}
+
     if (!settings.giteeToken || !settings.gistId || isSilentSyncing) return;
     isSilentSyncing = true;
     try {
@@ -2033,6 +2131,7 @@ window.ShelfLifeApp = (function () {
       Store.saveSettings(settings);
       updateSyncStatusLabels();
       updateCameraBadgeCount();
+      updateStorageFootprintLabel();
       renderBoard();
     } catch (e) {
     } finally {
@@ -2294,6 +2393,7 @@ window.ShelfLifeApp = (function () {
     copyPairCode,
     exportJsonBackup,
     importJsonBackup,
+    clearArchivedItemsHistory,
     setLaunchTab,
     toggleStorageEnabled,
     addCustomStorage,

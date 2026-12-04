@@ -376,6 +376,13 @@
           <input type="file" accept=".json,application/json" class="hidden" onchange="window.ShelfLifeApp.importJsonBackup(event)" />
         </label>
       </div>
+
+      <div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span id="storageFootprintLabel" style="font-size:11.5px;color:var(--text-sub);">当前存储占用：计算中...</span>
+        <button type="button" class="toggle-pill-btn" style="color:#B84A4A;" onclick="window.ShelfLifeApp.clearArchivedItemsHistory()">
+          清理已用完/丢弃历史
+        </button>
+      </div>
     </section>
 
     <!-- 卡片 3：启动默认画面 -->

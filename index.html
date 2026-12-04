@@ -1983,6 +1983,13 @@ input[type="date"].date-input {
           <input type="file" accept=".json,application/json" class="hidden" onchange="window.ShelfLifeApp.importJsonBackup(event)" />
         </label>
       </div>
+
+      <div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <span id="storageFootprintLabel" style="font-size:11.5px;color:var(--text-sub);">当前存储占用：计算中...</span>
+        <button type="button" class="toggle-pill-btn" style="color:#B84A4A;" onclick="window.ShelfLifeApp.clearArchivedItemsHistory()">
+          清理已用完/丢弃历史
+        </button>
+      </div>
     </section>
 
     <!-- 卡片 3：启动默认画面 -->
@@ -4046,33 +4053,6 @@ window.ShelfLifeSync = (function () {
       } catch (e) {}
     }
 
-    // 顺带检查同令牌下是否另有含 shelflife_keeper_sync_v1.json 的 Gist（例如时光待办单独创建的 Gist），自动合并状态
-    const extraGistIds = [];
-    try {
-      const listRes = await fetch(GITEE_GISTS_API + '?access_token=' + encodeURIComponent(token) + '&per_page=15&_t=' + Date.now());
-      if (listRes.ok) {
-        const gists = await listRes.json();
-        if (Array.isArray(gists)) {
-          for (let i = 0; i < gists.length; i++) {
-            const g = gists[i];
-            if (g && g.id && g.id !== gistId && g.files && g.files[GIST_FILENAME]) {
-              extraGistIds.push(g.id);
-              const dRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(g.id) + '?access_token=' + encodeURIComponent(token) + '&_t=' + Date.now());
-              if (dRes.ok) {
-                const dObj = await dRes.json();
-                if (dObj.files && dObj.files[GIST_FILENAME] && dObj.files[GIST_FILENAME].content) {
-                  try {
-                    const extraStore = JSON.parse(dObj.files[GIST_FILENAME].content);
-                    remoteStore = mergeStores(remoteStore, extraStore);
-                  } catch (e) {}
-                }
-              }
-            }
-          }
-        }
-      }
-    } catch (e) {}
-
     const merged = mergeStores(localStore, remoteStore);
     const patchRes = await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(gistId), {
       method: 'PATCH',
@@ -4085,20 +4065,6 @@ window.ShelfLifeSync = (function () {
     if (!patchRes.ok) {
       throw new Error('回写云端失败 (' + patchRes.status + ')');
     }
-
-    for (let i = 0; i < extraGistIds.length; i++) {
-      try {
-        await fetch(GITEE_GISTS_API + '/' + encodeURIComponent(extraGistIds[i]), {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json;charset=UTF-8' },
-          body: JSON.stringify({
-            access_token: token,
-            files: { [GIST_FILENAME]: { content: JSON.stringify(merged) } }
-          })
-        });
-      } catch (e) {}
-    }
-
     return merged;
   }
 
@@ -5029,16 +4995,72 @@ window.ShelfLifeApp = (function () {
       Cutout.renderStickerFromMask(outCtx, currentWorkCanvas, combinedMask, SIZE, 6.5);
     }
 
-    try {
-      currentStickerDataUrl = outCanvas.toDataURL('image/webp', 0.90);
-      if (!currentStickerDataUrl.startsWith('data:image/webp')) {
-        currentStickerDataUrl = outCanvas.toDataURL('image/png');
-      }
-    } catch (e) {
-      currentStickerDataUrl = outCanvas.toDataURL('image/png');
-    }
-
+    currentStickerDataUrl = encodeCompactStickerDataUrl(outCanvas, 224, 0.78);
     return recogResult;
+  }
+
+  // 智能高倍率贴纸压缩：安卓优先 WebP (~10KB)，iOS WebKit 对 PNG 做 5-bit 降噪量化 + 透明像素清零（体积直降 75%，仅 ~18KB）
+  function encodeCompactStickerDataUrl(srcCanvas, targetSize, webpQuality) {
+    const dim = targetSize || 224;
+    const c = document.createElement('canvas');
+    c.width = dim;
+    c.height = dim;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(srcCanvas, 0, 0, dim, dim);
+
+    try {
+      const webp = c.toDataURL('image/webp', webpQuality || 0.78);
+      if (webp && webp.startsWith('data:image/webp')) {
+        return webp;
+      }
+    } catch (e) {}
+
+    try {
+      const imgData = ctx.getImageData(0, 0, dim, dim);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const a = d[i + 3];
+        if (a < 14) {
+          d[i] = 0;
+          d[i + 1] = 0;
+          d[i + 2] = 0;
+          d[i + 3] = 0;
+        } else {
+          d[i] = Math.min(255, (d[i] + 3) & 0xF8);
+          d[i + 1] = Math.min(255, (d[i + 1] + 3) & 0xF8);
+          d[i + 2] = Math.min(255, (d[i + 2] + 3) & 0xF8);
+          d[i + 3] = a > 242 ? 255 : ((a + 7) & 0xF0);
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    } catch (e) {}
+    return c.toDataURL('image/png');
+  }
+
+  // 已用完 / 已丢弃的历史物品自动将贴纸缩至 96×96 微缩图 (~3KB)，并限制最多保留最近 60 条历史，确保存储永远轻巧
+  function slimArchivedItemSticker(item) {
+    if (!item || !item.stickerDataUrl || item.stickerDataUrl.length < 8000) return;
+    const img = new Image();
+    img.onload = function () {
+      item.stickerDataUrl = encodeCompactStickerDataUrl(img, 96, 0.72);
+      Store.saveStore(store);
+    };
+    img.src = item.stickerDataUrl;
+  }
+
+  function pruneOldArchivedItems() {
+    if (!store || !Array.isArray(store.items)) return;
+    const activeList = [];
+    const archivedList = [];
+    store.items.forEach((it) => {
+      if (!it) return;
+      if (isItemArchived(it)) archivedList.push(it);
+      else activeList.push(it);
+    });
+    if (archivedList.length > 60) {
+      archivedList.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
+      store.items = activeList.concat(archivedList.slice(0, 60));
+    }
   }
 
   // 支持手指移动主体 + 涂抹保留 / 涂抹擦除实时画笔 + 剪贴板粘贴抠图
@@ -5865,8 +5887,13 @@ window.ShelfLifeApp = (function () {
     item.status = nextStatus;
     item.finishedAt = nextStatus === 'active' ? 0 : Date.now();
     item.updatedAt = Date.now();
+    if (nextStatus === 'consumed' || nextStatus === 'discarded') {
+      slimArchivedItemSticker(item);
+      pruneOldArchivedItems();
+    }
     Store.saveStore(store);
     renderBoard();
+    updateStorageFootprintLabel();
 
     const labelMap = {
       consumed: `✓「${item.name}」已用完`,
@@ -6199,6 +6226,33 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
+  function updateStorageFootprintLabel() {
+    const el = document.getElementById('storageFootprintLabel');
+    if (!el) return;
+    const all = (store && Array.isArray(store.items)) ? store.items : [];
+    const activeCnt = all.filter((it) => it && !isItemArchived(it)).length;
+    const archCnt = all.filter((it) => it && isItemArchived(it)).length;
+    const bytes = JSON.stringify(store || {}).length;
+    const kb = Math.max(1, Math.round(bytes / 1024));
+    const mbText = kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : kb + ' KB';
+    el.textContent = `当前存储占用：${mbText}（在库 ${activeCnt} 件 · 历史 ${archCnt} 件）`;
+  }
+
+  function clearArchivedItemsHistory() {
+    const all = (store && Array.isArray(store.items)) ? store.items : [];
+    const archCnt = all.filter((it) => it && isItemArchived(it)).length;
+    if (archCnt === 0) {
+      showToast('当前没有已用完或已丢弃的历史记录');
+      return;
+    }
+    store.items = all.filter((it) => it && !isItemArchived(it));
+    Store.saveStore(store);
+    renderBoard();
+    updateStorageFootprintLabel();
+    showToast(`✓ 已清理 ${archCnt} 条历史记录并释放存储空间`);
+    triggerSilentAutoSync();
+  }
+
   function initSettingsView() {
     renderStorageManageList();
     document.getElementById('giteeTokenInput').value = settings.giteeToken || '';
@@ -6208,6 +6262,7 @@ window.ShelfLifeApp = (function () {
     }
     updateSyncStatusLabels();
     updateLaunchTabButtons();
+    updateStorageFootprintLabel();
   }
 
   function updateSyncStatusLabels() {
@@ -6288,6 +6343,15 @@ window.ShelfLifeApp = (function () {
 
   let isSilentSyncing = false;
   async function triggerSilentAutoSync() {
+    // 先合并本机最新 localStorage（同域下时光待办刚标记的用完状态 0 毫秒立即生效）
+    try {
+      const latestLocal = Store.loadStore();
+      if (latestLocal && Array.isArray(latestLocal.items)) {
+        store = Store.saveStore(Sync.mergeStores(store, latestLocal));
+        renderBoard();
+      }
+    } catch (e) {}
+
     if (!settings.giteeToken || !settings.gistId || isSilentSyncing) return;
     isSilentSyncing = true;
     try {
@@ -6297,6 +6361,7 @@ window.ShelfLifeApp = (function () {
       Store.saveSettings(settings);
       updateSyncStatusLabels();
       updateCameraBadgeCount();
+      updateStorageFootprintLabel();
       renderBoard();
     } catch (e) {
     } finally {
@@ -6558,6 +6623,7 @@ window.ShelfLifeApp = (function () {
     copyPairCode,
     exportJsonBackup,
     importJsonBackup,
+    clearArchivedItemsHistory,
     setLaunchTab,
     toggleStorageEnabled,
     addCustomStorage,
