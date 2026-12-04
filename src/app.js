@@ -2091,7 +2091,7 @@ window.ShelfLifeApp = (function () {
     const bytes = JSON.stringify(store || {}).length;
     const kb = Math.max(1, Math.round(bytes / 1024));
     const mbText = kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : kb + ' KB';
-    el.textContent = `当前存储占用：${mbText}（在库 ${activeCnt} 件 · 历史 ${archCnt} 件）`;
+    el.textContent = `存储：${mbText}（在库 ${activeCnt} · 历史 ${archCnt}）`;
   }
 
   function clearArchivedItemsHistory() {

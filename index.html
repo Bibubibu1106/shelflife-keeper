@@ -2007,9 +2007,9 @@ input[type="date"].date-input {
         </label>
       </div>
 
-      <div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-        <span id="storageFootprintLabel" style="font-size:11.5px;color:var(--text-sub);">当前存储占用：计算中...</span>
-        <button type="button" class="toggle-pill-btn" style="color:#B84A4A;" onclick="window.ShelfLifeApp.clearArchivedItemsHistory()">
+      <div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;">
+        <span id="storageFootprintLabel" style="font-size:11.5px;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">存储占用计算中...</span>
+        <button type="button" class="toggle-pill-btn" style="color:#B84A4A;flex-shrink:0;" onclick="window.ShelfLifeApp.clearArchivedItemsHistory()">
           清理历史记录
         </button>
       </div>
@@ -2022,36 +2022,38 @@ input[type="date"].date-input {
       </div>
 
       <div class="form-group">
-        <label class="form-label">
-          <span>赏味志临期提醒</span>
-        </label>
-        <div class="input-action-row" style="align-items:center;">
-          <input id="alertShelfDaysInput" type="number" min="1" max="365" value="7" class="num-input" style="max-width:78px;text-align:center;" onchange="window.ShelfLifeApp.onAlertDaysChange('shelf', this.value)" />
-          <span style="font-size:12.5px;color:var(--text-sub);">天内</span>
-          <div class="quick-chips" style="margin-top:0;margin-left:auto;">
-            <button type="button" class="mini-chip" data-shelf-days="3" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 3)">3天</button>
-            <button type="button" class="mini-chip" data-shelf-days="5" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 5)">5天</button>
-            <button type="button" class="mini-chip" data-shelf-days="7" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 7)">7天</button>
-            <button type="button" class="mini-chip" data-shelf-days="14" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 14)">14天</button>
-            <button type="button" class="mini-chip" data-shelf-days="30" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 30)">30天</button>
-          </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+          <span style="font-size:12.5px;font-weight:600;color:var(--text-sub);">赏味志临期提醒</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text-sub);white-space:nowrap;">
+            <span>提前</span>
+            <input id="alertShelfDaysInput" type="number" min="1" max="365" value="7" class="num-input" style="width:52px;height:30px;padding:0 4px;text-align:center;border-radius:8px;font-size:13px;font-weight:600;" onchange="window.ShelfLifeApp.onAlertDaysChange('shelf', this.value)" />
+            <span>天</span>
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
+          <button type="button" class="mini-chip" style="text-align:center;padding:6px 0;" data-shelf-days="3" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 3)">3天</button>
+          <button type="button" class="mini-chip" style="text-align:center;padding:6px 0;" data-shelf-days="5" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 5)">5天</button>
+          <button type="button" class="mini-chip" style="text-align:center;padding:6px 0;" data-shelf-days="7" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 7)">7天</button>
+          <button type="button" class="mini-chip" style="text-align:center;padding:6px 0;" data-shelf-days="14" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 14)">14天</button>
+          <button type="button" class="mini-chip" style="text-align:center;padding:6px 0;" data-shelf-days="30" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 30)">30天</button>
         </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label">
-          <span>时光待办临期提醒</span>
-        </label>
-        <div class="input-action-row" style="align-items:center;">
-          <input id="alertTodoDaysInput" type="number" min="1" max="365" value="3" class="num-input" style="max-width:78px;text-align:center;" onchange="window.ShelfLifeApp.onAlertDaysChange('todo', this.value)" />
-          <span style="font-size:12.5px;color:var(--text-sub);">天内</span>
-          <div class="quick-chips" style="margin-top:0;margin-left:auto;">
-            <button type="button" class="mini-chip" data-todo-days="1" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 1)">1天</button>
-            <button type="button" class="mini-chip" data-todo-days="2" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 2)">2天</button>
-            <button type="button" class="mini-chip" data-todo-days="3" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 3)">3天</button>
-            <button type="button" class="mini-chip" data-todo-days="5" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 5)">5天</button>
-            <button type="button" class="mini-chip" data-todo-days="7" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 7)">7天</button>
-          </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+          <span style="font-size:12.5px;font-weight:600;color:var(--text-sub);">时光待办临期提醒</span>
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text-sub);white-space:nowrap;">
+            <span>提前</span>
+            <input id="alertTodoDaysInput" type="number" min="1" max="365" value="3" class="num-input" style="width:52px;height:30px;padding:0 4px;text-align:center;border-radius:8px;font-size:13px;font-weight:600;" onchange="window.ShelfLifeApp.onAlertDaysChange('todo', this.value)" />
+            <span>天</span>
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
+          <button type="button" class="mini-chip" style="text-align:center;padding:6px 0;" data-todo-days="1" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 1)">1天</button>
+          <button type="button" class="mini-chip" style="text-align:center;padding:6px 0;" data-todo-days="2" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 2)">2天</button>
+          <button type="button" class="mini-chip" style="text-align:center;padding:6px 0;" data-todo-days="3" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 3)">3天</button>
+          <button type="button" class="mini-chip" style="text-align:center;padding:6px 0;" data-todo-days="5" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 5)">5天</button>
+          <button type="button" class="mini-chip" style="text-align:center;padding:6px 0;" data-todo-days="7" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 7)">7天</button>
         </div>
       </div>
 
@@ -6409,7 +6411,7 @@ window.ShelfLifeApp = (function () {
     const bytes = JSON.stringify(store || {}).length;
     const kb = Math.max(1, Math.round(bytes / 1024));
     const mbText = kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : kb + ' KB';
-    el.textContent = `当前存储占用：${mbText}（在库 ${activeCnt} 件 · 历史 ${archCnt} 件）`;
+    el.textContent = `存储：${mbText}（在库 ${activeCnt} · 历史 ${archCnt}）`;
   }
 
   function clearArchivedItemsHistory() {
