@@ -11,7 +11,7 @@ fi
 PROJ_DIR="$BASE_DIR/android-apk-project/app/src/main"
 ASSETS_DIR="$PROJ_DIR/assets"
 BUILD_DIR="$BASE_DIR/.apk-build"
-OUT_APK="$BASE_DIR/物期管家.apk"
+OUT_APK="$BASE_DIR/赏味志.apk"
 
 mkdir -p "$ASSETS_DIR" "$BUILD_DIR"
 
@@ -57,7 +57,7 @@ cd "$BUILD_DIR/dex"
 zip -q "$BUILD_DIR/unaligned.apk" classes.dex
 cd "$BASE_DIR"
 
-echo "[4/4] Aligning & signing 物期管家.apk..."
+echo "[4/4] Aligning & signing 赏味志.apk..."
 "$ZIPALIGN" -f -p 4 "$BUILD_DIR/unaligned.apk" "$BUILD_DIR/aligned.apk"
 
 KEYSTORE="$BASE_DIR/.apk-build/shelflife-release.jks"
@@ -76,7 +76,6 @@ keytool -genkeypair \
   --out "$OUT_APK" \
   "$BUILD_DIR/aligned.apk"
 
-rm -f "$OUT_APK.idsig"
-cp "$OUT_APK" "$BASE_DIR/赏味志.apk"
+rm -rf "$OUT_APK.idsig" "$BUILD_DIR"
 "$APKSIGNER" verify --verbose "$OUT_APK"
-echo "Successfully built: $OUT_APK and $BASE_DIR/赏味志.apk"
+echo "Successfully built: $OUT_APK"
