@@ -1171,6 +1171,7 @@ window.ShelfLifeApp = (function () {
     updateExpiryAlertsAndNotify(activeItems);
     updateCameraBadgeCount();
     updateSyncStatusLabels();
+    renderSettingsNoWasteCard();
 
     const query = ((document.getElementById('boardSearchInput') || {}).value || '').trim().toLowerCase();
     const sortSelect = document.getElementById('boardSortSelect');
@@ -1178,8 +1179,6 @@ window.ShelfLifeApp = (function () {
 
     const homeEl = document.getElementById('boardSpatialHome');
     const detailEl = document.getElementById('boardPlaceDetailView');
-    const noWasteWrap = document.getElementById('noWasteBannerWrap');
-    if (noWasteWrap) noWasteWrap.classList.add('hidden');
 
     // 当处于一级空间总览（未点进某个储物位置，且搜索框为空）
     if (!selectedPlaceId && !query) {
@@ -1315,37 +1314,6 @@ window.ShelfLifeApp = (function () {
     if (selectedPlaceId === '__consumed__') {
       basePool = archivedItems;
       if (headerTitleEl) headerTitleEl.innerHTML = `<span>已用完 / 已丢弃记录 (${archivedItems.length})</span>`;
-      if (noWasteWrap) {
-        const nowDt = new Date();
-        const curYm = nowDt.getFullYear() + '-' + pad2(nowDt.getMonth() + 1);
-        const monthConsumed = archivedItems.filter((it) => {
-          if (it.status !== 'consumed') return false;
-          const ts = Number(it.finishedAt) || Number(it.updatedAt) || 0;
-          if (!ts) return false;
-          const d = new Date(ts);
-          return (d.getFullYear() + '-' + pad2(d.getMonth() + 1)) === curYm;
-        }).length;
-        const honorTitle = totalArchived === 0
-          ? '🌸 等待记录第一份保鲜成果'
-          : (noWasteRate >= 90 ? '🌸 零浪费保鲜达人 · 每一份好物都没被辜负' : (noWasteRate >= 75 ? '✨ 保鲜习惯良好 · 继续保持及时享用' : '💡 建议开启临期提醒 · 减少放过期浪费'));
-        noWasteWrap.classList.remove('hidden');
-        noWasteWrap.innerHTML = `
-          <div class="glass-card" style="padding:13px 15px;margin-bottom:12px;border-color:rgba(46,130,196,0.28);">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;">
-              <span style="font-size:13px;font-weight:700;color:var(--text-main);">${honorTitle}</span>
-              <span style="font-size:14px;font-weight:800;color:${noWasteRate >= 85 ? '#267847' : '#2E82C4'};">不浪费率 ${noWasteRate}%</span>
-            </div>
-            <div style="height:7px;border-radius:999px;background:var(--paper-subtle);overflow:hidden;margin-bottom:8px;">
-              <div style="height:100%;width:${noWasteRate}%;background:linear-gradient(90deg,#349B60,#2E82C4);border-radius:999px;"></div>
-            </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-sub);">
-              <span>本月已用完：<b style="color:var(--text-main);">${monthConsumed} 件</b></span>
-              <span>累计正常用完：<b style="color:#267847;">${consumedCount} 件</b></span>
-              <span>过期丢弃：<b style="color:#C94A4A;">${discardedCount} 件</b></span>
-            </div>
-          </div>
-        `;
-      }
       if (snapBtn) {
         if (archivedItems.length > 0) {
           snapBtn.classList.remove('hidden');
@@ -2168,7 +2136,70 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
+  function openArchivedFromSettings() {
+    selectedPlaceId = '__consumed__';
+    currentZoneFilter = 'all';
+    switchTab('board');
+  }
+
+  function renderSettingsNoWasteCard() {
+    const el = document.getElementById('settingsNoWasteCard');
+    if (!el) return;
+    const allItems = (store && Array.isArray(store.items)) ? store.items : [];
+    const activeCount = allItems.filter((it) => it && !isItemArchived(it)).length;
+    const archivedItems = allItems.filter((it) => isItemArchived(it));
+    const consumedCount = archivedItems.filter((it) => it.status === 'consumed').length;
+    const discardedCount = archivedItems.filter((it) => it.status === 'discarded').length;
+    const totalArchived = consumedCount + discardedCount;
+    const noWasteRate = totalArchived > 0 ? Math.round((consumedCount / totalArchived) * 100) : 100;
+
+    const nowDt = new Date();
+    const curYm = nowDt.getFullYear() + '-' + pad2(nowDt.getMonth() + 1);
+    const monthConsumed = archivedItems.filter((it) => {
+      if (it.status !== 'consumed') return false;
+      const ts = Number(it.finishedAt) || Number(it.updatedAt) || 0;
+      if (!ts) return false;
+      const d = new Date(ts);
+      return (d.getFullYear() + '-' + pad2(d.getMonth() + 1)) === curYm;
+    }).length;
+
+    const honorTitle = totalArchived === 0
+      ? '🌸 保鲜不浪费统计 · 珍惜每一份好物'
+      : (noWasteRate >= 90 ? '🌸 零浪费保鲜达人 · 每一份心意都没被辜负' : (noWasteRate >= 75 ? '✨ 保鲜习惯良好 · 继续优先享用临期好物' : '💡 关注临期提醒 · 减少放过期浪费'));
+
+    el.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <span style="font-size:13.5px;font-weight:700;color:var(--text-main);">${honorTitle}</span>
+        <button type="button" class="mini-chip" style="color:var(--primary-dark);border-color:rgba(46,130,196,0.35);height:24px;padding:0 9px;" onclick="window.ShelfLifeApp.openArchivedFromSettings()">
+          查看记录 ›
+        </button>
+      </div>
+      <div style="height:7px;border-radius:999px;background:var(--paper-subtle);overflow:hidden;margin-bottom:11px;">
+        <div style="height:100%;width:${noWasteRate}%;background:linear-gradient(90deg,#349B60,#2E82C4);border-radius:999px;"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;">
+        <div style="background:var(--paper-subtle);padding:8px 4px;border-radius:11px;">
+          <div style="font-size:15px;font-weight:800;color:${noWasteRate >= 85 ? '#267847' : '#2E82C4'};">${noWasteRate}%</div>
+          <div style="font-size:10.5px;color:var(--text-sub);margin-top:2px;">不浪费率</div>
+        </div>
+        <div style="background:var(--paper-subtle);padding:8px 4px;border-radius:11px;">
+          <div style="font-size:15px;font-weight:800;color:var(--text-main);">${monthConsumed}</div>
+          <div style="font-size:10.5px;color:var(--text-sub);margin-top:2px;">本月吃完</div>
+        </div>
+        <div style="background:var(--paper-subtle);padding:8px 4px;border-radius:11px;">
+          <div style="font-size:15px;font-weight:800;color:#267847;">${consumedCount}</div>
+          <div style="font-size:10.5px;color:var(--text-sub);margin-top:2px;">累计用完</div>
+        </div>
+        <div style="background:var(--paper-subtle);padding:8px 4px;border-radius:11px;">
+          <div style="font-size:15px;font-weight:800;color:${discardedCount > 0 ? '#C94A4A' : 'var(--text-sub)'};">${discardedCount}</div>
+          <div style="font-size:10.5px;color:var(--text-sub);margin-top:2px;">过期丢弃</div>
+        </div>
+      </div>
+    `;
+  }
+
   function initSettingsView() {
+    renderSettingsNoWasteCard();
     renderStorageManageList();
     document.getElementById('giteeTokenInput').value = settings.giteeToken || '';
     document.getElementById('gistIdInput').value = settings.gistId || '';
@@ -2564,6 +2595,7 @@ window.ShelfLifeApp = (function () {
     importJsonBackup,
     clearArchivedItemsHistory,
     onAlertDaysChange,
+    openArchivedFromSettings,
     setLaunchTab,
     toggleStorageEnabled,
     addCustomStorage,

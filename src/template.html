@@ -270,15 +270,12 @@
         <button type="button" class="zone-pill" data-zone="alert" onclick="window.ShelfLifeApp.setZoneFilter('alert')">快过期 <span id="statCountAlert"></span></button>
       </div>
 
-      <!-- 已用完 / 已丢弃视图顶部专属：保鲜不浪费小红花统计卡 -->
-      <div id="noWasteBannerWrap" class="hidden"></div>
-
       <!-- 原先的保鲜库双列无框白边实物陈列 -->
       <div id="boardItemsList" class="sticker-wall-grid"></div>
     </div>
   </main>
 
-  <!-- ==================== 视图 3：我的设置（储物位置管理 & 双端云同步） ==================== -->
+  <!-- ==================== 视图 3：我的设置（顶部保鲜不浪费统计 + 储物位置管理 + 双端云同步） ==================== -->
   <main id="view-settings" class="board-shell hidden">
     <header class="board-top-bar">
       <div class="board-brand">
@@ -289,6 +286,9 @@
         </div>
       </div>
     </header>
+
+    <!-- 顶部首卡：🌸 保鲜不浪费小红花 / 消耗率小统计 -->
+    <section id="settingsNoWasteCard" class="glass-card" style="padding:14px 15px;"></section>
 
     <!-- 卡片 1：自定义与启停储物位置管理（预设与自定义均可删除、换图标/上传照片、新增） -->
     <section class="glass-card">
