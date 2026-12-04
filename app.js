@@ -2361,30 +2361,23 @@ window.ShelfLifeApp = (function () {
   }
 
   function updateSyncStatusLabels() {
-    const camSync = document.getElementById('camSyncStatusText');
-    const lastLabel = document.getElementById('lastSyncTimeLabel');
     const cardBadge = document.getElementById('syncCardTimeBadge');
     const quickBtnLabel = document.getElementById('quickSyncBtnLabel');
     const boardSub = document.getElementById('boardSubtitleStats');
     const activeCount = ((store && store.items) || []).filter((it) => it && !isItemArchived(it)).length;
+
+    if (boardSub) boardSub.textContent = `在库 ${activeCount} 件`;
 
     if (settings.lastSyncedAt) {
       const dt = new Date(settings.lastSyncedAt);
       const hm = pad2(dt.getHours()) + ':' + pad2(dt.getMinutes());
       const hms = hm + ':' + pad2(dt.getSeconds());
       const mdHms = pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()) + ' ' + hms;
-      if (camSync) camSync.textContent = hm;
-      if (lastLabel) lastLabel.textContent = '上次同步：' + mdHms;
       if (cardBadge) cardBadge.textContent = '✓ ' + mdHms;
       if (quickBtnLabel) quickBtnLabel.textContent = '同步 · ' + hm;
-      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 同步 ${hms}`;
     } else if (settings.giteeToken && settings.gistId) {
-      if (camSync) camSync.textContent = '已连云';
       if (cardBadge) cardBadge.textContent = '待同步';
       if (quickBtnLabel) quickBtnLabel.textContent = '同步';
-      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件`;
-    } else {
-      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件`;
     }
   }
 
