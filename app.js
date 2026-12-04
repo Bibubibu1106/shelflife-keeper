@@ -2492,8 +2492,10 @@ window.ShelfLifeApp = (function () {
     if (floatNav) {
       floatNav.classList.toggle('hidden', tab === 'camera');
     }
+    const navCam = document.getElementById('navBtnCamera');
     const navBoard = document.getElementById('navBtnBoard');
     const navSet = document.getElementById('navBtnSettings');
+    if (navCam) navCam.classList.toggle('active', tab === 'camera');
     if (navBoard) navBoard.classList.toggle('active', tab === 'board');
     if (navSet) navSet.classList.toggle('active', tab === 'settings');
 
