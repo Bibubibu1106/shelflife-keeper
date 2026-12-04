@@ -53,16 +53,13 @@
 
     <!-- 中央极简四角取景框 -->
     <div class="cam-center-reticle-wrap">
-      <div class="cam-reticle-box" id="camReticleBox" onclick="window.ShelfLifeApp.captureFromVideo()" style="cursor:pointer;">
+      <div class="cam-reticle-box" id="camReticleBox">
         <span class="reticle-corner tl"></span>
         <span class="reticle-corner tr"></span>
         <span class="reticle-corner bl"></span>
         <span class="reticle-corner br"></span>
       </div>
-      <div class="cam-reticle-tip" id="camStatusHint">将物品对准中心 · 轻触快门自动提取并识别</div>
-      <button type="button" id="btnEnableLiveCam" class="cam-glass-btn hidden" style="margin-top:10px;pointer-events:auto;height:32px;padding:0 13px;font-size:11.5px;" onclick="window.ShelfLifeApp.requestLiveVideoStream()">
-        <span>开启实时取景扫码</span>
-      </button>
+      <div class="cam-reticle-tip" id="camStatusHint">将物品对准中心 · 轻触快门自动提取（扫过条码自动识名）</div>
     </div>
 
     <!-- 底部快门栏 -->
@@ -74,8 +71,6 @@
           <span>相册</span>
           <input id="filePhotoInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.handleFileSelect(event)" />
         </label>
-        <!-- iOS 免权限弹窗系统相机直拍入口 -->
-        <input id="iosNativeCameraInput" type="file" accept="image/*" capture="environment" class="hidden" onchange="window.ShelfLifeApp.handleFileSelect(event)" />
 
         <!-- 中：全屏相机大快门圆环 -->
         <button type="button" class="cam-shutter-ring" onclick="window.ShelfLifeApp.captureFromVideo()" aria-label="拍照提取中心物品">
@@ -110,12 +105,12 @@
         <canvas id="stickerCanvas" width="280" height="280" class="sticker-canvas"></canvas>
       </div>
 
-      <!-- 居中物品名称输入框 + 右侧轻量扫码填名按钮 -->
+      <!-- 居中物品名称输入框 + 右侧实景摄像头扫码按钮 -->
       <div class="recog-name-wrap" style="flex-direction:row;justify-content:center;gap:6px;">
         <input id="newNameInput" type="text" class="recog-name-input" style="width:min(200px,68vw);" placeholder="输入物品名称（选填）" />
-        <button type="button" class="cam-glass-btn" style="height:33px;padding:0 10px;font-size:11.5px;" onclick="window.ShelfLifeApp.triggerBarcodeLookupPrompt()" title="扫描或输入条形码自动填商品名">
+        <button type="button" class="cam-glass-btn" style="height:33px;padding:0 11px;font-size:11.5px;background:rgba(46,130,196,0.55);border-color:rgba(135,198,245,0.6);" onclick="window.ShelfLifeApp.openBarcodeScannerModal()" title="调起镜头对准商品条形码自动识别">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5v14M7 5v14M11 5v14M16 5v14M20 5v14"/></svg>
-          <span>条码</span>
+          <span>扫条码</span>
         </button>
       </div>
 
@@ -581,6 +576,41 @@
         </button>
         <button type="button" class="secondary-btn" style="height:46px;color:#B84A4A;padding:0 16px;border-radius:12px;" onclick="window.ShelfLifeApp.deleteCurrentItem()">
           删除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 弹窗：摄像头实时扫条形码自动填商品名（免手动输数字） ==================== -->
+  <div id="barcodeScannerModal" class="modal-backdrop" onclick="if(event.target===this)window.ShelfLifeApp.closeBarcodeScannerModal()">
+    <div class="modal-sheet" style="padding:16px;">
+      <div class="modal-header" style="margin-bottom:10px;">
+        <span style="font-size:15px;font-weight:600;">对准商品条形码自动识别</span>
+        <button type="button" class="close-btn" onclick="window.ShelfLifeApp.closeBarcodeScannerModal()">✕</button>
+      </div>
+
+      <div style="position:relative;width:100%;height:210px;border-radius:16px;overflow:hidden;background:#14181F;border:1.5px solid rgba(46,130,196,0.45);">
+        <video id="barcodeModalVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+        <!-- 中央条形码横条瞄准窗 + 动态激光线 -->
+        <div style="position:absolute;inset:26px 24px;border:2px solid rgba(91,164,220,0.85);border-radius:12px;pointer-events:none;box-shadow:0 0 0 999px rgba(10,16,24,0.42);">
+          <div style="position:absolute;left:8px;right:8px;top:50%;height:2px;background:linear-gradient(90deg,transparent,#38BDF8,#22C55E,#38BDF8,transparent);box-shadow:0 0 8px #38BDF8;"></div>
+        </div>
+        <div id="barcodeModalStatus" style="position:absolute;bottom:8px;left:12px;right:12px;text-align:center;font-size:11.5px;font-weight:600;color:#F0F9FF;text-shadow:0 1px 3px rgba(0,0,0,0.8);">
+          将包装上的条形码横放在框内 · 自动识别免输数字
+        </div>
+      </div>
+
+      <div style="font-size:11.5px;color:var(--text-sub);margin:10px 0;line-height:1.45;text-align:center;">
+        支持食品、美妆护肤、日用百货条码查询；常买商品扫过一次后，下次复购自动带出名称、保质期与储物位置。
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <label class="secondary-btn" style="width:100%;height:40px;font-size:12.5px;font-weight:600;cursor:pointer;">
+          从相册选条码图
+          <input id="fileBarcodePhotoInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.onBarcodePhotoSelect(event)" />
+        </label>
+        <button type="button" class="secondary-btn" style="width:100%;height:40px;font-size:12.5px;font-weight:600;" onclick="window.ShelfLifeApp.manualInputBarcode()">
+          手动输入条码
         </button>
       </div>
     </div>

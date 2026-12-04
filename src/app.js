@@ -154,27 +154,21 @@ window.ShelfLifeApp = (function () {
     }, duration);
   }
 
-  async function startCamera(forceLiveStream) {
+  let barcodeModalStream = null;
+  let barcodeModalTimer = null;
+
+  async function startCamera() {
     updateCameraBadgeCount();
     drawFallbackViewfinder(activeSimKind);
 
     const video = document.getElementById('cameraVideo');
     const hint = document.getElementById('camStatusHint');
-    const liveBtn = document.getElementById('btnEnableLiveCam');
     if (!video) return;
 
     if (videoStream) {
       video.srcObject = videoStream;
-      if (liveBtn) liveBtn.classList.add('hidden');
-      return;
-    }
-
-    // iOS 网页端 / 主屏幕 WebApp 冷启动时不自动请求 getUserMedia，彻底消除每次打开 App 弹出「想要访问相机」的权限弹窗！
-    // 在 iPhone 上点快门直接唤起 iOS 原生系统相机（0 权限弹窗、画质更高）；若需实时扫条码，可手动点「开启实时取景扫码」。
-    if (isIOSBrowser() && !forceLiveStream) {
-      video.style.opacity = '0';
-      if (hint) hint.textContent = '轻触快门直接调用系统相机拍照（免权限弹窗 · 自动抠图）';
-      if (liveBtn) liveBtn.classList.remove('hidden');
+      video.style.opacity = '1';
+      startBarcodeDetectorLoop();
       return;
     }
 
@@ -194,18 +188,13 @@ window.ShelfLifeApp = (function () {
       });
       video.srcObject = videoStream;
       video.style.opacity = '1';
-      if (liveBtn) liveBtn.classList.add('hidden');
       await video.play().catch(() => {});
-      if (hint) hint.textContent = '将物品对准中心 · 轻触快门自动提取（经过条码自动识名）';
+      if (hint) hint.textContent = '将物品对准中心 · 轻触快门自动提取（扫过条码自动识名）';
       startBarcodeDetectorLoop();
     } catch (err) {
       video.style.opacity = '0';
-      if (hint) hint.textContent = '轻触快门直接拍照抠图 · 或从左下角相册选图';
+      if (hint) hint.textContent = '轻触快门体验抠图识物 · 或从左下角相册选图';
     }
-  }
-
-  function requestLiveVideoStream() {
-    startCamera(true);
   }
 
   function stopCamera() {
@@ -219,31 +208,55 @@ window.ShelfLifeApp = (function () {
     }
   }
 
-  // 取景过程静默顺带扫描商品条形码（不增加额外拍照步骤）
+  // 取景过程静默顺带扫描商品条形码（内置纯 JS 多扫描线 EAN-13/EAN-8 解码器，iOS Safari 与安卓全兼容）
   function startBarcodeDetectorLoop() {
     if (barcodeTimer) clearInterval(barcodeTimer);
-    if (!('BarcodeDetector' in window)) return;
-    let detector = null;
-    try {
-      detector = new window.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] });
-    } catch (e) {
-      return;
-    }
+    if (!Store.BarcodeEngine || typeof Store.BarcodeEngine.scanVideoOrCanvas !== 'function') return;
+    let busy = false;
     barcodeTimer = setInterval(async () => {
-      if (currentTab !== 'camera' || !videoStream) return;
+      if (busy || currentTab !== 'camera' || !videoStream) return;
       const video = document.getElementById('cameraVideo');
       if (!video || video.readyState < 2) return;
+      busy = true;
       try {
-        const codes = await detector.detect(video);
-        if (codes && codes.length > 0 && codes[0].rawValue) {
-          const rawCode = String(codes[0].rawValue).trim();
-          if (rawCode && rawCode !== currentScannedBarcode) {
-            currentScannedBarcode = rawCode;
-            lookupProductByBarcode(rawCode, true);
+        const rawCode = await Store.BarcodeEngine.scanVideoOrCanvas(video);
+        if (rawCode && rawCode !== currentScannedBarcode) {
+          currentScannedBarcode = rawCode;
+          lookupProductByBarcode(rawCode, true);
+        }
+      } catch (e) {
+      } finally {
+        busy = false;
+      }
+    }, 420);
+  }
+
+  async function queryPublicBarcodeDatabases(cleanCode) {
+    const endpoints = [
+      ['https:/', 'world.openfoodfacts.org', 'api', 'v2', 'product', encodeURIComponent(cleanCode) + '.json?fields=product_name,product_name_zh,brands,quantity'].join('/'),
+      ['https:/', 'world.openbeautyfacts.org', 'api', 'v2', 'product', encodeURIComponent(cleanCode) + '.json?fields=product_name,product_name_zh,brands,quantity'].join('/'),
+      ['https:/', 'world.openproductsfacts.org', 'api', 'v2', 'product', encodeURIComponent(cleanCode) + '.json?fields=product_name,product_name_zh,brands,quantity'].join('/')
+    ];
+    for (let i = 0; i < endpoints.length; i++) {
+      try {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), 2800) : null;
+        const res = await fetch(endpoints[i], ctrl ? { signal: ctrl.signal } : {});
+        if (tid) clearTimeout(tid);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.product) {
+            const p = data.product;
+            const pName = (p.product_name_zh || p.product_name || '').trim();
+            const brand = (p.brands || '').split(',')[0].trim();
+            const spec = (p.quantity || '').trim();
+            const fullName = [brand && !pName.includes(brand) ? brand : '', pName, spec].filter(Boolean).join(' ').trim();
+            if (fullName) return fullName;
           }
         }
       } catch (e) {}
-    }, 750);
+    }
+    return '';
   }
 
   async function lookupProductByBarcode(code, isSilentFromCam) {
@@ -251,7 +264,9 @@ window.ShelfLifeApp = (function () {
     if (!clean) return;
     currentScannedBarcode = clean;
 
-    // 1. 优先查询本机/云端常买商品记忆库（复购同款 1 秒自动带出名称、保质期与储物位置）
+    const badge = document.getElementById('recogBadgeText');
+
+    // 1. 优先查询本机/云端常买商品记忆库（复购同款 0 秒自动带出名称、保质期与储物位置）
     if (store.barcodeMemory && store.barcodeMemory[clean]) {
       const mem = store.barcodeMemory[clean];
       pendingBarcodeMeta = mem;
@@ -263,6 +278,7 @@ window.ShelfLifeApp = (function () {
       if (mem.initialStorage) {
         selectNewStorage(mem.initialStorage);
       }
+      if (badge) badge.textContent = '✓ 已识常买条码：' + mem.name;
       const hint = document.getElementById('camStatusHint');
       if (hint && isSilentFromCam) {
         hint.textContent = '✓ 已识常买条码：' + mem.name + '（拍完自动带出配置）';
@@ -271,50 +287,141 @@ window.ShelfLifeApp = (function () {
       return;
     }
 
-    // 2. 查询公开商品条码库 (带 3.5 秒超时保护)
+    // 2. 查询食品 + 美妆护肤 + 日用百货公开商品条码库
     try {
-      if (!isSilentFromCam) showToast('正在查询条形码 ' + clean + '...');
-      const apiBase = ['https:/', 'world.openfoodfacts.org', 'api', 'v2', 'product'].join('/');
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const tid = ctrl ? setTimeout(() => ctrl.abort(), 3500) : null;
-      const res = await fetch(apiBase + '/' + encodeURIComponent(clean) + '.json?fields=product_name,product_name_zh,brands,quantity', ctrl ? { signal: ctrl.signal } : {});
-      if (tid) clearTimeout(tid);
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.product) {
-          const p = data.product;
-          const pName = (p.product_name_zh || p.product_name || '').trim();
-          const brand = (p.brands || '').split(',')[0].trim();
-          const spec = (p.quantity || '').trim();
-          const fullName = [brand && !pName.includes(brand) ? brand : '', pName, spec].filter(Boolean).join(' ').trim();
-          if (fullName) {
-            pendingBarcodeMeta = { name: fullName };
-            const nameIn = document.getElementById('newNameInput');
-            if (nameIn) nameIn.value = fullName;
-            const hint = document.getElementById('camStatusHint');
-            if (hint && isSilentFromCam) {
-              hint.textContent = '✓ 已识条码：' + fullName;
-            }
-            showToast('✓ 已识别条码商品：' + fullName);
-            return;
-          }
+      if (!isSilentFromCam) showToast('✓ 已扫出条码 ' + clean + '，正在查商品名...');
+      if (badge) badge.textContent = '已绑条码 ' + clean;
+      const fullName = await queryPublicBarcodeDatabases(clean);
+      if (fullName) {
+        pendingBarcodeMeta = { name: fullName };
+        const nameIn = document.getElementById('newNameInput');
+        if (nameIn) nameIn.value = fullName;
+        if (badge) badge.textContent = '✓ 已关联条码：' + fullName;
+        const hint = document.getElementById('camStatusHint');
+        if (hint && isSilentFromCam) {
+          hint.textContent = '✓ 已识条码：' + fullName;
         }
+        showToast('✓ 已识别条码商品：' + fullName);
+        return;
       }
       if (!isSilentFromCam) {
-        showToast('未在公开库查到该条码，直接输入名称后下次复购将自动记忆');
+        showToast('✓ 已绑定条码 ' + clean + '（首次填名称后下次扫码自动带出）');
+        const nameIn = document.getElementById('newNameInput');
+        if (nameIn && !nameIn.value) nameIn.focus();
       }
     } catch (e) {
       if (!isSilentFromCam) {
-        showToast('已记录条码 ' + clean + '，填入名称后下次复购将自动记忆');
+        showToast('✓ 已绑定条码 ' + clean + '（填入名称后下次复购自动记忆）');
       }
     }
   }
 
-  function triggerBarcodeLookupPrompt() {
-    const code = window.prompt('扫描或输入商品 13 位条形码（常买商品扫过一次后下次自动带出名称与保质期）：', currentScannedBarcode || '');
+  // 打开摄像头实时扫条形码弹窗（绝不要求手动输入13位数字！）
+  async function openBarcodeScannerModal() {
+    const modal = document.getElementById('barcodeScannerModal');
+    const video = document.getElementById('barcodeModalVideo');
+    const statusEl = document.getElementById('barcodeModalStatus');
+    if (!modal || !video) return;
+    modal.classList.add('open');
+
+    // 先尝试直接从刚拍下的原图中识别条形码
+    if (rawCapturedCanvas && Store.BarcodeEngine) {
+      const codeFromPhoto = await Store.BarcodeEngine.scanVideoOrCanvas(rawCapturedCanvas);
+      if (codeFromPhoto) {
+        closeBarcodeScannerModal();
+        lookupProductByBarcode(codeFromPhoto, false);
+        return;
+      }
+    }
+
+    if (statusEl) statusEl.textContent = '正在开启镜头，请将包装条形码横放在框内...';
+    try {
+      barcodeModalStream = videoStream;
+      if (!barcodeModalStream || !barcodeModalStream.active) {
+        barcodeModalStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+      }
+      video.srcObject = barcodeModalStream;
+      await video.play().catch(() => {});
+      if (statusEl) statusEl.textContent = '将条形码横放在框内 · 自动识别免输数字';
+
+      if (barcodeModalTimer) clearInterval(barcodeModalTimer);
+      let scanBusy = false;
+      barcodeModalTimer = setInterval(async () => {
+        if (scanBusy || !video || video.readyState < 2) return;
+        scanBusy = true;
+        try {
+          const code = await Store.BarcodeEngine.scanVideoOrCanvas(video);
+          if (code) {
+            closeBarcodeScannerModal();
+            lookupProductByBarcode(code, false);
+          }
+        } catch (e) {
+        } finally {
+          scanBusy = false;
+        }
+      }, 260);
+    } catch (err) {
+      if (statusEl) statusEl.textContent = '无法调起镜头，可点击下方「从相册选条码图」识别';
+    }
+  }
+
+  function closeBarcodeScannerModal() {
+    if (barcodeModalTimer) {
+      clearInterval(barcodeModalTimer);
+      barcodeModalTimer = null;
+    }
+    const video = document.getElementById('barcodeModalVideo');
+    if (video) video.srcObject = null;
+    if (barcodeModalStream && barcodeModalStream !== videoStream) {
+      barcodeModalStream.getTracks().forEach((t) => t.stop());
+    }
+    barcodeModalStream = null;
+    const modal = document.getElementById('barcodeScannerModal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function onBarcodePhotoSelect(ev) {
+    const file = ev.target && ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const img = new Image();
+      img.onload = async function () {
+        const c = document.createElement('canvas');
+        c.width = img.width;
+        c.height = img.height;
+        c.getContext('2d').drawImage(img, 0, 0);
+        const code = await Store.BarcodeEngine.scanVideoOrCanvas(c);
+        closeBarcodeScannerModal();
+        if (code) {
+          lookupProductByBarcode(code, false);
+        } else {
+          showToast('未从该图片中识别出条形码，请尽量拍清晰的条形码特写');
+        }
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    try { ev.target.value = ''; } catch (e) {}
+  }
+
+  function manualInputBarcode() {
+    closeBarcodeScannerModal();
+    const code = window.prompt('输入商品条形码数字（常买商品关联一次后下次自动带出）：', currentScannedBarcode || '');
     if (code && code.trim()) {
       lookupProductByBarcode(code.trim(), false);
     }
+  }
+
+  function triggerBarcodeLookupPrompt() {
+    openBarcodeScannerModal();
   }
 
   function isItemArchived(it) {
@@ -400,6 +507,11 @@ window.ShelfLifeApp = (function () {
     renderCutoutSticker(false, true);
     prepareCleanCaptureHeader();
     showCaptureResultScreen();
+    if (!currentScannedBarcode && rawCapturedCanvas && Store.BarcodeEngine) {
+      Store.BarcodeEngine.scanVideoOrCanvas(rawCapturedCanvas).then((code) => {
+        if (code) lookupProductByBarcode(code, true);
+      }).catch(() => {});
+    }
   }
 
   function handleFileSelect(ev) {
@@ -437,6 +549,11 @@ window.ShelfLifeApp = (function () {
         renderCutoutSticker(false, true);
         prepareCleanCaptureHeader();
         showCaptureResultScreen();
+        if (!currentScannedBarcode && Store.BarcodeEngine) {
+          Store.BarcodeEngine.scanVideoOrCanvas(c).then((code) => {
+            if (code) lookupProductByBarcode(code, true);
+          }).catch(() => {});
+        }
       };
       img.src = e.target.result;
     };
@@ -2013,7 +2130,6 @@ window.ShelfLifeApp = (function () {
     switchTab,
     toggleTheme,
     captureFromVideo,
-    requestLiveVideoStream,
     retakePhoto,
     handleFileSelect,
     toggleCutoutMode,
@@ -2039,6 +2155,10 @@ window.ShelfLifeApp = (function () {
     finishCurrentItem,
     addCurrentItemToTodoShopping,
     triggerBarcodeLookupPrompt,
+    openBarcodeScannerModal,
+    closeBarcodeScannerModal,
+    onBarcodePhotoSelect,
+    manualInputBarcode,
     jumpToExpiringItems,
     enterStorageLocation,
     exitStorageLocation,
