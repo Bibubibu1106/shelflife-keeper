@@ -2366,7 +2366,7 @@ window.ShelfLifeApp = (function () {
     const boardSub = document.getElementById('boardSubtitleStats');
     const activeCount = ((store && store.items) || []).filter((it) => it && !isItemArchived(it)).length;
 
-    if (boardSub) boardSub.textContent = `不辜负每一份最佳赏味期 · 在库 ${activeCount} 件`;
+    if (boardSub) boardSub.textContent = '不辜负每一份最佳赏味期';
 
     if (settings.lastSyncedAt) {
       const dt = new Date(settings.lastSyncedAt);
