@@ -871,7 +871,7 @@ input[type="date"].date-input {
   cursor: pointer;
 }
 
-/* ==================== 修复：底部悬浮胶囊导航栏（严禁文字竖向折行） ==================== */
+/* ==================== 底部悬浮胶囊导航栏（App图标时钟清新暖橙色系 + 纯图标快门） ==================== */
 .floating-bottom-pill {
   position: fixed;
   bottom: calc(var(--safe-bot) + 18px);
@@ -879,7 +879,8 @@ input[type="date"].date-input {
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100vw - 24px);
-  background: rgba(27, 48, 66, 0.92);
+  background: rgba(255, 246, 235, 0.95);
+  border: 1.5px solid rgba(224, 138, 60, 0.38);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   padding: 5px;
@@ -888,21 +889,27 @@ input[type="date"].date-input {
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   white-space: nowrap;
-  box-shadow: 0 10px 28px rgba(27, 48, 66, 0.22);
+  box-shadow: 0 10px 26px rgba(224, 138, 60, 0.20), 0 2px 8px rgba(181, 98, 53, 0.10);
   z-index: 40;
+}
+
+[data-theme="dark"] .floating-bottom-pill {
+  background: rgba(46, 31, 20, 0.94);
+  border-color: rgba(224, 138, 60, 0.45);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
 }
 
 .pill-nav-btn {
   border: none;
   background: transparent;
-  color: rgba(244, 249, 252, 0.76);
+  color: #9A5520;
   height: 38px;
   padding: 0 16px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.3px;
   display: inline-flex;
   flex-direction: row;
@@ -913,18 +920,32 @@ input[type="date"].date-input {
   word-break: keep-all;
   flex-shrink: 0;
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+[data-theme="dark"] .pill-nav-btn {
+  color: #F3C69F;
 }
 
 .pill-nav-btn.active {
-  background: #FFFFFF;
-  color: #1B3042;
-  font-weight: 600;
+  background: #FDE5CC;
+  color: #7C3A0B;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(224, 138, 60, 0.32);
+}
+
+[data-theme="dark"] .pill-nav-btn.active {
+  background: rgba(224, 138, 60, 0.28);
+  color: #FFF7ED;
 }
 
 .pill-cam-fab {
-  background: #2E82C4;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: linear-gradient(135deg, #F09A49 0%, #E08A3C 100%);
   color: #FFFFFF !important;
-  font-weight: 600;
+  box-shadow: 0 4px 10px rgba(224, 138, 60, 0.32);
 }
 
 /* ==================== 设置页：储物方式管理列表 ==================== */
@@ -1666,7 +1687,7 @@ input[type="date"].date-input {
         <span class="reticle-corner bl"></span>
         <span class="reticle-corner br"></span>
       </div>
-      <div class="cam-reticle-tip" id="camStatusHint">将物品对准中心 · 轻触快门自动提取（扫过条码自动识名）</div>
+      <div class="cam-reticle-tip" id="camStatusHint">对准物品轻触快门</div>
     </div>
 
     <!-- 底部快门栏 -->
@@ -1701,7 +1722,7 @@ input[type="date"].date-input {
         <button type="button" class="cam-glass-btn" onclick="window.ShelfLifeApp.retakePhoto()">
           <span>‹ 重拍</span>
         </button>
-        <span class="ai-recog-pill" id="recogBadgeText">已提取中心物品</span>
+        <span class="ai-recog-pill" id="recogBadgeText">实物贴纸</span>
         <button type="button" class="cam-glass-btn" style="background:#2E82C4;border-color:#5BA4DC;font-weight:600;" onclick="window.ShelfLifeApp.saveNewItem()">
           ✓ 存入
         </button>
@@ -1744,7 +1765,6 @@ input[type="date"].date-input {
       <div class="form-group">
         <label class="form-label">
           <span>生产日期</span>
-          <span style="font-size:11px;color:var(--primary);font-weight:500;">选填 · 自动推算到期日</span>
         </label>
         <input id="newProdDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('prod')" />
         <div class="quick-chips">
@@ -1790,7 +1810,7 @@ input[type="date"].date-input {
       <div class="form-group">
         <label class="form-label">
           <span>存储方式</span>
-          <span style="font-size:11px;color:var(--text-sub);cursor:pointer;" onclick="window.ShelfLifeApp.retakePhoto();window.ShelfLifeApp.switchTab('settings')">管理储物位置 ›</span>
+          <span style="font-size:11px;color:var(--text-sub);cursor:pointer;" onclick="window.ShelfLifeApp.retakePhoto();window.ShelfLifeApp.switchTab('settings')">管理 ›</span>
         </label>
         <div id="newStorageGrid" class="storage-grid"></div>
       </div>
@@ -1801,14 +1821,14 @@ input[type="date"].date-input {
     </section>
   </div>
 
-  <!-- ==================== 视图 2：保鲜库（一级：顶部快过期直达 + 下方大图标储物位置宫格；二级：点开具体储物格看内部陈列） ==================== -->
+  <!-- ==================== 视图 2：保鲜库 ==================== -->
   <main id="view-board" class="board-shell hidden">
     <header class="board-top-bar">
       <div class="board-brand" onclick="window.ShelfLifeApp.exitStorageLocation()" style="cursor:pointer;">
         <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20256%20256%22%20width%3D%22256%22%20height%3D%22256%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22skyBg%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23E3F2FA%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%23CBE7F7%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23B0D8F0%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22fridgeBody%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%220%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23FFFFFF%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F7FBFE%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22greenLeafGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2348B876%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2328854E%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3Cfilter%20id%3D%22airyShadow%22%20x%3D%22-15%25%22%20y%3D%22-10%25%22%20width%3D%22130%25%22%20height%3D%22135%25%22%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%2210%22%20stdDeviation%3D%2212%22%20flood-color%3D%22%231B496B%22%20flood-opacity%3D%220.14%22/%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222%22%20stdDeviation%3D%223%22%20flood-color%3D%22%231B3042%22%20flood-opacity%3D%220.06%22/%3E%0A%20%20%20%20%3C/filter%3E%0A%20%20%3C/defs%3E%0A%0A%20%20%3C%21--%20%E6%97%A5%E5%BC%8F%E6%B8%85%E7%88%BD%E6%99%B4%E7%A9%BA%E8%93%9D%E5%9C%86%E8%A7%92%E5%BA%95%E5%BA%A7%20--%3E%0A%20%20%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%22240%22%20height%3D%22240%22%20rx%3D%2256%22%20fill%3D%22url%28%23skyBg%29%22/%3E%0A%0A%20%20%3C%21--%20%E5%BA%95%E9%83%A8%E5%86%B0%E8%93%9D%E6%9F%94%E5%92%8C%E6%A4%AD%E5%9C%86%E8%90%BD%E5%BD%B1%20--%3E%0A%20%20%3Cellipse%20cx%3D%22128%22%20cy%3D%22222%22%20rx%3D%2258%22%20ry%3D%228%22%20fill%3D%22%238BBCE0%22%20opacity%3D%220.55%22/%3E%0A%0A%20%20%3C%21--%20%E4%B8%BB%E4%BD%93%EF%BC%9A%E6%97%A5%E5%BC%8F%E7%99%BD%E7%A3%81%E5%8F%8C%E9%97%A8%E5%86%B0%E7%AE%B1%20%2B%20%E6%9A%96%E7%8F%80%E9%92%9F%E8%A1%A8%E7%9B%98%20%2B%20%E7%BB%BF%E5%8F%B6%E6%8C%87%E9%92%88%20--%3E%0A%20%20%3Cg%20filter%3D%22url%28%23airyShadow%29%22%3E%0A%20%20%20%20%3C%21--%20%E5%86%B0%E7%AE%B1%E5%9C%86%E6%B6%A6%E6%9F%9C%E4%BD%93%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2258%22%20y%3D%2230%22%20width%3D%22140%22%20height%3D%22188%22%20rx%3D%2234%22%20fill%3D%22url%28%23fridgeBody%29%22%20stroke%3D%22%23C2DDF0%22%20stroke-width%3D%222.5%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E4%B8%8A%E4%B8%8B%E9%97%A8%E6%9E%81%E7%AE%80%E6%B0%B4%E5%B9%B3%E5%88%86%E7%BC%9D%E7%BA%BF%20--%3E%0A%20%20%20%20%3Cline%20x1%3D%2260%22%20y1%3D%2292%22%20x2%3D%22196%22%20y2%3D%2292%22%20stroke%3D%22%23D8EAF6%22%20stroke-width%3D%223%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E5%B7%A6%E4%BE%A7%E4%B8%A4%E6%9E%9A%E6%9A%96%E6%9C%A8%E9%87%91%E6%9E%81%E7%AE%80%E7%AB%96%E6%8A%8A%E6%89%8B%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2276%22%20y%3D%2252%22%20width%3D%227%22%20height%3D%2224%22%20rx%3D%223.5%22%20fill%3D%22%23C98E4E%22/%3E%0A%20%20%20%20%3Crect%20x%3D%2276%22%20y%3D%22108%22%20width%3D%227%22%20height%3D%2236%22%20rx%3D%223.5%22%20fill%3D%22%23C98E4E%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E8%9E%8D%E5%90%88%E6%A0%B8%E5%BF%83%EF%BC%9A%E5%86%B0%E7%AE%B1%E4%B8%BB%E9%97%A8%E4%B8%8A%E7%9A%84%E3%80%8C%E9%B2%9C%E6%9C%9F%E6%97%B6%E8%AE%A1%E3%80%8D%E9%92%9F%E8%A1%A8%E7%9B%98%EF%BC%88%E6%9A%96%E7%90%A5%E7%8F%80%E9%87%91%E8%A1%A8%E5%9C%88%20%2B%20%E7%BF%A0%E7%BB%BF%E9%B2%9C%E5%8F%B6%EF%BC%89%20--%3E%0A%20%20%20%20%3Cg%20transform%3D%22translate%28132%2C%20156%29%22%3E%0A%20%20%20%20%20%20%3C%21--%20%E6%97%B6%E8%AE%A1%E6%9A%96%E7%99%BD%E5%BA%95%E7%9B%98%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%2242%22%20fill%3D%22%23FFFDF8%22%20stroke%3D%22%23EFE4D2%22%20stroke-width%3D%222.5%22/%3E%0A%20%20%20%20%20%20%3C%21--%2012%E7%82%B9%E3%80%816%E7%82%B9%E3%80%819%E7%82%B9%E6%9A%96%E8%89%B2%E5%88%BB%E5%BA%A6%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%22-33%22%20r%3D%222.2%22%20fill%3D%22%23C9A87C%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22-33%22%20cy%3D%220%22%20r%3D%222.2%22%20fill%3D%22%23C9A87C%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%2233%22%20r%3D%222.2%22%20fill%3D%22%23C9A87C%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E6%9A%96%E7%90%A5%E7%8F%80%E6%A9%99%E9%87%91%E9%92%9F%E8%A1%A8%E5%80%92%E8%AE%A1%E6%97%B6%E5%9C%86%E5%BC%A7%20%28%E4%B8%8E%E8%93%9D%E8%89%B2%E8%83%8C%E6%99%AF%E5%BD%A2%E6%88%90%E6%B8%A9%E6%9A%96%E8%B7%B3%E8%89%B2%E5%AF%B9%E6%AF%94%29%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%20-42%20A%2042%2042%200%201%201%20-36.37%2021%22%20fill%3D%22none%22%20stroke%3D%22%23E08A3C%22%20stroke-width%3D%226.5%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E6%B7%B1%E7%82%AD%E8%A4%90%E5%88%86%E9%92%88%20%28%E6%8C%87%E5%90%9112%E7%82%B9%29%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%22-24%22%20stroke%3D%22%232D3134%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E5%8C%96%E4%BD%9C%E6%97%B6%E9%92%88%E7%9A%84%E7%BF%A0%E7%BB%BF%E8%89%B2%E9%B2%9C%E5%8F%B6%20%28%E6%8C%87%E5%90%91%E5%8F%B3%E4%BE%A7%EF%BC%8C%E5%B8%A6%E5%8F%B6%E8%84%89%29%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%200%20C%2010%20-12%2026%20-12%2033%200%20C%2026%2012%2010%2012%200%200%20Z%22%20fill%3D%22url%28%23greenLeafGrad%29%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%205%200%20H%2024%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.8%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E4%B8%AD%E5%BF%83%E8%BD%B4%E8%8A%AF%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%224.5%22%20fill%3D%22%232D3134%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E" alt="赏味志" />
         <div style="min-width:0;">
           <div class="board-title">赏味志 · 保鲜库</div>
-          <div class="board-sub" id="boardSubtitleStats">先选储物空间 · 再看格内物品</div>
+          <div class="board-sub" id="boardSubtitleStats">在库 0 件</div>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
@@ -1822,36 +1842,33 @@ input[type="date"].date-input {
       </div>
     </header>
 
-    <!-- 顶部全局搜索框（在一级总览或二级格内均可随时搜索） -->
+    <!-- 顶部全局搜索框 -->
     <div class="board-search-row">
-      <input id="boardSearchInput" type="search" class="text-input" style="flex:1;min-width:0;" placeholder="搜索全屋物品名称或备注..." oninput="window.ShelfLifeApp.onBoardSearchInput()" />
+      <input id="boardSearchInput" type="search" class="text-input" style="flex:1;min-width:0;" placeholder="搜索物品..." oninput="window.ShelfLifeApp.onBoardSearchInput()" />
       <select id="boardSortSelect" class="select-input hidden" style="width:116px;flex-shrink:0;" onchange="window.ShelfLifeApp.renderBoard()">
         <option value="expiry">按剩余天数</option>
         <option value="recent">按最新录入</option>
       </select>
     </div>
 
-    <!-- ===== 一级画面：顶部快要过期物品名字直达 + 下方大图标储物位置宫格 ===== -->
+    <!-- ===== 一级画面：顶部近期快要过期 + 下方储物位置宫格 ===== -->
     <div id="boardSpatialHome">
-      <!-- 顶部：快要过期的那几个物品名字直达区 -->
       <section id="expiringDirectCard" class="expiring-direct-card">
         <div class="expiring-direct-head">
-          <span>近期快要过期 · 优先享用</span>
+          <span>近期快要过期</span>
           <span id="expiringCountBadge" style="font-size:11.5px;color:var(--primary);font-weight:600;"></span>
         </div>
         <div id="expiringDirectList" class="expiring-direct-list"></div>
       </section>
 
-      <!-- 下方：大图标对应每一个具体储物位置 -->
       <div class="spatial-section-label">
-        <span>选择储物位置打开查看</span>
-        <span style="font-size:11.5px;color:var(--primary);cursor:pointer;font-weight:600;" onclick="window.ShelfLifeApp.switchTab('settings')">+ 添加/管理位置 ›</span>
+        <span>储物位置</span>
+        <span style="font-size:11.5px;color:var(--primary);cursor:pointer;font-weight:600;" onclick="window.ShelfLifeApp.switchTab('settings')">管理 ›</span>
       </div>
       <div id="spatialPlacesGrid" class="spatial-places-grid"></div>
 
-      <!-- 横线分隔：下方为汇总性质的「全部在库物品」与「已吃完/归档」 -->
       <div class="spatial-summary-divider">
-        <span>全屋汇总与归档记录</span>
+        <span>汇总与记录</span>
       </div>
       <div id="spatialSummaryGrid" class="spatial-summary-grid"></div>
     </div>
@@ -1882,14 +1899,14 @@ input[type="date"].date-input {
     </div>
   </main>
 
-  <!-- ==================== 视图 3：我的设置（顶部保鲜不浪费统计 + 储物位置管理 + 双端云同步） ==================== -->
+  <!-- ==================== 视图 3：设置 ==================== -->
   <main id="view-settings" class="board-shell hidden">
     <header class="board-top-bar">
       <div class="board-brand">
         <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20256%20256%22%20width%3D%22256%22%20height%3D%22256%22%3E%0A%20%20%3Cdefs%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22skyBg%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23E3F2FA%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%2255%25%22%20stop-color%3D%22%23CBE7F7%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23B0D8F0%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22fridgeBody%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%220%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23FFFFFF%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23F7FBFE%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3ClinearGradient%20id%3D%22greenLeafGrad%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%2348B876%22/%3E%0A%20%20%20%20%20%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2328854E%22/%3E%0A%20%20%20%20%3C/linearGradient%3E%0A%20%20%20%20%3Cfilter%20id%3D%22airyShadow%22%20x%3D%22-15%25%22%20y%3D%22-10%25%22%20width%3D%22130%25%22%20height%3D%22135%25%22%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%2210%22%20stdDeviation%3D%2212%22%20flood-color%3D%22%231B496B%22%20flood-opacity%3D%220.14%22/%3E%0A%20%20%20%20%20%20%3CfeDropShadow%20dx%3D%220%22%20dy%3D%222%22%20stdDeviation%3D%223%22%20flood-color%3D%22%231B3042%22%20flood-opacity%3D%220.06%22/%3E%0A%20%20%20%20%3C/filter%3E%0A%20%20%3C/defs%3E%0A%0A%20%20%3C%21--%20%E6%97%A5%E5%BC%8F%E6%B8%85%E7%88%BD%E6%99%B4%E7%A9%BA%E8%93%9D%E5%9C%86%E8%A7%92%E5%BA%95%E5%BA%A7%20--%3E%0A%20%20%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%22240%22%20height%3D%22240%22%20rx%3D%2256%22%20fill%3D%22url%28%23skyBg%29%22/%3E%0A%0A%20%20%3C%21--%20%E5%BA%95%E9%83%A8%E5%86%B0%E8%93%9D%E6%9F%94%E5%92%8C%E6%A4%AD%E5%9C%86%E8%90%BD%E5%BD%B1%20--%3E%0A%20%20%3Cellipse%20cx%3D%22128%22%20cy%3D%22222%22%20rx%3D%2258%22%20ry%3D%228%22%20fill%3D%22%238BBCE0%22%20opacity%3D%220.55%22/%3E%0A%0A%20%20%3C%21--%20%E4%B8%BB%E4%BD%93%EF%BC%9A%E6%97%A5%E5%BC%8F%E7%99%BD%E7%A3%81%E5%8F%8C%E9%97%A8%E5%86%B0%E7%AE%B1%20%2B%20%E6%9A%96%E7%8F%80%E9%92%9F%E8%A1%A8%E7%9B%98%20%2B%20%E7%BB%BF%E5%8F%B6%E6%8C%87%E9%92%88%20--%3E%0A%20%20%3Cg%20filter%3D%22url%28%23airyShadow%29%22%3E%0A%20%20%20%20%3C%21--%20%E5%86%B0%E7%AE%B1%E5%9C%86%E6%B6%A6%E6%9F%9C%E4%BD%93%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2258%22%20y%3D%2230%22%20width%3D%22140%22%20height%3D%22188%22%20rx%3D%2234%22%20fill%3D%22url%28%23fridgeBody%29%22%20stroke%3D%22%23C2DDF0%22%20stroke-width%3D%222.5%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E4%B8%8A%E4%B8%8B%E9%97%A8%E6%9E%81%E7%AE%80%E6%B0%B4%E5%B9%B3%E5%88%86%E7%BC%9D%E7%BA%BF%20--%3E%0A%20%20%20%20%3Cline%20x1%3D%2260%22%20y1%3D%2292%22%20x2%3D%22196%22%20y2%3D%2292%22%20stroke%3D%22%23D8EAF6%22%20stroke-width%3D%223%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E5%B7%A6%E4%BE%A7%E4%B8%A4%E6%9E%9A%E6%9A%96%E6%9C%A8%E9%87%91%E6%9E%81%E7%AE%80%E7%AB%96%E6%8A%8A%E6%89%8B%20--%3E%0A%20%20%20%20%3Crect%20x%3D%2276%22%20y%3D%2252%22%20width%3D%227%22%20height%3D%2224%22%20rx%3D%223.5%22%20fill%3D%22%23C98E4E%22/%3E%0A%20%20%20%20%3Crect%20x%3D%2276%22%20y%3D%22108%22%20width%3D%227%22%20height%3D%2236%22%20rx%3D%223.5%22%20fill%3D%22%23C98E4E%22/%3E%0A%0A%20%20%20%20%3C%21--%20%E8%9E%8D%E5%90%88%E6%A0%B8%E5%BF%83%EF%BC%9A%E5%86%B0%E7%AE%B1%E4%B8%BB%E9%97%A8%E4%B8%8A%E7%9A%84%E3%80%8C%E9%B2%9C%E6%9C%9F%E6%97%B6%E8%AE%A1%E3%80%8D%E9%92%9F%E8%A1%A8%E7%9B%98%EF%BC%88%E6%9A%96%E7%90%A5%E7%8F%80%E9%87%91%E8%A1%A8%E5%9C%88%20%2B%20%E7%BF%A0%E7%BB%BF%E9%B2%9C%E5%8F%B6%EF%BC%89%20--%3E%0A%20%20%20%20%3Cg%20transform%3D%22translate%28132%2C%20156%29%22%3E%0A%20%20%20%20%20%20%3C%21--%20%E6%97%B6%E8%AE%A1%E6%9A%96%E7%99%BD%E5%BA%95%E7%9B%98%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%2242%22%20fill%3D%22%23FFFDF8%22%20stroke%3D%22%23EFE4D2%22%20stroke-width%3D%222.5%22/%3E%0A%20%20%20%20%20%20%3C%21--%2012%E7%82%B9%E3%80%816%E7%82%B9%E3%80%819%E7%82%B9%E6%9A%96%E8%89%B2%E5%88%BB%E5%BA%A6%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%22-33%22%20r%3D%222.2%22%20fill%3D%22%23C9A87C%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%22-33%22%20cy%3D%220%22%20r%3D%222.2%22%20fill%3D%22%23C9A87C%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%2233%22%20r%3D%222.2%22%20fill%3D%22%23C9A87C%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E6%9A%96%E7%90%A5%E7%8F%80%E6%A9%99%E9%87%91%E9%92%9F%E8%A1%A8%E5%80%92%E8%AE%A1%E6%97%B6%E5%9C%86%E5%BC%A7%20%28%E4%B8%8E%E8%93%9D%E8%89%B2%E8%83%8C%E6%99%AF%E5%BD%A2%E6%88%90%E6%B8%A9%E6%9A%96%E8%B7%B3%E8%89%B2%E5%AF%B9%E6%AF%94%29%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%20-42%20A%2042%2042%200%201%201%20-36.37%2021%22%20fill%3D%22none%22%20stroke%3D%22%23E08A3C%22%20stroke-width%3D%226.5%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E6%B7%B1%E7%82%AD%E8%A4%90%E5%88%86%E9%92%88%20%28%E6%8C%87%E5%90%9112%E7%82%B9%29%20--%3E%0A%20%20%20%20%20%20%3Cline%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%22-24%22%20stroke%3D%22%232D3134%22%20stroke-width%3D%224.5%22%20stroke-linecap%3D%22round%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E5%8C%96%E4%BD%9C%E6%97%B6%E9%92%88%E7%9A%84%E7%BF%A0%E7%BB%BF%E8%89%B2%E9%B2%9C%E5%8F%B6%20%28%E6%8C%87%E5%90%91%E5%8F%B3%E4%BE%A7%EF%BC%8C%E5%B8%A6%E5%8F%B6%E8%84%89%29%20--%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%200%200%20C%2010%20-12%2026%20-12%2033%200%20C%2026%2012%2010%2012%200%200%20Z%22%20fill%3D%22url%28%23greenLeafGrad%29%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M%205%200%20H%2024%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.8%22/%3E%0A%0A%20%20%20%20%20%20%3C%21--%20%E4%B8%AD%E5%BF%83%E8%BD%B4%E8%8A%AF%20--%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%220%22%20cy%3D%220%22%20r%3D%224.5%22%20fill%3D%22%232D3134%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E" alt="赏味志" />
         <div style="min-width:0;">
-          <div class="board-title">设置与云同步</div>
-          <div class="board-sub" id="lastSyncTimeLabel">自定义储物位置 · 安卓与苹果实时同步</div>
+          <div class="board-title">设置</div>
+          <div class="board-sub" id="lastSyncTimeLabel">云同步与偏好设置</div>
         </div>
       </div>
     </header>
@@ -1897,16 +1914,13 @@ input[type="date"].date-input {
     <!-- 顶部首卡：🌸 保鲜不浪费小红花 / 消耗率小统计 -->
     <section id="settingsNoWasteCard" class="glass-card" style="padding:14px 15px;"></section>
 
-    <!-- 卡片 1：自定义与启停储物位置管理（预设与自定义均可删除、换图标/上传照片、新增） -->
+    <!-- 卡片 1：储物位置管理 -->
     <section class="glass-card">
       <div class="form-label" style="font-size:13.5px;color:var(--text-main);margin-bottom:8px;">
-        <span>储物位置管理（支持删除、新增与上传专属图标）</span>
+        <span>储物位置管理</span>
         <button type="button" id="btnRestorePresets" class="mini-chip hidden" style="color:var(--primary-dark);border-color:rgba(46,130,196,0.35);" onclick="window.ShelfLifeApp.restoreDeletedPresets()">
           恢复默认预设
         </button>
-      </div>
-      <div style="font-size:11.5px;color:var(--text-sub);margin-bottom:10px;">
-        预设与自定义位置均可自由删除、停用，或点击「换图」上传你自己拍的柜子照片/图标。
       </div>
 
       <!-- 隐藏的单位置换图标文件选择器 -->
@@ -1914,12 +1928,11 @@ input[type="date"].date-input {
 
       <div id="storageManageList" class="storage-manage-list"></div>
 
-      <!-- 新增自定义储物位置表单（支持直接上传照片/图标或点选线性图标） -->
+      <!-- 新增自定义储物位置表单 -->
       <div class="add-storage-box">
         <div class="form-label" style="margin-bottom:6px;">
           <span>+ 添加新储物位置</span>
         </div>
-        <div style="font-size:11px;color:var(--text-sub);margin-bottom:4px;">选择图标或上传照片：</div>
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
           <label class="secondary-btn" style="height:38px;padding:0 11px;border-radius:10px;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.35);font-weight:600;cursor:pointer;">
             <span id="uploadedCustomIconPreview" class="svg-ico"></span>
@@ -1929,10 +1942,10 @@ input[type="date"].date-input {
           <div id="customIconPicker" class="custom-icon-picker" style="flex:1;padding:0;"></div>
         </div>
         <div style="margin-bottom:8px;">
-          <input id="customStorageNameInput" type="text" class="text-input" placeholder="输入位置名称 (如：饮料冰箱 / 零食柜 / 猫粮桶)" />
+          <input id="customStorageNameInput" type="text" class="text-input" placeholder="位置名称（如：零食柜 / 饮料冰箱）" />
         </div>
         <div class="input-action-row">
-          <input id="customStorageHintInput" type="text" class="text-input" placeholder="备注说明 (选填，如：客厅边柜 / 密封防潮)" />
+          <input id="customStorageHintInput" type="text" class="text-input" placeholder="备注（选填）" />
           <button type="button" class="secondary-btn" style="background:var(--primary);color:#FFFFFF;border-color:var(--primary);font-weight:600;" onclick="window.ShelfLifeApp.addCustomStorage()">
             + 添加位置
           </button>
@@ -1940,34 +1953,31 @@ input[type="date"].date-input {
       </div>
     </section>
 
-    <!-- 卡片 2：双端云同步 -->
+    <!-- 卡片 2：多设备云同步 -->
     <section class="glass-card">
       <div class="form-label" style="font-size:13.5px;color:var(--text-main);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-        <span>多设备云同步（安卓 ⇄ 苹果互传）</span>
+        <span>多设备云同步</span>
         <span id="syncCardTimeBadge" style="font-size:11.5px;color:var(--primary);font-weight:600;">尚未云同步</span>
       </div>
 
       <div class="form-group">
         <label class="form-label">
-          <span>配对码（与「时光待办」通用）</span>
+          <span>配对码（与时光待办通用）</span>
         </label>
         <div class="input-action-row">
-          <input id="pairCodeInput" type="text" class="text-input" placeholder="粘贴 SL1-... 或时光待办 TT1-... 配对码" />
+          <input id="pairCodeInput" type="text" class="text-input" placeholder="粘贴 SL1-... 或 TT1-... 配对码" />
           <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.applyPairCode()">导入</button>
           <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.copyPairCode()">复制</button>
         </div>
-        <div style="font-size:11.5px;color:var(--text-sub);margin-top:6px;line-height:1.45;">
-          支持直接粘贴「时光待办」的 <b>TT1-...</b> 配对码（或将本机 <b>SL1-...</b> 粘贴到时光待办）：两款 App 在同一云端库内各自独立读写专属文件，绝不混杂覆盖，并支持临期提醒与「用完一键进采购清单」联动。
-        </div>
       </div>
 
       <div class="form-group">
-        <label class="form-label"><span>Gitee 私人令牌 (勾选 gists 权限)</span></label>
-        <input id="giteeTokenInput" type="password" class="text-input" placeholder="输入 Gitee 私人令牌" />
+        <label class="form-label"><span>Gitee 私人令牌</span></label>
+        <input id="giteeTokenInput" type="password" class="text-input" placeholder="输入 Gitee 私人令牌 (勾选 gists 权限)" />
       </div>
 
       <div class="form-group">
-        <label class="form-label"><span>云端同步库 ID (首次留空点创建)</span></label>
+        <label class="form-label"><span>云端同步库 ID</span></label>
         <div class="input-action-row">
           <input id="gistIdInput" type="text" class="text-input" placeholder="自动生成或填入已有 Gist ID" />
           <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.createCloudVault()">创建云端库</button>
@@ -1975,7 +1985,7 @@ input[type="date"].date-input {
       </div>
 
       <button type="button" class="primary-submit-btn" onclick="window.ShelfLifeApp.syncNowFromSettings()">
-        <span>立即双向云同步（含照片与自定义储物）</span>
+        <span>立即云同步</span>
       </button>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
@@ -1991,7 +2001,7 @@ input[type="date"].date-input {
       <div style="margin-top:12px;padding-top:11px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <span id="storageFootprintLabel" style="font-size:11.5px;color:var(--text-sub);">当前存储占用：计算中...</span>
         <button type="button" class="toggle-pill-btn" style="color:#B84A4A;" onclick="window.ShelfLifeApp.clearArchivedItemsHistory()">
-          清理已用完/丢弃历史
+          清理历史记录
         </button>
       </div>
     </section>
@@ -1999,17 +2009,16 @@ input[type="date"].date-input {
     <!-- 卡片 3：临期提醒天数自定义 & 启动默认界面 -->
     <section class="glass-card">
       <div class="form-label" style="font-size:13.5px;color:var(--text-main);margin-bottom:10px;">
-        <span>临期提醒时间与启动设置（自动同步至双 App）</span>
+        <span>提醒与启动设置</span>
       </div>
 
       <div class="form-group">
         <label class="form-label">
-          <span>1.「赏味志」保鲜库顶部提前提醒天数</span>
-          <span style="font-size:11px;color:var(--primary);font-weight:600;">剩余 ≤ N 天列为快过期</span>
+          <span>赏味志临期提醒</span>
         </label>
         <div class="input-action-row" style="align-items:center;">
-          <input id="alertShelfDaysInput" type="number" min="1" max="365" value="7" class="num-input" style="max-width:86px;text-align:center;" onchange="window.ShelfLifeApp.onAlertDaysChange('shelf', this.value)" />
-          <span style="font-size:12.5px;color:var(--text-sub);">天内到期提醒</span>
+          <input id="alertShelfDaysInput" type="number" min="1" max="365" value="7" class="num-input" style="max-width:78px;text-align:center;" onchange="window.ShelfLifeApp.onAlertDaysChange('shelf', this.value)" />
+          <span style="font-size:12.5px;color:var(--text-sub);">天内</span>
           <div class="quick-chips" style="margin-top:0;margin-left:auto;">
             <button type="button" class="mini-chip" data-shelf-days="3" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 3)">3天</button>
             <button type="button" class="mini-chip" data-shelf-days="5" onclick="window.ShelfLifeApp.onAlertDaysChange('shelf', 5)">5天</button>
@@ -2022,12 +2031,11 @@ input[type="date"].date-input {
 
       <div class="form-group">
         <label class="form-label">
-          <span>2.「时光待办」今日日程置顶提醒天数</span>
-          <span style="font-size:11px;color:var(--primary);font-weight:600;">剩余 ≤ M 天在待办日程置顶</span>
+          <span>时光待办临期提醒</span>
         </label>
         <div class="input-action-row" style="align-items:center;">
-          <input id="alertTodoDaysInput" type="number" min="1" max="365" value="3" class="num-input" style="max-width:86px;text-align:center;" onchange="window.ShelfLifeApp.onAlertDaysChange('todo', this.value)" />
-          <span style="font-size:12.5px;color:var(--text-sub);">天内联动提醒</span>
+          <input id="alertTodoDaysInput" type="number" min="1" max="365" value="3" class="num-input" style="max-width:78px;text-align:center;" onchange="window.ShelfLifeApp.onAlertDaysChange('todo', this.value)" />
+          <span style="font-size:12.5px;color:var(--text-sub);">天内</span>
           <div class="quick-chips" style="margin-top:0;margin-left:auto;">
             <button type="button" class="mini-chip" data-todo-days="1" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 1)">1天</button>
             <button type="button" class="mini-chip" data-todo-days="2" onclick="window.ShelfLifeApp.onAlertDaysChange('todo', 2)">2天</button>
@@ -2039,18 +2047,18 @@ input[type="date"].date-input {
       </div>
 
       <div class="form-group" style="margin-bottom:0;padding-top:8px;border-top:1px solid var(--border-subtle);">
-        <label class="form-label"><span>3. 打开「赏味志」默认进入界面</span></label>
+        <label class="form-label"><span>打开 App 默认进入</span></label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button type="button" id="btnLaunchCam" class="secondary-btn" style="width:100%;" onclick="window.ShelfLifeApp.setLaunchTab('camera')">全屏相机 (默认)</button>
+          <button type="button" id="btnLaunchCam" class="secondary-btn" style="width:100%;" onclick="window.ShelfLifeApp.setLaunchTab('camera')">全屏相机</button>
           <button type="button" id="btnLaunchBoard" class="secondary-btn" style="width:100%;" onclick="window.ShelfLifeApp.setLaunchTab('board')">保鲜库</button>
         </div>
       </div>
     </section>
 
-    <!-- 卡片 4：项目 GitHub 仓库与线上地址（置于设置最底部） -->
+    <!-- 卡片 4：项目 GitHub 仓库与线上地址 -->
     <section class="glass-card" style="padding:13px 14px;">
       <div class="form-label" style="margin-bottom:8px;">
-        <span>项目开源仓库与网页端入口</span>
+        <span>项目地址</span>
       </div>
       <div class="storage-manage-list" style="margin-bottom:0;">
         <div class="storage-manage-item">
@@ -2059,7 +2067,7 @@ input[type="date"].date-input {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
             </div>
             <div style="min-width:0;">
-              <div class="storage-manage-title">GitHub 项目仓库</div>
+              <div class="storage-manage-title">GitHub 仓库</div>
               <div class="storage-manage-sub">github.com/Bibubibu1106/shelflife-keeper</div>
             </div>
           </div>
@@ -2075,7 +2083,7 @@ input[type="date"].date-input {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
             </div>
             <div style="min-width:0;">
-              <div class="storage-manage-title">在线网页版 (iPhone 添加主屏幕)</div>
+              <div class="storage-manage-title">在线网页版</div>
               <div class="storage-manage-sub">bibubibu1106.github.io/shelflife-keeper</div>
             </div>
           </div>
@@ -2088,11 +2096,10 @@ input[type="date"].date-input {
     </section>
   </main>
 
-  <!-- 底部极简悬浮胶囊切换栏（横向单行防折行） -->
+  <!-- 底部极简悬浮胶囊切换栏（时钟暖橙色系 + 纯图标相机按钮） -->
   <nav id="floatingBottomNav" class="floating-bottom-pill hidden">
-    <button type="button" class="pill-nav-btn pill-cam-fab" onclick="window.ShelfLifeApp.switchTab('camera')">
-      <span class="svg-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
-      <span>拍新物品</span>
+    <button type="button" class="pill-nav-btn pill-cam-fab" onclick="window.ShelfLifeApp.switchTab('camera')" aria-label="拍新物品" title="拍新物品">
+      <span class="svg-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
     </button>
     <button type="button" id="navBtnBoard" class="pill-nav-btn active" onclick="window.ShelfLifeApp.switchTab('board')">
       <span>保鲜库</span>
@@ -2239,36 +2246,32 @@ input[type="date"].date-input {
     </div>
   </div>
 
-  <!-- ==================== 弹窗：摄像头实时扫条形码自动填商品名（免手动输数字） ==================== -->
+  <!-- ==================== 弹窗：摄像头实时扫条形码 ==================== -->
   <div id="barcodeScannerModal" class="modal-backdrop" onclick="if(event.target===this)window.ShelfLifeApp.closeBarcodeScannerModal()">
     <div class="modal-sheet" style="padding:16px;">
       <div class="modal-header" style="margin-bottom:10px;">
-        <span style="font-size:15px;font-weight:600;">对准商品条形码自动识别</span>
+        <span style="font-size:15px;font-weight:600;">扫描商品条形码</span>
         <button type="button" class="close-btn" onclick="window.ShelfLifeApp.closeBarcodeScannerModal()">✕</button>
       </div>
 
-      <div style="position:relative;width:100%;height:210px;border-radius:16px;overflow:hidden;background:#14181F;border:1.5px solid rgba(46,130,196,0.45);">
+      <div style="position:relative;width:100%;height:210px;border-radius:16px;overflow:hidden;background:#14181F;border:1.5px solid rgba(46,130,196,0.45);margin-bottom:12px;">
         <video id="barcodeModalVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;"></video>
         <!-- 中央条形码横条瞄准窗 + 动态激光线 -->
         <div style="position:absolute;inset:26px 24px;border:2px solid rgba(91,164,220,0.85);border-radius:12px;pointer-events:none;box-shadow:0 0 0 999px rgba(10,16,24,0.42);">
           <div style="position:absolute;left:8px;right:8px;top:50%;height:2px;background:linear-gradient(90deg,transparent,#38BDF8,#22C55E,#38BDF8,transparent);box-shadow:0 0 8px #38BDF8;"></div>
         </div>
         <div id="barcodeModalStatus" style="position:absolute;bottom:8px;left:12px;right:12px;text-align:center;font-size:11.5px;font-weight:600;color:#F0F9FF;text-shadow:0 1px 3px rgba(0,0,0,0.8);">
-          将包装上的条形码横放在框内 · 自动识别免输数字
+          将条形码对准框内自动识别
         </div>
-      </div>
-
-      <div style="font-size:11.5px;color:var(--text-sub);margin:10px 0;line-height:1.45;text-align:center;">
-        支持食品、美妆护肤、日用百货条码查询；常买商品扫过一次后，下次复购自动带出名称、保质期与储物位置。
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <label class="secondary-btn" style="width:100%;height:40px;font-size:12.5px;font-weight:600;cursor:pointer;">
-          从相册选条码图
+          相册选图
           <input id="fileBarcodePhotoInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.onBarcodePhotoSelect(event)" />
         </label>
         <button type="button" class="secondary-btn" style="width:100%;height:40px;font-size:12.5px;font-weight:600;" onclick="window.ShelfLifeApp.manualInputBarcode()">
-          手动输入条码
+          手动输入
         </button>
       </div>
     </div>
@@ -4466,18 +4469,28 @@ window.ShelfLifeApp = (function () {
 
   let barcodeModalStream = null;
   let barcodeModalTimer = null;
+  let fallbackCanvasDrawn = false;
 
   async function startCamera() {
     updateCameraBadgeCount();
-    drawFallbackViewfinder(activeSimKind);
+    if (!fallbackCanvasDrawn) {
+      drawFallbackViewfinder();
+      fallbackCanvasDrawn = true;
+    }
 
     const video = document.getElementById('cameraVideo');
     const hint = document.getElementById('camStatusHint');
     if (!video) return;
 
-    if (videoStream) {
-      video.srcObject = videoStream;
+    // 若视频流已在前台热备，0 毫秒无缝恢复取景，彻底消除切回相机的硬件冷启动卡顿
+    if (videoStream && videoStream.active) {
+      if (video.srcObject !== videoStream) {
+        video.srcObject = videoStream;
+      }
       video.style.opacity = '1';
+      if (video.paused) {
+        video.play().catch(() => {});
+      }
       startBarcodeDetectorLoop();
       return;
     }
@@ -4487,31 +4500,39 @@ window.ShelfLifeApp = (function () {
       return;
     }
 
-    try {
-      videoStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 960 }
-        },
-        audio: false
-      });
-      video.srcObject = videoStream;
-      video.style.opacity = '1';
-      await video.play().catch(() => {});
-      if (hint) hint.textContent = '将物品对准中心 · 轻触快门自动提取（扫过条码自动识名）';
-      startBarcodeDetectorLoop();
-    } catch (err) {
-      video.style.opacity = '0';
-      if (hint) hint.textContent = '轻触快门体验抠图识物 · 或从左下角相册选图';
-    }
+    // 放到下一帧异步调起硬件镜头，不阻塞界面切换动画
+    requestAnimationFrame(async () => {
+      if (currentTab !== 'camera') return;
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 960 }
+          },
+          audio: false
+        });
+        video.srcObject = videoStream;
+        video.style.opacity = '1';
+        await video.play().catch(() => {});
+        if (hint) hint.textContent = '对准物品轻触快门';
+        startBarcodeDetectorLoop();
+      } catch (err) {
+        video.style.opacity = '0';
+        if (hint) hint.textContent = '轻触快门或从相册选图';
+      }
+    });
   }
 
-  function stopCamera() {
+  function pauseCameraViewfinder() {
     if (barcodeTimer) {
       clearInterval(barcodeTimer);
       barcodeTimer = null;
     }
+  }
+
+  function stopCamera() {
+    pauseCameraViewfinder();
     if (videoStream) {
       videoStream.getTracks().forEach((t) => t.stop());
       videoStream = null;
@@ -4871,8 +4892,8 @@ window.ShelfLifeApp = (function () {
     const badge = document.getElementById('recogBadgeText');
     if (badge) {
       badge.textContent = (pendingBarcodeMeta && pendingBarcodeMeta.name)
-        ? ('已关联条码：' + pendingBarcodeMeta.name)
-        : '已提取中心物品';
+        ? ('✓ ' + pendingBarcodeMeta.name)
+        : '实物贴纸';
     }
   }
 
@@ -5509,13 +5530,13 @@ window.ShelfLifeApp = (function () {
       const expBadge = document.getElementById('expiringCountBadge');
       const expList = document.getElementById('expiringDirectList');
       if (expBadge) {
-        expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件需优先处理（≤${shelfDays}天）` : `全部状态良好（提前${shelfDays}天提醒）`;
+        expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件` : '暂无临期';
       }
       if (expList) {
         if (expiringSoon.length === 0) {
           expList.innerHTML = `
-            <div style="font-size:12px;color:var(--text-sub);padding:6px 2px;">
-              目前没有 ${shelfDays} 天内快要过期的物品，各储物空间保鲜状态良好。
+            <div style="font-size:12px;color:var(--text-sub);padding:4px 2px;">
+              近 ${shelfDays} 天内无临期物品
             </div>
           `;
         } else {
@@ -5576,7 +5597,7 @@ window.ShelfLifeApp = (function () {
               </div>
               <div class="spatial-place-title">${escapeHtml(loc.name)}</div>
               <div class="spatial-place-meta">
-                <span>${count > 0 ? `${count} 件物品` : '空置 · 点击查看'}</span>
+                <span>${count > 0 ? `${count} 件` : '空置'}</span>
               </div>
             </div>
           `;
@@ -5710,10 +5731,9 @@ window.ShelfLifeApp = (function () {
 
     if (pool.length === 0) {
       listEl.innerHTML = `
-        <div style="grid-column:1/-1;text-align:center;padding:48px 16px;">
-          <div style="font-size:14.5px;font-weight:600;color:var(--text-main);margin-bottom:6px;">这里还没有存放物品</div>
-          <div style="font-size:12px;color:var(--text-sub);margin-bottom:18px;">点击下方按钮可以直接拍照放入此位置</div>
-          <button type="button" class="primary-submit-btn" style="max-width:190px;margin:0 auto;" onclick="window.ShelfLifeApp.snapForActivePlace()">+ 拍新物品放入此处</button>
+        <div style="grid-column:1/-1;text-align:center;padding:44px 16px;">
+          <div style="font-size:14px;color:var(--text-sub);margin-bottom:14px;">暂无物品</div>
+          ${selectedPlaceId !== '__consumed__' ? `<button type="button" class="primary-submit-btn" style="max-width:160px;margin:0 auto;" onclick="window.ShelfLifeApp.snapForActivePlace()">+ 拍照放入</button>` : ''}
         </div>
       `;
       return;
@@ -6236,11 +6256,11 @@ window.ShelfLifeApp = (function () {
       const isCustom = Boolean(loc.isCustom);
       return `
         <div class="storage-manage-item ${isEnabled ? '' : 'disabled-loc'}">
-          <div class="storage-manage-left" onclick="window.ShelfLifeApp.triggerReplaceLocIcon('${loc.id}')" style="cursor:pointer;" title="点击更换图标或上传照片">
+          <div class="storage-manage-left" onclick="window.ShelfLifeApp.triggerReplaceLocIcon('${loc.id}')" style="cursor:pointer;">
             <div class="svg-ico">${renderLocationIcon(loc, 26)}</div>
             <div style="min-width:0;">
               <div class="storage-manage-title">${escapeHtml(loc.name)} ${isCustom ? '<span style="font-size:10px;color:var(--primary);font-weight:500;">(自定义)</span>' : ''}</div>
-              <div class="storage-manage-sub">${escapeHtml(loc.tempHint || '点击左侧图标可换图')}</div>
+              ${loc.tempHint ? `<div class="storage-manage-sub">${escapeHtml(loc.tempHint)}</div>` : ''}
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -6473,13 +6493,9 @@ window.ShelfLifeApp = (function () {
       return (d.getFullYear() + '-' + pad2(d.getMonth() + 1)) === curYm;
     }).length;
 
-    const honorTitle = totalArchived === 0
-      ? '🌸 保鲜不浪费统计 · 珍惜每一份好物'
-      : (noWasteRate >= 90 ? '🌸 零浪费保鲜达人 · 每一份心意都没被辜负' : (noWasteRate >= 75 ? '✨ 保鲜习惯良好 · 继续优先享用临期好物' : '💡 关注临期提醒 · 减少放过期浪费'));
-
     el.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-        <span style="font-size:13.5px;font-weight:700;color:var(--text-main);">${honorTitle}</span>
+        <span style="font-size:13.5px;font-weight:700;color:var(--text-main);">🌸 保鲜不浪费统计</span>
         <button type="button" class="mini-chip" style="color:var(--primary-dark);border-color:rgba(46,130,196,0.35);height:24px;padding:0 9px;" onclick="window.ShelfLifeApp.openArchivedFromSettings()">
           查看记录 ›
         </button>
@@ -6540,17 +6556,17 @@ window.ShelfLifeApp = (function () {
       const hms = hm + ':' + pad2(dt.getSeconds());
       const mdHms = pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()) + ' ' + hms;
       if (camSync) camSync.textContent = hm;
-      if (lastLabel) lastLabel.textContent = '上次云同步：' + mdHms;
-      if (cardBadge) cardBadge.textContent = '✓ 上次同步：' + mdHms;
+      if (lastLabel) lastLabel.textContent = '上次同步：' + mdHms;
+      if (cardBadge) cardBadge.textContent = '✓ ' + mdHms;
       if (quickBtnLabel) quickBtnLabel.textContent = '同步 · ' + hm;
-      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 上次同步 ${hms}`;
+      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 同步 ${hms}`;
     } else if (settings.giteeToken && settings.gistId) {
       if (camSync) camSync.textContent = '已连云';
-      if (cardBadge) cardBadge.textContent = '已绑定云端库 · 待同步';
+      if (cardBadge) cardBadge.textContent = '待同步';
       if (quickBtnLabel) quickBtnLabel.textContent = '同步';
-      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 已连云端`;
+      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件`;
     } else {
-      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 先选储物空间`;
+      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件`;
     }
   }
 
@@ -6797,7 +6813,7 @@ window.ShelfLifeApp = (function () {
     if (tab === 'camera') {
       startCamera();
     } else {
-      stopCamera();
+      pauseCameraViewfinder();
     }
     if (tab === 'board') {
       renderBoard();
@@ -6807,7 +6823,7 @@ window.ShelfLifeApp = (function () {
       initSettingsView();
     }
     applyTheme();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }
 
   function openLink(url) {
@@ -6841,7 +6857,10 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
+        if (currentTab === 'camera') startCamera();
         triggerSilentAutoSync();
+      } else {
+        stopCamera();
       }
     });
     window.addEventListener('focus', () => {

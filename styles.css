@@ -857,7 +857,7 @@ input[type="date"].date-input {
   cursor: pointer;
 }
 
-/* ==================== 修复：底部悬浮胶囊导航栏（严禁文字竖向折行） ==================== */
+/* ==================== 底部悬浮胶囊导航栏（App图标时钟清新暖橙色系 + 纯图标快门） ==================== */
 .floating-bottom-pill {
   position: fixed;
   bottom: calc(var(--safe-bot) + 18px);
@@ -865,7 +865,8 @@ input[type="date"].date-input {
   transform: translateX(-50%);
   width: max-content;
   max-width: calc(100vw - 24px);
-  background: rgba(27, 48, 66, 0.92);
+  background: rgba(255, 246, 235, 0.95);
+  border: 1.5px solid rgba(224, 138, 60, 0.38);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   padding: 5px;
@@ -874,21 +875,27 @@ input[type="date"].date-input {
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   white-space: nowrap;
-  box-shadow: 0 10px 28px rgba(27, 48, 66, 0.22);
+  box-shadow: 0 10px 26px rgba(224, 138, 60, 0.20), 0 2px 8px rgba(181, 98, 53, 0.10);
   z-index: 40;
+}
+
+[data-theme="dark"] .floating-bottom-pill {
+  background: rgba(46, 31, 20, 0.94);
+  border-color: rgba(224, 138, 60, 0.45);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
 }
 
 .pill-nav-btn {
   border: none;
   background: transparent;
-  color: rgba(244, 249, 252, 0.76);
+  color: #9A5520;
   height: 38px;
   padding: 0 16px;
   border-radius: 999px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.3px;
   display: inline-flex;
   flex-direction: row;
@@ -899,18 +906,32 @@ input[type="date"].date-input {
   word-break: keep-all;
   flex-shrink: 0;
   cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+[data-theme="dark"] .pill-nav-btn {
+  color: #F3C69F;
 }
 
 .pill-nav-btn.active {
-  background: #FFFFFF;
-  color: #1B3042;
-  font-weight: 600;
+  background: #FDE5CC;
+  color: #7C3A0B;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(224, 138, 60, 0.32);
+}
+
+[data-theme="dark"] .pill-nav-btn.active {
+  background: rgba(224, 138, 60, 0.28);
+  color: #FFF7ED;
 }
 
 .pill-cam-fab {
-  background: #2E82C4;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: linear-gradient(135deg, #F09A49 0%, #E08A3C 100%);
   color: #FFFFFF !important;
-  font-weight: 600;
+  box-shadow: 0 4px 10px rgba(224, 138, 60, 0.32);
 }
 
 /* ==================== 设置页：储物方式管理列表 ==================== */

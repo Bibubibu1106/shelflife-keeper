@@ -156,18 +156,28 @@ window.ShelfLifeApp = (function () {
 
   let barcodeModalStream = null;
   let barcodeModalTimer = null;
+  let fallbackCanvasDrawn = false;
 
   async function startCamera() {
     updateCameraBadgeCount();
-    drawFallbackViewfinder(activeSimKind);
+    if (!fallbackCanvasDrawn) {
+      drawFallbackViewfinder();
+      fallbackCanvasDrawn = true;
+    }
 
     const video = document.getElementById('cameraVideo');
     const hint = document.getElementById('camStatusHint');
     if (!video) return;
 
-    if (videoStream) {
-      video.srcObject = videoStream;
+    // 若视频流已在前台热备，0 毫秒无缝恢复取景，彻底消除切回相机的硬件冷启动卡顿
+    if (videoStream && videoStream.active) {
+      if (video.srcObject !== videoStream) {
+        video.srcObject = videoStream;
+      }
       video.style.opacity = '1';
+      if (video.paused) {
+        video.play().catch(() => {});
+      }
       startBarcodeDetectorLoop();
       return;
     }
@@ -177,31 +187,39 @@ window.ShelfLifeApp = (function () {
       return;
     }
 
-    try {
-      videoStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 960 }
-        },
-        audio: false
-      });
-      video.srcObject = videoStream;
-      video.style.opacity = '1';
-      await video.play().catch(() => {});
-      if (hint) hint.textContent = '将物品对准中心 · 轻触快门自动提取（扫过条码自动识名）';
-      startBarcodeDetectorLoop();
-    } catch (err) {
-      video.style.opacity = '0';
-      if (hint) hint.textContent = '轻触快门体验抠图识物 · 或从左下角相册选图';
-    }
+    // 放到下一帧异步调起硬件镜头，不阻塞界面切换动画
+    requestAnimationFrame(async () => {
+      if (currentTab !== 'camera') return;
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 960 }
+          },
+          audio: false
+        });
+        video.srcObject = videoStream;
+        video.style.opacity = '1';
+        await video.play().catch(() => {});
+        if (hint) hint.textContent = '对准物品轻触快门';
+        startBarcodeDetectorLoop();
+      } catch (err) {
+        video.style.opacity = '0';
+        if (hint) hint.textContent = '轻触快门或从相册选图';
+      }
+    });
   }
 
-  function stopCamera() {
+  function pauseCameraViewfinder() {
     if (barcodeTimer) {
       clearInterval(barcodeTimer);
       barcodeTimer = null;
     }
+  }
+
+  function stopCamera() {
+    pauseCameraViewfinder();
     if (videoStream) {
       videoStream.getTracks().forEach((t) => t.stop());
       videoStream = null;
@@ -561,8 +579,8 @@ window.ShelfLifeApp = (function () {
     const badge = document.getElementById('recogBadgeText');
     if (badge) {
       badge.textContent = (pendingBarcodeMeta && pendingBarcodeMeta.name)
-        ? ('已关联条码：' + pendingBarcodeMeta.name)
-        : '已提取中心物品';
+        ? ('✓ ' + pendingBarcodeMeta.name)
+        : '实物贴纸';
     }
   }
 
@@ -1199,13 +1217,13 @@ window.ShelfLifeApp = (function () {
       const expBadge = document.getElementById('expiringCountBadge');
       const expList = document.getElementById('expiringDirectList');
       if (expBadge) {
-        expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件需优先处理（≤${shelfDays}天）` : `全部状态良好（提前${shelfDays}天提醒）`;
+        expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件` : '暂无临期';
       }
       if (expList) {
         if (expiringSoon.length === 0) {
           expList.innerHTML = `
-            <div style="font-size:12px;color:var(--text-sub);padding:6px 2px;">
-              目前没有 ${shelfDays} 天内快要过期的物品，各储物空间保鲜状态良好。
+            <div style="font-size:12px;color:var(--text-sub);padding:4px 2px;">
+              近 ${shelfDays} 天内无临期物品
             </div>
           `;
         } else {
@@ -1266,7 +1284,7 @@ window.ShelfLifeApp = (function () {
               </div>
               <div class="spatial-place-title">${escapeHtml(loc.name)}</div>
               <div class="spatial-place-meta">
-                <span>${count > 0 ? `${count} 件物品` : '空置 · 点击查看'}</span>
+                <span>${count > 0 ? `${count} 件` : '空置'}</span>
               </div>
             </div>
           `;
@@ -1400,10 +1418,9 @@ window.ShelfLifeApp = (function () {
 
     if (pool.length === 0) {
       listEl.innerHTML = `
-        <div style="grid-column:1/-1;text-align:center;padding:48px 16px;">
-          <div style="font-size:14.5px;font-weight:600;color:var(--text-main);margin-bottom:6px;">这里还没有存放物品</div>
-          <div style="font-size:12px;color:var(--text-sub);margin-bottom:18px;">点击下方按钮可以直接拍照放入此位置</div>
-          <button type="button" class="primary-submit-btn" style="max-width:190px;margin:0 auto;" onclick="window.ShelfLifeApp.snapForActivePlace()">+ 拍新物品放入此处</button>
+        <div style="grid-column:1/-1;text-align:center;padding:44px 16px;">
+          <div style="font-size:14px;color:var(--text-sub);margin-bottom:14px;">暂无物品</div>
+          ${selectedPlaceId !== '__consumed__' ? `<button type="button" class="primary-submit-btn" style="max-width:160px;margin:0 auto;" onclick="window.ShelfLifeApp.snapForActivePlace()">+ 拍照放入</button>` : ''}
         </div>
       `;
       return;
@@ -1926,11 +1943,11 @@ window.ShelfLifeApp = (function () {
       const isCustom = Boolean(loc.isCustom);
       return `
         <div class="storage-manage-item ${isEnabled ? '' : 'disabled-loc'}">
-          <div class="storage-manage-left" onclick="window.ShelfLifeApp.triggerReplaceLocIcon('${loc.id}')" style="cursor:pointer;" title="点击更换图标或上传照片">
+          <div class="storage-manage-left" onclick="window.ShelfLifeApp.triggerReplaceLocIcon('${loc.id}')" style="cursor:pointer;">
             <div class="svg-ico">${renderLocationIcon(loc, 26)}</div>
             <div style="min-width:0;">
               <div class="storage-manage-title">${escapeHtml(loc.name)} ${isCustom ? '<span style="font-size:10px;color:var(--primary);font-weight:500;">(自定义)</span>' : ''}</div>
-              <div class="storage-manage-sub">${escapeHtml(loc.tempHint || '点击左侧图标可换图')}</div>
+              ${loc.tempHint ? `<div class="storage-manage-sub">${escapeHtml(loc.tempHint)}</div>` : ''}
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
@@ -2163,13 +2180,9 @@ window.ShelfLifeApp = (function () {
       return (d.getFullYear() + '-' + pad2(d.getMonth() + 1)) === curYm;
     }).length;
 
-    const honorTitle = totalArchived === 0
-      ? '🌸 保鲜不浪费统计 · 珍惜每一份好物'
-      : (noWasteRate >= 90 ? '🌸 零浪费保鲜达人 · 每一份心意都没被辜负' : (noWasteRate >= 75 ? '✨ 保鲜习惯良好 · 继续优先享用临期好物' : '💡 关注临期提醒 · 减少放过期浪费'));
-
     el.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
-        <span style="font-size:13.5px;font-weight:700;color:var(--text-main);">${honorTitle}</span>
+        <span style="font-size:13.5px;font-weight:700;color:var(--text-main);">🌸 保鲜不浪费统计</span>
         <button type="button" class="mini-chip" style="color:var(--primary-dark);border-color:rgba(46,130,196,0.35);height:24px;padding:0 9px;" onclick="window.ShelfLifeApp.openArchivedFromSettings()">
           查看记录 ›
         </button>
@@ -2230,17 +2243,17 @@ window.ShelfLifeApp = (function () {
       const hms = hm + ':' + pad2(dt.getSeconds());
       const mdHms = pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()) + ' ' + hms;
       if (camSync) camSync.textContent = hm;
-      if (lastLabel) lastLabel.textContent = '上次云同步：' + mdHms;
-      if (cardBadge) cardBadge.textContent = '✓ 上次同步：' + mdHms;
+      if (lastLabel) lastLabel.textContent = '上次同步：' + mdHms;
+      if (cardBadge) cardBadge.textContent = '✓ ' + mdHms;
       if (quickBtnLabel) quickBtnLabel.textContent = '同步 · ' + hm;
-      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 上次同步 ${hms}`;
+      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 同步 ${hms}`;
     } else if (settings.giteeToken && settings.gistId) {
       if (camSync) camSync.textContent = '已连云';
-      if (cardBadge) cardBadge.textContent = '已绑定云端库 · 待同步';
+      if (cardBadge) cardBadge.textContent = '待同步';
       if (quickBtnLabel) quickBtnLabel.textContent = '同步';
-      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 已连云端`;
+      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件`;
     } else {
-      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件 · 先选储物空间`;
+      if (boardSub) boardSub.textContent = `在库 ${activeCount} 件`;
     }
   }
 
@@ -2487,7 +2500,7 @@ window.ShelfLifeApp = (function () {
     if (tab === 'camera') {
       startCamera();
     } else {
-      stopCamera();
+      pauseCameraViewfinder();
     }
     if (tab === 'board') {
       renderBoard();
@@ -2497,7 +2510,7 @@ window.ShelfLifeApp = (function () {
       initSettingsView();
     }
     applyTheme();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }
 
   function openLink(url) {
@@ -2531,7 +2544,10 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
+        if (currentTab === 'camera') startCamera();
         triggerSilentAutoSync();
+      } else {
+        stopCamera();
       }
     });
     window.addEventListener('focus', () => {
