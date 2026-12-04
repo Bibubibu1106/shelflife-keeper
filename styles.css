@@ -737,28 +737,42 @@ input[type="date"].date-input {
   border-color: var(--text-main);
 }
 
-/* 保质期两行防溢出结构：第一行[数值 + 单位(天/周/月/年)]，第二行[到期日] */
-.shelf-duration-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 116px;
-  gap: 8px;
-  align-items: center;
-  width: 100%;
-}
-
-.expiry-date-row {
+/* 保质期单行紧凑结构：[数字] [天/周/月/年] 到期日期 [日期选择] */
+.shelf-inline-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 6px;
   width: 100%;
+  flex-wrap: nowrap;
 }
 
-.expiry-date-label {
+.shelf-inline-row .num-input {
+  width: 56px;
+  flex: 0 0 56px;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.shelf-inline-row .select-input {
+  width: 60px;
+  flex: 0 0 60px;
+  padding: 0 6px;
+  text-align: center;
+}
+
+.shelf-inline-row .expiry-date-label {
   font-size: 12px;
   color: var(--text-sub);
   white-space: nowrap;
   flex-shrink: 0;
+  margin-left: 2px;
+}
+
+.shelf-inline-row .date-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 8px;
+  font-size: 13px;
 }
 
 /* 存储方式 3 列防溢出网格 */

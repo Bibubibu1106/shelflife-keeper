@@ -148,22 +148,20 @@
         </div>
       </div>
 
-      <!-- 2. 保质期（支持 天 / 周 / 月 / 年） -->
+      <!-- 2. 保质期（单行：[数字] [天/周/月/年] 到期日期 [日期]） -->
       <div class="form-group">
         <label class="form-label">
           <span>保质期</span>
           <span id="newRemainDaysPreview" style="font-size:11.5px;color:var(--primary);font-weight:600;"></span>
         </label>
-        <div class="shelf-duration-row">
-          <input id="newShelfValueInput" type="number" min="1" max="3650" value="6" class="num-input" placeholder="输入数值" oninput="window.ShelfLifeApp.onNewDateOrShelfChange('duration')" />
+        <div class="shelf-inline-row">
+          <input id="newShelfValueInput" type="number" min="1" max="3650" value="6" class="num-input" placeholder="数值" oninput="window.ShelfLifeApp.onNewDateOrShelfChange('duration')" />
           <select id="newShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('duration')">
             <option value="days">天</option>
             <option value="weeks">周</option>
             <option value="months" selected>月</option>
             <option value="years">年</option>
           </select>
-        </div>
-        <div class="expiry-date-row">
           <span class="expiry-date-label">到期日期</span>
           <input id="newExpiryDateInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onNewDateOrShelfChange('expiry')" title="到期日" />
         </div>
@@ -538,13 +536,13 @@
           </div>
         </div>
 
-        <!-- 2. 开封后限期（天 / 周 / 月 / 年） -->
+        <!-- 2. 开封后限期（单行） -->
         <div class="form-group">
           <label class="form-label">
             <span>开封后限期</span>
             <span id="detailOpenedExpiryHint" style="font-size:11.5px;color:#B56235;font-weight:600;"></span>
           </label>
-          <div class="shelf-duration-row">
+          <div class="shelf-inline-row">
             <input id="detailOpenedLimitVal" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailOpenedChange('duration')" />
             <select id="detailOpenedLimitUnit" class="select-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('duration')">
               <option value="days">天</option>
@@ -552,9 +550,7 @@
               <option value="months">月</option>
               <option value="years">年</option>
             </select>
-          </div>
-          <div class="expiry-date-row">
-            <span class="expiry-date-label">开封后到期</span>
+            <span class="expiry-date-label">到期日期</span>
             <input id="detailOpenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailOpenedChange('expiry')" />
           </div>
           <div class="quick-chips">
@@ -583,7 +579,7 @@
         </div>
         <div class="form-group">
           <label class="form-label"><span>保质期</span></label>
-          <div class="shelf-duration-row">
+          <div class="shelf-inline-row">
             <input id="detailShelfValInput" type="number" min="1" max="3650" class="num-input" oninput="window.ShelfLifeApp.onDetailBaseChange('duration')" />
             <select id="detailShelfUnitSelect" class="select-input" onchange="window.ShelfLifeApp.onDetailBaseChange('duration')">
               <option value="days">天</option>
@@ -591,8 +587,6 @@
               <option value="months">月</option>
               <option value="years">年</option>
             </select>
-          </div>
-          <div class="expiry-date-row">
             <span class="expiry-date-label">到期日期</span>
             <input id="detailUnopenedExpiryInput" type="date" class="date-input" onchange="window.ShelfLifeApp.onDetailBaseChange('expiry')" />
           </div>
