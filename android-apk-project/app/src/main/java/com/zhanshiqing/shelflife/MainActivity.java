@@ -20,6 +20,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.view.ActionMode;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -42,8 +43,18 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private PermissionRequest pendingWebPermRequest;
+    private long suppressActionModeUntil = 0L;
     private int insetTopDp = 0;
     private int insetBotDp = 0;
+
+    @Override
+    public void onActionModeStarted(ActionMode mode) {
+        if (System.currentTimeMillis() < suppressActionModeUntil && mode != null) {
+            mode.finish();
+            return;
+        }
+        super.onActionModeStarted(mode);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -241,6 +252,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setStatusBarDark(boolean isDark) {
             setupEdgeToEdge(isDark);
+        }
+
+        @JavascriptInterface
+        public void suppressTextSelection(int durationMs) {
+            int ms = Math.max(200, Math.min(3000, durationMs));
+            suppressActionModeUntil = System.currentTimeMillis() + ms;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (webView != null) {
+                        webView.clearFocus();
+                    }
+                }
+            });
         }
 
         @JavascriptInterface

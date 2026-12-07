@@ -1185,7 +1185,7 @@ window.ShelfLifeApp = (function () {
       const locInfo = Store.getStorageInfo(selectedPlaceId, store);
       basePool = activeItems.filter((it) => Store.computeItemStatus(it, store).activeStorage.id === selectedPlaceId);
       if (headerTitleEl) {
-        headerTitleEl.innerHTML = `<span class="svg-ico">${renderLocationIcon(locInfo, 20)}</span><span>${escapeHtml(locInfo.name)} (${basePool.length})</span>`;
+        headerTitleEl.innerHTML = `<span class="svg-ico">${renderLocationIcon(locInfo, 20)}</span><span>${escapeHtml(locInfo.name)} (${basePool.length})</span><button type="button" class="mini-chip" style="height:24px;padding:0 8px;font-size:11px;margin-left:2px;" onclick="window.ShelfLifeApp.openStorageEditModal('${locInfo.id}')">编辑</button>`;
       }
       if (snapBtn) {
         snapBtn.classList.remove('hidden');
@@ -1752,7 +1752,20 @@ window.ShelfLifeApp = (function () {
     try { ev.target.value = ''; } catch (e) {}
   }
 
+  function clearBrowserTextSelection() {
+    if (window.getSelection) {
+      try {
+        const sel = window.getSelection();
+        if (sel && sel.removeAllRanges) sel.removeAllRanges();
+      } catch (e) {}
+    }
+    if (window.AndroidBridge && typeof window.AndroidBridge.suppressTextSelection === 'function') {
+      try { window.AndroidBridge.suppressTextSelection(900); } catch (e) {}
+    }
+  }
+
   function openStorageEditModal(locId) {
+    clearBrowserTextSelection();
     editingStorageLocId = locId || null;
     const modal = document.getElementById('storageEditModal');
     const titleEl = document.getElementById('storageEditModalTitle');
@@ -1975,13 +1988,30 @@ window.ShelfLifeApp = (function () {
       if (!placeId) return;
       lpTimer = setTimeout(() => {
         lpTimer = null;
-        lpFiredUntil = Date.now() + 500;
+        lpFiredUntil = Date.now() + 650;
+        clearBrowserTextSelection();
         if (navigator.vibrate) {
           try { navigator.vibrate(18); } catch (e) {}
         }
         openStorageEditModal(placeId);
-      }, 420);
+        setTimeout(clearBrowserTextSelection, 60);
+        setTimeout(clearBrowserTextSelection, 180);
+      }, 380);
     };
+
+    document.addEventListener('selectstart', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+      }
+    });
+
+    document.addEventListener('contextmenu', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+      }
+    });
 
     grid.addEventListener('touchstart', (e) => {
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
