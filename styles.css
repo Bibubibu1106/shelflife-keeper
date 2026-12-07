@@ -80,6 +80,30 @@ html, body {
   height: 100%;
   object-fit: cover;
   z-index: 1;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  background: transparent;
+}
+.camera-video-layer.stream-ready {
+  opacity: 1;
+}
+.camera-video-layer::-webkit-media-controls,
+.camera-video-layer::-webkit-media-controls-enclosure,
+.camera-video-layer::-webkit-media-controls-panel,
+.camera-video-layer::-webkit-media-controls-start-playback-button,
+.camera-video-layer::-webkit-media-controls-overlay-play-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  opacity: 0 !important;
+}
+
+.cam-flash-screen-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  background: #FFFDF7;
+  pointer-events: none;
+  opacity: 0.92;
 }
 
 .camera-fallback-canvas {
@@ -204,13 +228,45 @@ html, body {
 .cam-bottom-dock {
   position: relative;
   z-index: 10;
-  padding: 14px 16px calc(var(--safe-bot) + 24px);
+  padding: 10px 16px calc(var(--safe-bot) + 24px);
   background: linear-gradient(0deg, rgba(14, 14, 13, 0.68) 0%, rgba(14, 14, 13, 0.28) 70%, rgba(14, 14, 13, 0) 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
   width: 100%;
+}
+
+.cam-flash-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(24, 24, 22, 0.52);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+}
+
+.cam-flash-pill {
+  border: none;
+  background: transparent;
+  color: rgba(250, 248, 243, 0.82);
+  height: 29px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.cam-flash-pill.active {
+  background: linear-gradient(135deg, #F09A49 0%, #E08A3C 100%);
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(224, 138, 60, 0.36);
 }
 
 .cam-sim-strip {
@@ -1529,8 +1585,20 @@ input[type="date"].date-input {
   text-align: center;
   cursor: pointer;
   position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   box-shadow: 0 6px 20px rgba(27, 48, 66, 0.04);
   transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.spatial-place-card.add-place-card {
+  border: 1.5px dashed rgba(46, 130, 196, 0.42);
+  background: rgba(227, 241, 252, 0.36);
+}
+[data-theme="dark"] .spatial-place-card.add-place-card {
+  border-color: rgba(77, 160, 224, 0.42);
+  background: rgba(77, 160, 224, 0.08);
 }
 
 .spatial-place-card:active {

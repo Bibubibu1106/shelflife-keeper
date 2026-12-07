@@ -11,7 +11,10 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -80,6 +83,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccessFromFileURLs(true);
         s.setAllowUniversalAccessFromFileURLs(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         s.setTextZoom(100);
 
         webView.setWebViewClient(new WebViewClient() {
@@ -91,6 +95,11 @@ public class MainActivity extends Activity {
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public Bitmap getDefaultVideoPoster() {
+                return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+            }
+
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(new Runnable() {
@@ -212,7 +221,7 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         if (webView != null) {
             webView.evaluateJavascript(
-                "(function(){var m=document.getElementById('itemDetailModal');if(m&&m.classList.contains('open')){window.ShelfLifeApp.closeDetailModal();return 'closed';}var o=document.getElementById('captureResultOverlay');if(o&&!o.classList.contains('hidden')){window.ShelfLifeApp.retakePhoto();return 'closed';}var p=document.getElementById('boardPlaceDetailView');if(p&&!p.classList.contains('hidden')){window.ShelfLifeApp.exitStorageLocation();return 'closed';}return 'exit';})()",
+                "(function(){var s=document.getElementById('storageEditModal');if(s&&s.classList.contains('open')){window.ShelfLifeApp.closeStorageEditModal();return 'closed';}var m=document.getElementById('itemDetailModal');if(m&&m.classList.contains('open')){window.ShelfLifeApp.closeDetailModal();return 'closed';}var o=document.getElementById('captureResultOverlay');if(o&&!o.classList.contains('hidden')){window.ShelfLifeApp.retakePhoto();return 'closed';}var p=document.getElementById('boardPlaceDetailView');if(p&&!p.classList.contains('hidden')){window.ShelfLifeApp.exitStorageLocation();return 'closed';}return 'exit';})()",
                 new ValueCallback<String>() {
                     @Override
                     public void onReceiveValue(String value) {
@@ -232,6 +241,27 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void setStatusBarDark(boolean isDark) {
             setupEdgeToEdge(isDark);
+        }
+
+        @JavascriptInterface
+        public boolean setTorchEnabled(boolean enabled) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                try {
+                    CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
+                    if (cm != null) {
+                        for (String cid : cm.getCameraIdList()) {
+                            CameraCharacteristics cc = cm.getCameraCharacteristics(cid);
+                            Boolean hasFlash = cc.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                            Integer facing = cc.get(CameraCharacteristics.LENS_FACING);
+                            if (Boolean.TRUE.equals(hasFlash) && (facing == null || facing == CameraCharacteristics.LENS_FACING_BACK)) {
+                                cm.setTorchMode(cid, enabled);
+                                return true;
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+            return false;
         }
 
         @JavascriptInterface

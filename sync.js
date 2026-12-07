@@ -48,6 +48,12 @@ window.ShelfLifeSync = (function () {
       (localStore && localStore.presetCustomIcons) || {},
       newerCfgStore.presetCustomIcons || {}
     );
+    const presetCustomMeta = Object.assign(
+      {},
+      (remoteStore && remoteStore.presetCustomMeta) || {},
+      (localStore && localStore.presetCustomMeta) || {},
+      newerCfgStore.presetCustomMeta || {}
+    );
 
     const barcodeMemory = Object.assign(
       {},
@@ -76,6 +82,7 @@ window.ShelfLifeSync = (function () {
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
       deletedPresetIds: Array.isArray(deletedPresetIds) ? deletedPresetIds : [],
       presetCustomIcons,
+      presetCustomMeta,
       barcodeMemory,
       deletedItemIds,
       alertConfig,

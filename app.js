@@ -12,11 +12,7 @@ window.ShelfLifeApp = (function () {
   let selectedPlaceId = null;
   let customSelectedIconType = 'cabinet_room';
   let newUploadedCustomIconUrl = '';
-  let replacingIconLocId = null;
   let videoStream = null;
-  let barcodeTimer = null;
-  let currentScannedBarcode = '';
-  let pendingBarcodeMeta = null;
   let activeSimKind = 'milk';
 
   let rawCapturedCanvas = null;
@@ -154,12 +150,62 @@ window.ShelfLifeApp = (function () {
     }, duration);
   }
 
-  let barcodeModalStream = null;
-  let barcodeModalTimer = null;
   let fallbackCanvasDrawn = false;
+  let flashMode = settings.flashMode || 'off'; // 'off' | 'auto' | 'torch'
+  let editingStorageLocId = null;
+
+  function renderFlashModeButtons() {
+    document.querySelectorAll('.cam-flash-pill[data-flash-mode]').forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-flash-mode') === flashMode);
+    });
+  }
+
+  async function applyHardwareTorch(enable) {
+    const on = Boolean(enable);
+    if (videoStream && videoStream.active) {
+      const tracks = videoStream.getVideoTracks();
+      if (tracks && tracks.length > 0) {
+        const track = tracks[0];
+        try {
+          await track.applyConstraints({ advanced: [{ torch: on }] });
+          return true;
+        } catch (e1) {
+          try {
+            await track.applyConstraints({ torch: on });
+            return true;
+          } catch (e2) {}
+        }
+      }
+    }
+    if (window.AndroidBridge && typeof window.AndroidBridge.setTorchEnabled === 'function') {
+      try {
+        if (window.AndroidBridge.setTorchEnabled(on)) return true;
+      } catch (e3) {}
+    }
+    return false;
+  }
+
+  async function setFlashMode(mode) {
+    flashMode = (mode === 'auto' || mode === 'torch') ? mode : 'off';
+    settings.flashMode = flashMode;
+    Store.saveSettings(settings);
+    renderFlashModeButtons();
+
+    if (flashMode === 'torch') {
+      const ok = await applyHardwareTorch(true);
+      showToast(ok ? '🔦 已开启闪光灯常亮补光' : '🔦 已开启常亮补光模式');
+    } else if (flashMode === 'auto') {
+      await applyHardwareTorch(false);
+      showToast('⚡ 已设为拍照时闪光');
+    } else {
+      await applyHardwareTorch(false);
+      showToast('已关闭闪光灯');
+    }
+  }
 
   async function startCamera() {
     updateCameraBadgeCount();
+    renderFlashModeButtons();
     if (!fallbackCanvasDrawn) {
       drawFallbackViewfinder();
       fallbackCanvasDrawn = true;
@@ -169,21 +215,33 @@ window.ShelfLifeApp = (function () {
     const hint = document.getElementById('camStatusHint');
     if (!video) return;
 
+    const markVideoReady = () => {
+      if (video.videoWidth > 0 && video.videoHeight > 0) {
+        video.classList.add('stream-ready');
+      }
+    };
+    video.onloadeddata = markVideoReady;
+    video.onplaying = markVideoReady;
+
     // 若视频流已在前台热备，0 毫秒无缝恢复取景，彻底消除切回相机的硬件冷启动卡顿
     if (videoStream && videoStream.active) {
       if (video.srcObject !== videoStream) {
         video.srcObject = videoStream;
       }
-      video.style.opacity = '1';
+      if (video.readyState >= 2) {
+        video.classList.add('stream-ready');
+      }
       if (video.paused) {
         video.play().catch(() => {});
       }
-      startBarcodeDetectorLoop();
+      if (flashMode === 'torch') {
+        applyHardwareTorch(true);
+      }
       return;
     }
 
+    video.classList.remove('stream-ready');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      video.style.opacity = '0';
       return;
     }
 
@@ -200,350 +258,31 @@ window.ShelfLifeApp = (function () {
           audio: false
         });
         video.srcObject = videoStream;
-        video.style.opacity = '1';
         await video.play().catch(() => {});
+        markVideoReady();
+        if (flashMode === 'torch') {
+          applyHardwareTorch(true);
+        }
         if (hint) hint.textContent = '对准物品轻触快门';
-        startBarcodeDetectorLoop();
       } catch (err) {
-        video.style.opacity = '0';
+        video.classList.remove('stream-ready');
         if (hint) hint.textContent = '轻触快门或从相册选图';
       }
     });
   }
 
   function pauseCameraViewfinder() {
-    if (barcodeTimer) {
-      clearInterval(barcodeTimer);
-      barcodeTimer = null;
-    }
+    applyHardwareTorch(false);
   }
 
   function stopCamera() {
     pauseCameraViewfinder();
+    const video = document.getElementById('cameraVideo');
+    if (video) video.classList.remove('stream-ready');
     if (videoStream) {
       videoStream.getTracks().forEach((t) => t.stop());
       videoStream = null;
     }
-  }
-
-  // 取景过程静默顺带扫描商品条形码（内置纯 JS 多扫描线 EAN-13/EAN-8 解码器，iOS Safari 与安卓全兼容）
-  function startBarcodeDetectorLoop() {
-    if (barcodeTimer) clearInterval(barcodeTimer);
-    if (!Store.BarcodeEngine || typeof Store.BarcodeEngine.scanVideoOrCanvas !== 'function') return;
-    let busy = false;
-    barcodeTimer = setInterval(async () => {
-      if (busy || currentTab !== 'camera' || !videoStream) return;
-      const video = document.getElementById('cameraVideo');
-      if (!video || video.readyState < 2) return;
-      busy = true;
-      try {
-        const rawCode = await Store.BarcodeEngine.scanVideoOrCanvas(video);
-        if (rawCode && rawCode !== currentScannedBarcode) {
-          currentScannedBarcode = rawCode;
-          lookupProductByBarcode(rawCode, true);
-        }
-      } catch (e) {
-      } finally {
-        busy = false;
-      }
-    }, 420);
-  }
-
-  // 国内常见商品 GS1 厂商前缀兜底表（当极个别新款区域商品尚未被云端条码库收录时，自动识别品牌前缀）
-  const CHINA_GS1_BRAND_PREFIXES = {
-    '6901285': '怡宝',
-    '6921168': '农夫山泉',
-    '6907992': '伊利',
-    '6923644': '蒙牛',
-    '6923450': '蒙牛',
-    '6901028': '光明乳业',
-    '6920459': '康师傅',
-    '6925303': '统一',
-    '6921734': '李锦记',
-    '6902265': '海天',
-    '6922266': '千禾',
-    '6901073': '恒顺',
-    '6901236': '娃哈哈',
-    '6924743': '元气森林',
-    '6921317': '三得利',
-    '6920702': '东鹏特饮',
-    '6903148': '宝洁日化',
-    '6920174': '联合利华',
-    '6921804': '维达',
-    '6901966': '六神',
-    '6928804': '蓝月亮',
-    '6902538': '旺旺',
-    '6921581': '洽洽',
-    '6926265': '三只松鼠',
-    '6948960': '良品铺子',
-    '6901668': '青岛啤酒',
-    '6902952': '味全',
-    '6936541': '简爱酸奶',
-    '6920088': '王老吉'
-  };
-
-  function autoInferCategoryByProductName(fullName) {
-    const n = String(fullName || '');
-    if (!n) return;
-    if (/鲜牛奶|巴氏|酸奶|低温乳|奶酪|黄油|草莓|蓝莓|鲜切/.test(n)) {
-      selectNewStorage('fridge_cold');
-      setQuickShelfLife(7, 'days');
-    } else if (/冰淇淋|雪糕|速冻|水饺|汤圆|冷冻|牛排/.test(n)) {
-      selectNewStorage('fridge_freeze');
-      setQuickShelfLife(12, 'months');
-    } else if (/生抽|老抽|酱油|陈醋|香醋|蚝油|料酒|豆瓣酱|辣酱|番茄酱|沙拉酱|食用油|橄榄油/.test(n)) {
-      selectNewStorage('cabinet_kitchen');
-      setQuickShelfLife(12, 'months');
-    } else if (/精华|面霜|眼霜|乳液|爽肤水|化妆水|面膜|防晒|粉底|口红|卸妆/.test(n)) {
-      selectNewStorage('care_vanity');
-      setQuickShelfLife(3, 'years');
-    } else if (/沐浴露|洗发水|护发素|发膜|牙膏|漱口水|洗手液|香皂|洁面|洗面奶/.test(n)) {
-      selectNewStorage('care_bath');
-      setQuickShelfLife(3, 'years');
-    } else if (/胶囊|颗粒|片剂|滴眼液|眼药水|软膏|口服液|感冒|创可贴|消毒/.test(n)) {
-      selectNewStorage('care_med');
-      setQuickShelfLife(2, 'years');
-    }
-  }
-
-  async function queryPublicBarcodeDatabases(cleanCode) {
-    // 1. 优先查询国内千万级商品条码库 (阿里云节点，毫秒级返回中文品名、品牌与规格)
-    try {
-      const mxBase = ['https:/', 'www.mxnzp.com', 'api', 'barcode', 'goods', 'details'].join('/');
-      const appId = 'rgihdrm0kslojqvm';
-      const appSecret = 'WnhrK251TWlUUThqaVFWbG5OeGQwdz09';
-      const mxUrl = `${mxBase}?barcode=${encodeURIComponent(cleanCode)}&app_id=${appId}&app_secret=${appSecret}`;
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const tid = ctrl ? setTimeout(() => ctrl.abort(), 3200) : null;
-      const res = await fetch(mxUrl, ctrl ? { signal: ctrl.signal } : {});
-      if (tid) clearTimeout(tid);
-      if (res.ok) {
-        const json = await res.json();
-        if (json && json.code === 1 && json.data && json.data.goodsName) {
-          const gName = String(json.data.goodsName || '').trim();
-          const brand = String(json.data.brand || '').trim();
-          const spec = String(json.data.standard || '').trim();
-          const full = [
-            brand && !gName.includes(brand) ? brand : '',
-            gName,
-            spec && !gName.includes(spec) ? spec : ''
-          ].filter(Boolean).join(' ').trim();
-          if (full) return full;
-        }
-      }
-    } catch (e) {}
-
-    // 2. 并行查询国际食品 / 美妆护肤 / 日用百货条码库
-    const endpoints = [
-      ['https:/', 'world.openfoodfacts.org', 'api', 'v2', 'product', encodeURIComponent(cleanCode) + '.json?fields=product_name,product_name_zh,brands,quantity'].join('/'),
-      ['https:/', 'world.openbeautyfacts.org', 'api', 'v2', 'product', encodeURIComponent(cleanCode) + '.json?fields=product_name,product_name_zh,brands,quantity'].join('/'),
-      ['https:/', 'world.openproductsfacts.org', 'api', 'v2', 'product', encodeURIComponent(cleanCode) + '.json?fields=product_name,product_name_zh,brands,quantity'].join('/')
-    ];
-    for (let i = 0; i < endpoints.length; i++) {
-      try {
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const tid = ctrl ? setTimeout(() => ctrl.abort(), 2200) : null;
-        const res = await fetch(endpoints[i], ctrl ? { signal: ctrl.signal } : {});
-        if (tid) clearTimeout(tid);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.product) {
-            const p = data.product;
-            const pName = (p.product_name_zh || p.product_name || '').trim();
-            const brand = (p.brands || '').split(',')[0].trim();
-            const spec = (p.quantity || '').trim();
-            const fullName = [brand && !pName.includes(brand) ? brand : '', pName, spec].filter(Boolean).join(' ').trim();
-            if (fullName) return fullName;
-          }
-        }
-      } catch (e) {}
-    }
-
-    // 3. 若为尚未被公开库收录的新款国内商品，匹配 GS1 厂商前缀自动填入品牌名
-    const prefix7 = cleanCode.slice(0, 7);
-    if (CHINA_GS1_BRAND_PREFIXES[prefix7]) {
-      return CHINA_GS1_BRAND_PREFIXES[prefix7] + '商品';
-    }
-    return '';
-  }
-
-  let queryingBarcodeSet = new Set();
-
-  async function lookupProductByBarcode(code, isSilentFromCam) {
-    const clean = String(code || '').trim();
-    if (!clean) return;
-    currentScannedBarcode = clean;
-
-    const badge = document.getElementById('recogBadgeText');
-    const nameIn = document.getElementById('newNameInput');
-
-    // 1. 优先查询本机/云端常买商品记忆库（复购同款 0 秒自动填充名称、保质期与储物位置）
-    if (store.barcodeMemory && store.barcodeMemory[clean] && store.barcodeMemory[clean].name) {
-      const mem = store.barcodeMemory[clean];
-      pendingBarcodeMeta = mem;
-      if (nameIn) nameIn.value = mem.name;
-      if (mem.shelfLifeValue && mem.shelfLifeUnit) {
-        setQuickShelfLife(mem.shelfLifeValue, mem.shelfLifeUnit);
-      }
-      if (mem.initialStorage) {
-        selectNewStorage(mem.initialStorage);
-      }
-      if (badge) badge.textContent = '✓ 已识常买条码：' + mem.name;
-      const hint = document.getElementById('camStatusHint');
-      if (hint && isSilentFromCam) {
-        hint.textContent = '✓ 已识常买条码：' + mem.name + '（拍完自动带出配置）';
-      }
-      showToast('✓ 已自动填入常买商品：' + mem.name);
-      return;
-    }
-
-    if (queryingBarcodeSet.has(clean)) return;
-    queryingBarcodeSet.add(clean);
-
-    // 2. 查询国内千万级条码库 + 食品/美妆/百货公开库
-    try {
-      if (!isSilentFromCam) showToast('✓ 已识条码 ' + clean + '，正在自动获取商品名称...');
-      if (badge) badge.textContent = '正在查条码 ' + clean + '...';
-      const fullName = await queryPublicBarcodeDatabases(clean);
-      if (fullName) {
-        pendingBarcodeMeta = { name: fullName };
-        if (nameIn) nameIn.value = fullName;
-        autoInferCategoryByProductName(fullName);
-        if (!store.barcodeMemory || typeof store.barcodeMemory !== 'object') {
-          store.barcodeMemory = {};
-        }
-        store.barcodeMemory[clean] = {
-          name: fullName,
-          shelfLifeValue: parseInt(document.getElementById('newShelfValueInput').value, 10) || 6,
-          shelfLifeUnit: document.getElementById('newShelfUnitSelect').value || 'months',
-          initialStorage: newSelectedStorage || 'fridge_cold',
-          updatedAt: Date.now()
-        };
-        Store.saveStore(store);
-
-        if (badge) badge.textContent = '✓ 已填商品名：' + fullName;
-        const hint = document.getElementById('camStatusHint');
-        if (hint && isSilentFromCam) {
-          hint.textContent = '✓ 已识条码：' + fullName + '（轻触快门直接带入）';
-        }
-        showToast('✓ 已自动填充商品名：' + fullName);
-        return;
-      }
-      if (badge) badge.textContent = '已绑条码 ' + clean;
-      if (!isSilentFromCam) {
-        showToast('已绑条码 ' + clean + '（此新品未在公开库收录，填一次名称后永久自动记忆）');
-        if (nameIn && !nameIn.value) {
-          nameIn.placeholder = '输入此条码商品名（下次扫码自动填充）';
-          nameIn.focus();
-        }
-      }
-    } catch (e) {
-      if (!isSilentFromCam) {
-        showToast('已记录条码 ' + clean + '，填入名称后下次复购自动记忆');
-      }
-    } finally {
-      queryingBarcodeSet.delete(clean);
-    }
-  }
-
-  // 打开摄像头实时扫条形码弹窗（绝不要求手动输入13位数字！）
-  async function openBarcodeScannerModal() {
-    const modal = document.getElementById('barcodeScannerModal');
-    const video = document.getElementById('barcodeModalVideo');
-    const statusEl = document.getElementById('barcodeModalStatus');
-    if (!modal || !video) return;
-    modal.classList.add('open');
-
-    if (statusEl) statusEl.textContent = '正在开启镜头，请将包装条形码横放在框内...';
-    try {
-      barcodeModalStream = videoStream;
-      if (!barcodeModalStream || !barcodeModalStream.active) {
-        barcodeModalStream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
-          audio: false
-        });
-      }
-      video.srcObject = barcodeModalStream;
-      await video.play().catch(() => {});
-      if (statusEl) statusEl.textContent = '将条形码横放在框内 · 自动识别并填充商品名';
-
-      if (barcodeModalTimer) clearInterval(barcodeModalTimer);
-      let scanBusy = false;
-      barcodeModalTimer = setInterval(async () => {
-        if (scanBusy || !video || video.readyState < 2) return;
-        scanBusy = true;
-        try {
-          const code = await Store.BarcodeEngine.scanVideoOrCanvas(video);
-          if (code) {
-            if (statusEl) statusEl.textContent = '✓ 已识别条码 ' + code + '，正在填入商品名...';
-            closeBarcodeScannerModal();
-            queryingBarcodeSet.delete(code);
-            lookupProductByBarcode(code, false);
-          }
-        } catch (e) {
-        } finally {
-          scanBusy = false;
-        }
-      }, 250);
-    } catch (err) {
-      if (statusEl) statusEl.textContent = '无法调起镜头，可点击下方「从相册选条码图」识别';
-    }
-  }
-
-  function closeBarcodeScannerModal() {
-    if (barcodeModalTimer) {
-      clearInterval(barcodeModalTimer);
-      barcodeModalTimer = null;
-    }
-    const video = document.getElementById('barcodeModalVideo');
-    if (video) video.srcObject = null;
-    if (barcodeModalStream && barcodeModalStream !== videoStream) {
-      barcodeModalStream.getTracks().forEach((t) => t.stop());
-    }
-    barcodeModalStream = null;
-    const modal = document.getElementById('barcodeScannerModal');
-    if (modal) modal.classList.remove('open');
-  }
-
-  function onBarcodePhotoSelect(ev) {
-    const file = ev.target && ev.target.files && ev.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      const img = new Image();
-      img.onload = async function () {
-        const c = document.createElement('canvas');
-        c.width = img.width;
-        c.height = img.height;
-        c.getContext('2d').drawImage(img, 0, 0);
-        const code = await Store.BarcodeEngine.scanVideoOrCanvas(c);
-        closeBarcodeScannerModal();
-        if (code) {
-          lookupProductByBarcode(code, false);
-        } else {
-          showToast('未从该图片中识别出条形码，请尽量拍清晰的条形码特写');
-        }
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-    try { ev.target.value = ''; } catch (e) {}
-  }
-
-  function manualInputBarcode() {
-    closeBarcodeScannerModal();
-    const code = window.prompt('输入商品条形码数字（常买商品关联一次后下次自动带出）：', currentScannedBarcode || '');
-    if (code && code.trim()) {
-      lookupProductByBarcode(code.trim(), false);
-    }
-  }
-
-  function triggerBarcodeLookupPrompt() {
-    openBarcodeScannerModal();
   }
 
   function isItemArchived(it) {
@@ -574,13 +313,11 @@ window.ShelfLifeApp = (function () {
   function prepareCleanCaptureHeader() {
     const nameInput = document.getElementById('newNameInput');
     if (nameInput) {
-      nameInput.value = (pendingBarcodeMeta && pendingBarcodeMeta.name) ? pendingBarcodeMeta.name : '';
+      nameInput.value = '';
     }
     const badge = document.getElementById('recogBadgeText');
     if (badge) {
-      badge.textContent = (pendingBarcodeMeta && pendingBarcodeMeta.name)
-        ? ('✓ ' + pendingBarcodeMeta.name)
-        : '实物贴纸';
+      badge.textContent = '实物贴纸';
     }
   }
 
@@ -600,19 +337,32 @@ window.ShelfLifeApp = (function () {
   }
 
   function showCaptureResultScreen() {
+    applyHardwareTorch(false);
     document.getElementById('view-camera').classList.add('hidden');
     document.getElementById('captureResultOverlay').classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  function captureFromVideo() {
+  async function captureFromVideo() {
     const video = document.getElementById('cameraVideo');
+    const screenFlash = document.getElementById('camFlashScreenOverlay');
     const c = document.createElement('canvas');
     if (video && videoStream && video.videoWidth > 0 && video.videoHeight > 0) {
+      if (flashMode === 'auto') {
+        const torchOk = await applyHardwareTorch(true);
+        if (!torchOk && screenFlash) {
+          screenFlash.classList.remove('hidden');
+        }
+        await new Promise((r) => setTimeout(r, 240));
+      }
       c.width = video.videoWidth;
       c.height = video.videoHeight;
       c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
       rawCapturedCanvas = c;
+      if (flashMode === 'auto') {
+        if (screenFlash) screenFlash.classList.add('hidden');
+        applyHardwareTorch(false);
+      }
     } else {
       const camInput = document.getElementById('iosNativeCameraInput') || document.getElementById('filePhotoInput');
       if (camInput) camInput.click();
@@ -629,11 +379,6 @@ window.ShelfLifeApp = (function () {
     renderCutoutSticker(false, true);
     prepareCleanCaptureHeader();
     showCaptureResultScreen();
-    if (!currentScannedBarcode && rawCapturedCanvas && Store.BarcodeEngine) {
-      Store.BarcodeEngine.scanVideoOrCanvas(rawCapturedCanvas).then((code) => {
-        if (code) lookupProductByBarcode(code, true);
-      }).catch(() => {});
-    }
   }
 
   function handleFileSelect(ev) {
@@ -671,11 +416,6 @@ window.ShelfLifeApp = (function () {
         renderCutoutSticker(false, true);
         prepareCleanCaptureHeader();
         showCaptureResultScreen();
-        if (!currentScannedBarcode && Store.BarcodeEngine) {
-          Store.BarcodeEngine.scanVideoOrCanvas(c).then((code) => {
-            if (code) lookupProductByBarcode(code, true);
-          }).catch(() => {});
-        }
       };
       img.src = e.target.result;
     };
@@ -1131,7 +871,6 @@ window.ShelfLifeApp = (function () {
     const newItem = {
       id: 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       name: itemName,
-      barcode: currentScannedBarcode || '',
       stickerDataUrl: currentStickerDataUrl || Store.makeSampleStickerSvg('milk'),
       prodDate,
       shelfLifeValue,
@@ -1149,23 +888,6 @@ window.ShelfLifeApp = (function () {
       createdAt: Date.now(),
       updatedAt: Date.now()
     };
-
-    if (currentScannedBarcode) {
-      if (!store.barcodeMemory || typeof store.barcodeMemory !== 'object') {
-        store.barcodeMemory = {};
-      }
-      store.barcodeMemory[currentScannedBarcode] = {
-        code: currentScannedBarcode,
-        name: itemName,
-        shelfLifeValue,
-        shelfLifeUnit,
-        initialStorage: newSelectedStorage,
-        updatedAt: Date.now()
-      };
-    }
-
-    currentScannedBarcode = '';
-    pendingBarcodeMeta = null;
 
     store.items.unshift(newItem);
     Store.saveStore(store);
@@ -1379,7 +1101,7 @@ window.ShelfLifeApp = (function () {
             ? `<img src="${loc.customIconDataUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:18px;display:block;" alt="" />`
             : getVectorIconSvg(loc.iconType, 28);
           return `
-            <div class="spatial-place-card" onclick="window.ShelfLifeApp.enterStorageLocation('${loc.id}')">
+            <div class="spatial-place-card" data-place-card-id="${loc.id}">
               ${alertDotHtml}
               <div class="spatial-place-icon-circle" style="${loc.customIconDataUrl ? 'padding:0;overflow:hidden;' : ''}">
                 ${iconInner}
@@ -1392,7 +1114,19 @@ window.ShelfLifeApp = (function () {
           `;
         }).join('');
 
-        gridEl.innerHTML = placeCardsHtml;
+        const addCardHtml = `
+          <div class="spatial-place-card add-place-card" onclick="window.ShelfLifeApp.openStorageEditModal(null)">
+            <div class="spatial-place-icon-circle" style="background:var(--paper-card);color:var(--primary);">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </div>
+            <div class="spatial-place-title" style="color:var(--primary-dark);">新增储物位置</div>
+            <div class="spatial-place-meta">
+              <span>点击添加</span>
+            </div>
+          </div>
+        `;
+
+        gridEl.innerHTML = placeCardsHtml + addCardHtml;
       }
 
       const summaryGridEl = document.getElementById('spatialSummaryGrid');
@@ -1935,7 +1669,7 @@ window.ShelfLifeApp = (function () {
     deleteItemByIdInternal(itemId);
   }
 
-  // ==================== 储物位置自定义与启停管理（预设与自定义均可删除、换图标/上传照片、新增） ====================
+  // ==================== 保鲜库长按编辑储物位置 / 点击 ➕ 新增储物位置（增删查改） ====================
   const ICON_TYPES = [
     'cabinet_room',
     'fridge_cold',
@@ -1959,7 +1693,6 @@ window.ShelfLifeApp = (function () {
         c.width = SIZE;
         c.height = SIZE;
         const ctx = c.getContext('2d');
-        // 居中正方形裁切缩放
         const minSide = Math.min(img.width, img.height);
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
@@ -1980,17 +1713,17 @@ window.ShelfLifeApp = (function () {
     reader.readAsDataURL(file);
   }
 
-  function renderCustomIconPicker() {
-    const picker = document.getElementById('customIconPicker');
-    if (!picker) return;
-    picker.innerHTML = ICON_TYPES.map((type) => `
-      <button type="button" class="custom-icon-opt ${(!newUploadedCustomIconUrl && customSelectedIconType === type) ? 'active' : ''}" onclick="window.ShelfLifeApp.selectCustomIconType('${type}')">
-        ${getVectorIconSvg(type, 20)}
-      </button>
-    `).join('');
-
-    const prevEl = document.getElementById('uploadedCustomIconPreview');
-    const lblEl = document.getElementById('uploadedCustomIconLabel');
+  function renderModalIconPicker() {
+    const picker = document.getElementById('modalIconPicker');
+    if (picker) {
+      picker.innerHTML = ICON_TYPES.map((type) => `
+        <button type="button" class="custom-icon-opt ${(!newUploadedCustomIconUrl && customSelectedIconType === type) ? 'active' : ''}" onclick="window.ShelfLifeApp.selectCustomIconType('${type}')">
+          ${getVectorIconSvg(type, 20)}
+        </button>
+      `).join('');
+    }
+    const prevEl = document.getElementById('modalUploadedIconPreview');
+    const lblEl = document.getElementById('modalUploadedIconLabel');
     if (prevEl && lblEl) {
       if (newUploadedCustomIconUrl) {
         prevEl.innerHTML = `<img src="${newUploadedCustomIconUrl}" style="width:22px;height:22px;border-radius:6px;object-fit:cover;display:block;" alt="" />`;
@@ -2005,176 +1738,155 @@ window.ShelfLifeApp = (function () {
   function selectCustomIconType(type) {
     customSelectedIconType = type;
     newUploadedCustomIconUrl = '';
-    renderCustomIconPicker();
+    renderModalIconPicker();
   }
 
-  function onNewCustomIconFile(ev) {
+  function onModalLocIconFile(ev) {
     const file = ev.target && ev.target.files && ev.target.files[0];
     if (!file) return;
     compressIconFileToDataUrl(file, (dataUrl) => {
       newUploadedCustomIconUrl = dataUrl;
-      renderCustomIconPicker();
-      showToast('已载入自定义位置图标/照片');
+      renderModalIconPicker();
+      showToast('已载入位置图标/照片');
     });
-    ev.target.value = '';
+    try { ev.target.value = ''; } catch (e) {}
   }
 
-  function triggerReplaceLocIcon(locId) {
-    replacingIconLocId = locId;
-    const fIn = document.getElementById('replaceLocIconInput');
-    if (fIn) fIn.click();
+  function openStorageEditModal(locId) {
+    editingStorageLocId = locId || null;
+    const modal = document.getElementById('storageEditModal');
+    const titleEl = document.getElementById('storageEditModalTitle');
+    const nameIn = document.getElementById('modalStorageNameInput');
+    const hintIn = document.getElementById('modalStorageHintInput');
+    const saveBtn = document.getElementById('btnModalSaveStorage');
+    const delBtn = document.getElementById('btnModalDeleteStorage');
+    const restoreBtn = document.getElementById('btnModalRestorePresets');
+
+    if (restoreBtn) {
+      const hasPresetChanges =
+        (Array.isArray(store.deletedPresetIds) && store.deletedPresetIds.length > 0) ||
+        Object.keys(store.presetCustomIcons || {}).length > 0 ||
+        Object.keys(store.presetCustomMeta || {}).length > 0;
+      restoreBtn.classList.toggle('hidden', !hasPresetChanges);
+    }
+
+    if (editingStorageLocId) {
+      const loc = Store.getStorageInfo(editingStorageLocId, store);
+      if (titleEl) titleEl.textContent = '编辑储物位置';
+      if (nameIn) nameIn.value = (loc && loc.name) || '';
+      if (hintIn) hintIn.value = (loc && loc.tempHint) || '';
+      customSelectedIconType = (loc && loc.iconType) || 'cabinet_room';
+      newUploadedCustomIconUrl = (loc && loc.customIconDataUrl) || '';
+      if (saveBtn) saveBtn.innerHTML = '<span>保存修改</span>';
+      if (delBtn) delBtn.classList.remove('hidden');
+    } else {
+      if (titleEl) titleEl.textContent = '新增储物位置';
+      if (nameIn) nameIn.value = '';
+      if (hintIn) hintIn.value = '';
+      customSelectedIconType = 'cabinet_room';
+      newUploadedCustomIconUrl = '';
+      if (saveBtn) saveBtn.innerHTML = '<span>确认添加</span>';
+      if (delBtn) delBtn.classList.add('hidden');
+    }
+
+    renderModalIconPicker();
+    if (modal) modal.classList.add('open');
   }
 
-  function onReplaceLocIconFile(ev) {
-    const file = ev.target && ev.target.files && ev.target.files[0];
-    if (!file || !replacingIconLocId) return;
-    const targetId = replacingIconLocId;
-    replacingIconLocId = null;
+  function closeStorageEditModal() {
+    editingStorageLocId = null;
+    const modal = document.getElementById('storageEditModal');
+    if (modal) modal.classList.remove('open');
+  }
 
-    compressIconFileToDataUrl(file, (dataUrl) => {
-      const cIdx = (store.customStorages || []).findIndex((c) => c.id === targetId);
+  function saveStorageEditModal() {
+    const nameIn = document.getElementById('modalStorageNameInput');
+    const hintIn = document.getElementById('modalStorageHintInput');
+    const rawName = (nameIn ? nameIn.value : '').trim();
+    if (!rawName) {
+      showToast('请输入储物位置名称');
+      return;
+    }
+    const rawHint = (hintIn ? hintIn.value : '').trim();
+
+    if (!Array.isArray(store.customStorages)) store.customStorages = [];
+    if (!store.presetCustomIcons || typeof store.presetCustomIcons !== 'object') store.presetCustomIcons = {};
+    if (!store.presetCustomMeta || typeof store.presetCustomMeta !== 'object') store.presetCustomMeta = {};
+
+    if (editingStorageLocId) {
+      const cIdx = store.customStorages.findIndex((c) => c && c.id === editingStorageLocId);
       if (cIdx !== -1) {
-        store.customStorages[cIdx].customIconDataUrl = dataUrl;
+        store.customStorages[cIdx].name = rawName;
+        store.customStorages[cIdx].shortName = rawName.slice(0, 5);
+        store.customStorages[cIdx].tempHint = rawHint || '自定义储物位置';
+        store.customStorages[cIdx].iconType = customSelectedIconType || 'cabinet_room';
+        store.customStorages[cIdx].customIconDataUrl = newUploadedCustomIconUrl || '';
         store.customStorages[cIdx].updatedAt = Date.now();
       } else {
-        if (!store.presetCustomIcons || typeof store.presetCustomIcons !== 'object') {
-          store.presetCustomIcons = {};
+        store.presetCustomMeta[editingStorageLocId] = {
+          name: rawName,
+          shortName: rawName.slice(0, 5),
+          tempHint: rawHint,
+          iconType: customSelectedIconType || 'cabinet_room'
+        };
+        if (newUploadedCustomIconUrl) {
+          store.presetCustomIcons[editingStorageLocId] = newUploadedCustomIconUrl;
+        } else {
+          delete store.presetCustomIcons[editingStorageLocId];
         }
-        store.presetCustomIcons[targetId] = dataUrl;
       }
       store.storageConfigUpdatedAt = Date.now();
       Store.saveStore(store);
+      closeStorageEditModal();
       selectNewStorage(newSelectedStorage);
-      renderStorageManageList();
+      renderDetailStorageGrids();
       renderBoard();
-      showToast('已更新该储物位置的图标/照片');
+      showToast('✓ 已更新储物位置「' + rawName + '」');
       triggerSilentAutoSync();
-    });
-    ev.target.value = '';
-  }
-
-  function renderStorageManageList() {
-    renderCustomIconPicker();
-    const listEl = document.getElementById('storageManageList');
-    if (!listEl) return;
-    if (!Array.isArray(store.disabledStorageIds)) store.disabledStorageIds = [];
-    if (!Array.isArray(store.deletedPresetIds)) store.deletedPresetIds = [];
-    if (!Array.isArray(store.customStorages)) store.customStorages = [];
-
-    const restoreBtn = document.getElementById('btnRestorePresets');
-    if (restoreBtn) {
-      restoreBtn.classList.toggle('hidden', store.deletedPresetIds.length === 0 && Object.keys(store.presetCustomIcons || {}).length === 0);
-    }
-
-    const disabledSet = new Set(store.disabledStorageIds);
-    const allLocs = Store.getAllStorageLocations(store);
-
-    listEl.innerHTML = allLocs.map((loc) => {
-      const isEnabled = !disabledSet.has(loc.id);
-      const isCustom = Boolean(loc.isCustom);
-      return `
-        <div class="storage-manage-item ${isEnabled ? '' : 'disabled-loc'}">
-          <div class="storage-manage-left" onclick="window.ShelfLifeApp.triggerReplaceLocIcon('${loc.id}')" style="cursor:pointer;">
-            <div class="svg-ico">${renderLocationIcon(loc, 26)}</div>
-            <div style="min-width:0;">
-              <div class="storage-manage-title">${escapeHtml(loc.name)} ${isCustom ? '<span style="font-size:10px;color:var(--primary);font-weight:500;">(自定义)</span>' : ''}</div>
-              ${loc.tempHint ? `<div class="storage-manage-sub">${escapeHtml(loc.tempHint)}</div>` : ''}
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-            <button type="button" class="toggle-pill-btn" onclick="window.ShelfLifeApp.triggerReplaceLocIcon('${loc.id}')">
-              换图
-            </button>
-            <button type="button" class="toggle-pill-btn ${isEnabled ? 'on' : ''}" onclick="window.ShelfLifeApp.toggleStorageEnabled('${loc.id}')">
-              ${isEnabled ? '已启用' : '已停用'}
-            </button>
-            <button type="button" class="toggle-pill-btn" style="color:#B84A4A;" onclick="window.ShelfLifeApp.deleteStorageLocation('${loc.id}')">
-              删除
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function toggleStorageEnabled(locId) {
-    if (!Array.isArray(store.disabledStorageIds)) store.disabledStorageIds = [];
-    const idx = store.disabledStorageIds.indexOf(locId);
-    if (idx === -1) {
-      const enabledNow = Store.getEnabledStorageLocations(store);
-      if (enabledNow.length <= 1 && enabledNow[0].id === locId) {
-        showToast('请至少保留 1 个启用的储物位置');
-        return;
-      }
-      store.disabledStorageIds.push(locId);
     } else {
-      store.disabledStorageIds.splice(idx, 1);
+      const newLoc = {
+        id: 'custom_loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        zone: 'custom',
+        zoneName: '自定义',
+        name: rawName,
+        shortName: rawName.slice(0, 5),
+        tempHint: rawHint || '自定义储物位置',
+        color: '#2E82C4',
+        bgLight: '#E3F1FC',
+        iconType: customSelectedIconType || 'cabinet_room',
+        customIconDataUrl: newUploadedCustomIconUrl || '',
+        isCustom: true,
+        updatedAt: Date.now()
+      };
+      store.customStorages.push(newLoc);
+      store.storageConfigUpdatedAt = Date.now();
+      Store.saveStore(store);
+      closeStorageEditModal();
+      selectNewStorage(newLoc.id);
+      renderDetailStorageGrids();
+      renderBoard();
+      showToast('✓ 已新增储物位置「' + rawName + '」');
+      triggerSilentAutoSync();
     }
-    store.storageConfigUpdatedAt = Date.now();
-    Store.saveStore(store);
-
-    const enabledAfter = Store.getEnabledStorageLocations(store);
-    if (!enabledAfter.some((s) => s.id === newSelectedStorage)) {
-      newSelectedStorage = enabledAfter[0].id;
-    }
-    selectNewStorage(newSelectedStorage);
-    renderStorageManageList();
-    triggerSilentAutoSync();
   }
 
-  function addCustomStorage() {
-    const nameIn = document.getElementById('customStorageNameInput');
-    const hintIn = document.getElementById('customStorageHintInput');
-    const rawName = (nameIn ? nameIn.value : '').trim();
-    if (!rawName) {
-      showToast('请输入自定义储物位置名称');
-      return;
-    }
-    const rawHint = (hintIn ? hintIn.value : '').trim() || '自定义储物位置';
-
-    if (!Array.isArray(store.customStorages)) store.customStorages = [];
-    const newLoc = {
-      id: 'custom_loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-      zone: 'custom',
-      zoneName: '自定义',
-      name: rawName,
-      shortName: rawName.slice(0, 5),
-      tempHint: rawHint,
-      color: '#2E82C4',
-      bgLight: '#E3F1FC',
-      iconType: customSelectedIconType || 'cabinet_room',
-      customIconDataUrl: newUploadedCustomIconUrl || '',
-      isCustom: true,
-      updatedAt: Date.now()
-    };
-
-    store.customStorages.push(newLoc);
-    store.storageConfigUpdatedAt = Date.now();
-    Store.saveStore(store);
-
-    if (nameIn) nameIn.value = '';
-    if (hintIn) hintIn.value = '';
-    newUploadedCustomIconUrl = '';
-
-    selectNewStorage(newLoc.id);
-    renderStorageManageList();
-    showToast('已添加储物位置「' + rawName + '」');
-    triggerSilentAutoSync();
-  }
-
-  // 支持删除任意储物位置（包括预设位置与自定义位置）
   function deleteStorageLocation(locId) {
-    const allNow = Store.getAllStorageLocations(store);
-    if (allNow.length <= 1) {
+    if (!locId) return;
+    const allNow = Store.getEnabledStorageLocations(store);
+    if (allNow.length <= 1 && allNow[0].id === locId) {
       showToast('请至少保留 1 个储物位置');
       return;
     }
     const locObj = Store.getStorageInfo(locId, store);
     const isCustom = Boolean(locObj && locObj.isCustom);
+    let removedCustomObj = null;
 
     if (isCustom) {
-      const idx = (store.customStorages || []).findIndex((c) => c.id === locId);
-      if (idx !== -1) store.customStorages.splice(idx, 1);
+      const idx = (store.customStorages || []).findIndex((c) => c && c.id === locId);
+      if (idx !== -1) {
+        removedCustomObj = store.customStorages[idx];
+        store.customStorages.splice(idx, 1);
+      }
     } else {
       if (!Array.isArray(store.deletedPresetIds)) store.deletedPresetIds = [];
       if (!store.deletedPresetIds.includes(locId)) {
@@ -2195,22 +1907,137 @@ window.ShelfLifeApp = (function () {
       newSelectedStorage = enabledAfter[0].id;
     }
     selectNewStorage(newSelectedStorage);
-    renderStorageManageList();
+    renderDetailStorageGrids();
     renderBoard();
-    showToast('已删除位置「' + (locObj ? locObj.name : '') + '」');
+
+    const locName = (locObj && locObj.name) || '该位置';
+    showToast('已删除位置「' + locName + '」', '撤销', () => {
+      if (isCustom && removedCustomObj) {
+        store.customStorages.push(removedCustomObj);
+      } else if (Array.isArray(store.deletedPresetIds)) {
+        store.deletedPresetIds = store.deletedPresetIds.filter((id) => id !== locId);
+      }
+      store.storageConfigUpdatedAt = Date.now();
+      Store.saveStore(store);
+      selectNewStorage(newSelectedStorage);
+      renderDetailStorageGrids();
+      renderBoard();
+      showToast('已恢复储物位置「' + locName + '」');
+      triggerSilentAutoSync();
+    });
     triggerSilentAutoSync();
+  }
+
+  function deleteStorageFromModal() {
+    if (!editingStorageLocId) return;
+    const targetId = editingStorageLocId;
+    closeStorageEditModal();
+    deleteStorageLocation(targetId);
   }
 
   function restoreDeletedPresets() {
     store.deletedPresetIds = [];
     store.presetCustomIcons = {};
+    store.presetCustomMeta = {};
+    store.disabledStorageIds = [];
     store.storageConfigUpdatedAt = Date.now();
     Store.saveStore(store);
+    closeStorageEditModal();
     selectNewStorage(newSelectedStorage);
-    renderStorageManageList();
+    renderDetailStorageGrids();
     renderBoard();
     showToast('已恢复全部默认预设储物位置');
     triggerSilentAutoSync();
+  }
+
+  function bindSpatialPlacesGridLongPress() {
+    const grid = document.getElementById('spatialPlacesGrid');
+    if (!grid || grid._longPressBound) return;
+    grid._longPressBound = true;
+
+    let lpTimer = null;
+    let lpFiredUntil = 0;
+    let startX = 0;
+    let startY = 0;
+
+    const clearLp = () => {
+      if (lpTimer) {
+        clearTimeout(lpTimer);
+        lpTimer = null;
+      }
+    };
+
+    const startLp = (card, cx, cy) => {
+      clearLp();
+      startX = cx;
+      startY = cy;
+      const placeId = card.getAttribute('data-place-card-id');
+      if (!placeId) return;
+      lpTimer = setTimeout(() => {
+        lpTimer = null;
+        lpFiredUntil = Date.now() + 500;
+        if (navigator.vibrate) {
+          try { navigator.vibrate(18); } catch (e) {}
+        }
+        openStorageEditModal(placeId);
+      }, 420);
+    };
+
+    grid.addEventListener('touchstart', (e) => {
+      const card = e.target.closest('.spatial-place-card[data-place-card-id]');
+      if (!card || e.touches.length !== 1) return;
+      startLp(card, e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+
+    grid.addEventListener('touchmove', (e) => {
+      if (!lpTimer || !e.touches.length) return;
+      if (Math.hypot(e.touches[0].clientX - startX, e.touches[0].clientY - startY) > 10) {
+        clearLp();
+      }
+    }, { passive: true });
+
+    grid.addEventListener('touchend', clearLp);
+    grid.addEventListener('touchcancel', clearLp);
+
+    grid.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      const card = e.target.closest('.spatial-place-card[data-place-card-id]');
+      if (!card) return;
+      startLp(card, e.clientX, e.clientY);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!lpTimer) return;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
+        clearLp();
+      }
+    });
+    window.addEventListener('mouseup', clearLp);
+
+    grid.addEventListener('contextmenu', (e) => {
+      const card = e.target.closest('.spatial-place-card[data-place-card-id]');
+      if (!card) return;
+      e.preventDefault();
+      clearLp();
+      const placeId = card.getAttribute('data-place-card-id');
+      if (placeId && Date.now() >= lpFiredUntil) {
+        lpFiredUntil = Date.now() + 500;
+        openStorageEditModal(placeId);
+      }
+    });
+
+    grid.addEventListener('click', (e) => {
+      const card = e.target.closest('.spatial-place-card[data-place-card-id]');
+      if (!card) return;
+      if (Date.now() < lpFiredUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      const placeId = card.getAttribute('data-place-card-id');
+      if (placeId) {
+        enterStorageLocation(placeId);
+      }
+    });
   }
 
   function updateStorageFootprintLabel() {
@@ -2344,7 +2171,6 @@ window.ShelfLifeApp = (function () {
 
   function initSettingsView() {
     renderSettingsNoWasteCard();
-    renderStorageManageList();
     document.getElementById('giteeTokenInput').value = settings.giteeToken || '';
     document.getElementById('gistIdInput').value = settings.gistId || '';
     if (settings.giteeToken && settings.gistId) {
@@ -2667,6 +2493,7 @@ window.ShelfLifeApp = (function () {
   function init() {
     initNewItemForm();
     bindStickerStageDrag();
+    bindSpatialPlacesGridLongPress();
     repairCyanBorderStickers();
     initSettingsView();
     renderBoard();
@@ -2694,6 +2521,7 @@ window.ShelfLifeApp = (function () {
   return {
     switchTab,
     toggleTheme,
+    setFlashMode,
     captureFromVideo,
     retakePhoto,
     handleFileSelect,
@@ -2718,11 +2546,6 @@ window.ShelfLifeApp = (function () {
     saveDetailModal,
     quickFinishItem,
     finishCurrentItem,
-    triggerBarcodeLookupPrompt,
-    openBarcodeScannerModal,
-    closeBarcodeScannerModal,
-    onBarcodePhotoSelect,
-    manualInputBarcode,
     jumpToExpiringItems,
     enterStorageLocation,
     exitStorageLocation,
@@ -2742,13 +2565,13 @@ window.ShelfLifeApp = (function () {
     onAlertDaysChange,
     openArchivedFromSettings,
     setLaunchTab,
-    toggleStorageEnabled,
-    addCustomStorage,
+    openStorageEditModal,
+    closeStorageEditModal,
+    saveStorageEditModal,
+    deleteStorageFromModal,
     deleteStorageLocation,
     restoreDeletedPresets,
-    onNewCustomIconFile,
-    triggerReplaceLocIcon,
-    onReplaceLocIconFile,
+    onModalLocIconFile,
     openLink,
     copyText
   };

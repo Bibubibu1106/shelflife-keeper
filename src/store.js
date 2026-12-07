@@ -703,24 +703,45 @@ window.ShelfLifeStore = (function () {
     return formatDateLocal(res);
   }
 
-  function getAllStorageLocations(storeObj) {
-    const deletedSet = new Set((storeObj && Array.isArray(storeObj.deletedPresetIds)) ? storeObj.deletedPresetIds : []);
+  function applyPresetOverrides(loc, storeObj) {
+    if (!loc) return loc;
     const iconOverrides = (storeObj && storeObj.presetCustomIcons && typeof storeObj.presetCustomIcons === 'object')
       ? storeObj.presetCustomIcons
       : {};
+    const metaOverrides = (storeObj && storeObj.presetCustomMeta && typeof storeObj.presetCustomMeta === 'object')
+      ? storeObj.presetCustomMeta
+      : {};
+    let out = loc;
+    if (metaOverrides[loc.id] && typeof metaOverrides[loc.id] === 'object') {
+      const m = metaOverrides[loc.id];
+      out = Object.assign({}, out, {
+        name: m.name || out.name,
+        shortName: m.shortName || (m.name ? m.name.slice(0, 5) : out.shortName),
+        tempHint: m.tempHint != null ? m.tempHint : out.tempHint,
+        iconType: m.iconType || out.iconType
+      });
+    }
+    if (iconOverrides[loc.id] !== undefined) {
+      out = Object.assign({}, out, { customIconDataUrl: iconOverrides[loc.id] });
+    }
+    return out;
+  }
+
+  function getAllStorageLocations(storeObj) {
+    const deletedSet = new Set((storeObj && Array.isArray(storeObj.deletedPresetIds)) ? storeObj.deletedPresetIds : []);
     const activePresets = STORAGE_LOCATIONS
       .filter((loc) => !deletedSet.has(loc.id))
-      .map((loc) => iconOverrides[loc.id] ? Object.assign({}, loc, { customIconDataUrl: iconOverrides[loc.id] }) : loc);
+      .map((loc) => applyPresetOverrides(loc, storeObj));
     const custom = (storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [];
     const combined = activePresets.concat(custom);
-    return combined.length > 0 ? combined : [STORAGE_LOCATIONS[0]];
+    return combined.length > 0 ? combined : [applyPresetOverrides(STORAGE_LOCATIONS[0], storeObj)];
   }
 
   function getEnabledStorageLocations(storeObj) {
     const disabled = new Set((storeObj && Array.isArray(storeObj.disabledStorageIds)) ? storeObj.disabledStorageIds : []);
     const all = getAllStorageLocations(storeObj);
     const enabled = all.filter((loc) => !disabled.has(loc.id));
-    return enabled.length > 0 ? enabled : [all[0] || STORAGE_LOCATIONS[0]];
+    return enabled.length > 0 ? enabled : [all[0] || applyPresetOverrides(STORAGE_LOCATIONS[0], storeObj)];
   }
 
   function diffDaysFromToday(targetYmd) {
@@ -741,11 +762,8 @@ window.ShelfLifeStore = (function () {
     const all = getAllStorageLocations(storeObj);
     const found = all.find((s) => s.id === storageId);
     if (found) return found;
-    const iconOverrides = (storeObj && storeObj.presetCustomIcons && typeof storeObj.presetCustomIcons === 'object')
-      ? storeObj.presetCustomIcons
-      : {};
     const fallback = STORAGE_LOCATIONS.find((s) => s.id === storageId) || all[0] || STORAGE_LOCATIONS[0];
-    return iconOverrides[fallback.id] ? Object.assign({}, fallback, { customIconDataUrl: iconOverrides[fallback.id] }) : fallback;
+    return applyPresetOverrides(fallback, storeObj);
   }
 
   function computeItemStatus(item, storeObj) {
@@ -1270,6 +1288,7 @@ window.ShelfLifeStore = (function () {
           if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
           if (!Array.isArray(parsed.deletedPresetIds)) parsed.deletedPresetIds = [];
           if (!parsed.presetCustomIcons || typeof parsed.presetCustomIcons !== 'object') parsed.presetCustomIcons = {};
+          if (!parsed.presetCustomMeta || typeof parsed.presetCustomMeta !== 'object') parsed.presetCustomMeta = {};
           return parsed;
         }
       }
@@ -1303,6 +1322,7 @@ window.ShelfLifeStore = (function () {
       disabledStorageIds: [],
       deletedPresetIds: [],
       presetCustomIcons: {},
+      presetCustomMeta: {},
       items: []
     };
     saveStore(initial);
@@ -1323,6 +1343,7 @@ window.ShelfLifeStore = (function () {
     const defaults = {
       launchTab: 'camera',
       theme: 'light',
+      flashMode: 'off',
       autoCutout: true,
       cutoutTolerance: 38,
       giteeToken: '',
@@ -1352,331 +1373,9 @@ window.ShelfLifeStore = (function () {
     return settings;
   }
 
-  // ==================== iOS / 安卓全兼容纯前端条形码识别引擎 (EAN-13 / UPC-A / EAN-8) ====================
-  const BarcodeEngine = (function () {
-    const L_CODES = [
-      [3, 2, 1, 1], [2, 2, 2, 1], [2, 1, 2, 2], [1, 4, 1, 1], [1, 1, 3, 2],
-      [1, 2, 3, 1], [1, 1, 1, 4], [1, 3, 1, 2], [1, 2, 1, 3], [3, 1, 1, 2]
-    ];
-    const G_CODES = [
-      [1, 1, 2, 3], [1, 2, 2, 2], [2, 2, 1, 2], [1, 1, 4, 1], [2, 3, 1, 1],
-      [1, 3, 2, 1], [4, 1, 1, 1], [2, 1, 3, 1], [3, 1, 2, 1], [2, 1, 1, 3]
-    ];
-    const R_CODES = L_CODES;
-    const FIRST_DIGIT_PARITY = [
-      'LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG',
-      'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'
-    ];
-
-    let workCanvas = null;
-    let nativeDetector = null;
-    let nativeChecked = false;
-
-    function getNativeDetector() {
-      if (nativeChecked) return nativeDetector;
-      nativeChecked = true;
-      if ('BarcodeDetector' in window) {
-        try {
-          nativeDetector = new window.BarcodeDetector({
-            formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128']
-          });
-        } catch (e) {
-          nativeDetector = null;
-        }
-      }
-      return nativeDetector;
-    }
-
-    function decodeDigit4(r0, r1, r2, r3, table) {
-      const sum = r0 + r1 + r2 + r3;
-      if (sum <= 0) return null;
-      const scale = 7 / sum;
-      const n0 = r0 * scale;
-      const n1 = r1 * scale;
-      const n2 = r2 * scale;
-      const n3 = r3 * scale;
-      let bestDigit = -1;
-      let bestDist = 999;
-      for (let d = 0; d < 10; d++) {
-        const p = table[d];
-        const dist = (Math.abs(n0 - p[0]) + Math.abs(n1 - p[1]) + Math.abs(n2 - p[2]) + Math.abs(n3 - p[3])) * 0.25;
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestDigit = d;
-        }
-      }
-      return bestDist <= 0.46 ? { digit: bestDigit, err: bestDist } : null;
-    }
-
-    function tryDecodeEAN13Slice(runs, offset) {
-      let totalW = 0;
-      for (let k = 0; k < 59; k++) totalW += runs[offset + k];
-      const u = totalW / 95;
-      if (u < 0.65) return null;
-
-      const guardIdxs = [0, 1, 2, 27, 28, 29, 30, 31, 56, 57, 58];
-      for (let i = 0; i < guardIdxs.length; i++) {
-        const ratio = runs[offset + guardIdxs[i]] / u;
-        if (ratio < 0.30 || ratio > 2.35) return null;
-      }
-
-      let parity = '';
-      const leftDigits = [];
-      let totalErr = 0;
-
-      for (let d = 0; d < 6; d++) {
-        const idx = offset + 3 + d * 4;
-        const lRes = decodeDigit4(runs[idx], runs[idx + 1], runs[idx + 2], runs[idx + 3], L_CODES);
-        const gRes = decodeDigit4(runs[idx], runs[idx + 1], runs[idx + 2], runs[idx + 3], G_CODES);
-        if (!lRes && !gRes) return null;
-        if (lRes && (!gRes || lRes.err <= gRes.err)) {
-          parity += 'L';
-          leftDigits.push(lRes.digit);
-          totalErr += lRes.err;
-        } else {
-          parity += 'G';
-          leftDigits.push(gRes.digit);
-          totalErr += gRes.err;
-        }
-      }
-
-      const firstDigit = FIRST_DIGIT_PARITY.indexOf(parity);
-      if (firstDigit === -1) return null;
-
-      const rightDigits = [];
-      for (let d = 0; d < 6; d++) {
-        const idx = offset + 32 + d * 4;
-        const rRes = decodeDigit4(runs[idx], runs[idx + 1], runs[idx + 2], runs[idx + 3], R_CODES);
-        if (!rRes) return null;
-        rightDigits.push(rRes.digit);
-        totalErr += rRes.err;
-      }
-
-      const all = [firstDigit, ...leftDigits, ...rightDigits];
-      let sum = 0;
-      for (let i = 0; i < 12; i++) {
-        sum += all[i] * (i % 2 === 0 ? 1 : 3);
-      }
-      const check = (10 - (sum % 10)) % 10;
-      if (check !== all[12]) return null;
-      const avgErr = totalErr / 12;
-      if (avgErr > 0.31) return null;
-      return { code: all.join(''), err: avgErr };
-    }
-
-    function tryDecodeEAN8Slice(runs, offset) {
-      let totalW = 0;
-      for (let k = 0; k < 43; k++) totalW += runs[offset + k];
-      const u = totalW / 67;
-      if (u < 0.75) return null;
-
-      const guardIdxs = [0, 1, 2, 19, 20, 21, 22, 23, 40, 41, 42];
-      for (let i = 0; i < guardIdxs.length; i++) {
-        const ratio = runs[offset + guardIdxs[i]] / u;
-        if (ratio < 0.32 || ratio > 2.2) return null;
-      }
-
-      const digits = [];
-      let totalErr = 0;
-      for (let d = 0; d < 4; d++) {
-        const idx = offset + 3 + d * 4;
-        const lRes = decodeDigit4(runs[idx], runs[idx + 1], runs[idx + 2], runs[idx + 3], L_CODES);
-        if (!lRes) return null;
-        digits.push(lRes.digit);
-        totalErr += lRes.err;
-      }
-      for (let d = 0; d < 4; d++) {
-        const idx = offset + 24 + d * 4;
-        const rRes = decodeDigit4(runs[idx], runs[idx + 1], runs[idx + 2], runs[idx + 3], R_CODES);
-        if (!rRes) return null;
-        digits.push(rRes.digit);
-        totalErr += rRes.err;
-      }
-
-      let sum = 0;
-      for (let i = 0; i < 7; i++) {
-        sum += digits[i] * (i % 2 === 0 ? 3 : 1);
-      }
-      const check = (10 - (sum % 10)) % 10;
-      if (check !== digits[7]) return null;
-      const avgErr = totalErr / 8;
-      if (avgErr > 0.27) return null;
-      return { code: digits.join(''), err: avgErr };
-    }
-
-    function decode1DLineProfile(line, len, votes) {
-      if (len < 110) return;
-      const prefix = new Float32Array(len + 1);
-      for (let i = 0; i < len; i++) prefix[i + 1] = prefix[i] + line[i];
-
-      const windows = [20, 32, 48];
-      const deltas = [3.5, 7.0];
-
-      for (let wIdx = 0; wIdx < windows.length; wIdx++) {
-        const halfW = windows[wIdx] >> 1;
-        for (let dIdx = 0; dIdx < deltas.length; dIdx++) {
-          const delta = deltas[dIdx];
-          const runs = [];
-          let firstIsBar = false;
-          let curBit = -1;
-          let curRun = 0;
-
-          for (let i = 0; i < len; i++) {
-            const a = Math.max(0, i - halfW);
-            const b = Math.min(len, i + halfW);
-            const mean = (prefix[b] - prefix[a]) / (b - a);
-            const bit = line[i] < (mean - delta) ? 1 : 0;
-            if (curBit === -1) {
-              curBit = bit;
-              firstIsBar = bit === 1;
-              curRun = 1;
-            } else if (bit === curBit) {
-              curRun++;
-            } else {
-              runs.push(curRun);
-              curBit = bit;
-              curRun = 1;
-            }
-          }
-          if (curRun > 0) runs.push(curRun);
-
-          const startIdx = firstIsBar ? 0 : 1;
-          // 1. 尝试 EAN-13 / UPC-A (59 段连续黑白条，支持正反双向)
-          for (let offset = startIdx; offset + 59 <= runs.length; offset += 2) {
-            const res = tryDecodeEAN13Slice(runs, offset);
-            if (res) {
-              const prev = votes.get(res.code) || { count: 0, bestErr: 99 };
-              prev.count += 1;
-              if (res.err < prev.bestErr) prev.bestErr = res.err;
-              votes.set(res.code, prev);
-            } else {
-              const revSlice = runs.slice(offset, offset + 59).reverse();
-              const revRes = tryDecodeEAN13Slice(revSlice, 0);
-              if (revRes) {
-                const prev = votes.get(revRes.code) || { count: 0, bestErr: 99 };
-                prev.count += 1;
-                if (revRes.err < prev.bestErr) prev.bestErr = revRes.err;
-                votes.set(revRes.code, prev);
-              }
-            }
-          }
-          // 2. 尝试 EAN-8 (43 段连续黑白条)
-          for (let offset = startIdx; offset + 43 <= runs.length; offset += 2) {
-            const res8 = tryDecodeEAN8Slice(runs, offset);
-            if (res8) {
-              const prev = votes.get(res8.code) || { count: 0, bestErr: 99 };
-              prev.count += 1;
-              if (res8.err < prev.bestErr) prev.bestErr = res8.err;
-              votes.set(res8.code, prev);
-            }
-          }
-        }
-      }
-    }
-
-    function decodeFromGrayMatrix(gray, w, h) {
-      const votes = new Map();
-      const rowBuf = new Float32Array(w);
-
-      // A. 19 条水平扫描线（覆盖高度 12% ~ 88%，每条做 3 行垂直均值抑制噪点）
-      for (let s = 0; s < 19; s++) {
-        const y = Math.floor(h * (0.12 + (0.76 * s) / 18));
-        if (y < 1 || y >= h - 1) continue;
-        const r0 = (y - 1) * w;
-        const r1 = y * w;
-        const r2 = (y + 1) * w;
-        for (let x = 0; x < w; x++) {
-          rowBuf[x] = (gray[r0 + x] + gray[r1 + x] * 2 + gray[r2 + x]) * 0.25;
-        }
-        decode1DLineProfile(rowBuf, w, votes);
-      }
-
-      // B. 8 条斜向扫描线（±10°、±18°，应对手拿商品轻微倾斜）
-      const slopes = [-0.28, -0.15, 0.15, 0.28];
-      const yCenters = [Math.floor(h * 0.38), Math.floor(h * 0.50), Math.floor(h * 0.62)];
-      for (let yc of yCenters) {
-        for (let k of slopes) {
-          for (let x = 0; x < w; x++) {
-            const y = Math.round(yc + (x - w * 0.5) * k);
-            const cy = Math.max(0, Math.min(h - 1, y));
-            rowBuf[x] = gray[cy * w + x];
-          }
-          decode1DLineProfile(rowBuf, w, votes);
-        }
-      }
-
-      // C. 7 条纵向扫描线（应对竖着拿条形码）
-      const colBuf = new Float32Array(h);
-      for (let s = 0; s < 7; s++) {
-        const x = Math.floor(w * (0.24 + (0.52 * s) / 6));
-        if (x < 1 || x >= w - 1) continue;
-        for (let y = 0; y < h; y++) {
-          const base = y * w + x;
-          colBuf[y] = (gray[base - 1] + gray[base] * 2 + gray[base + 1]) * 0.25;
-        }
-        decode1DLineProfile(colBuf, h, votes);
-      }
-
-      let bestCode = null;
-      let bestScore = -1;
-      votes.forEach((info, code) => {
-        if (info.count >= 2 || (info.count === 1 && info.bestErr <= 0.17)) {
-          const score = info.count * 10 - info.bestErr * 15;
-          if (score > bestScore) {
-            bestScore = score;
-            bestCode = code;
-          }
-        }
-      });
-      return bestCode;
-    }
-
-    async function scanVideoOrCanvas(source) {
-      if (!source) return null;
-      // 1. 若设备支持原生 BarcodeDetector，优先尝试原生硬件加速识别
-      const nat = getNativeDetector();
-      if (nat) {
-        try {
-          const codes = await nat.detect(source);
-          if (codes && codes.length > 0 && codes[0].rawValue) {
-            const val = String(codes[0].rawValue).trim();
-            if (/^\d{8,14}$/.test(val)) return val;
-          }
-        } catch (e) {}
-      }
-
-      // 2. 纯 JS 多扫描线 EAN-13 / UPC-A / EAN-8 识别（专为 iOS Safari / WebKit 及静态照片打造）
-      const sw = source.videoWidth || source.width || 0;
-      const sh = source.videoHeight || source.height || 0;
-      if (sw < 120 || sh < 120) return null;
-
-      if (!workCanvas) workCanvas = document.createElement('canvas');
-      const targetW = Math.min(720, sw);
-      const targetH = Math.max(160, Math.round((sh / sw) * targetW));
-      workCanvas.width = targetW;
-      workCanvas.height = targetH;
-      const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(source, 0, 0, targetW, targetH);
-
-      const imgData = ctx.getImageData(0, 0, targetW, targetH).data;
-      const gray = new Float32Array(targetW * targetH);
-      for (let i = 0, p = 0; p < gray.length; i += 4, p++) {
-        gray[p] = imgData[i] * 0.299 + imgData[i + 1] * 0.587 + imgData[i + 2] * 0.114;
-      }
-
-      return decodeFromGrayMatrix(gray, targetW, targetH);
-    }
-
-    return {
-      scanVideoOrCanvas,
-      decodeFromGrayMatrix
-    };
-  })();
-
   return {
     STORAGE_LOCATIONS,
     StudioCutoutEngine,
-    BarcodeEngine,
     drawSubjectArtworkOnCanvas,
     todayStr,
     parseDateLocal,

@@ -23,7 +23,8 @@
   <!-- ==================== 视图 1：开幕 100% 全屏相机 ==================== -->
   <main id="view-camera" class="fullscreen-camera-view">
     <canvas id="cameraFallbackCanvas" width="720" height="960" class="camera-fallback-canvas"></canvas>
-    <video id="cameraVideo" class="camera-video-layer" autoplay playsinline muted></video>
+    <video id="cameraVideo" class="camera-video-layer" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" autoplay playsinline muted></video>
+    <div id="camFlashScreenOverlay" class="cam-flash-screen-overlay hidden"></div>
 
     <!-- 顶部极简半透明悬浮栏 -->
     <header class="cam-top-hud">
@@ -62,8 +63,13 @@
       <div class="cam-reticle-tip" id="camStatusHint">对准物品轻触快门</div>
     </div>
 
-    <!-- 底部快门栏 -->
+    <!-- 底部快门栏（含闪光灯模式选择：关闭 / 拍照闪光 / 常亮补光） -->
     <footer class="cam-bottom-dock">
+      <div class="cam-flash-bar" role="group" aria-label="闪光灯模式">
+        <button type="button" class="cam-flash-pill active" data-flash-mode="off" onclick="window.ShelfLifeApp.setFlashMode('off')">⚡ 关闭</button>
+        <button type="button" class="cam-flash-pill" data-flash-mode="auto" onclick="window.ShelfLifeApp.setFlashMode('auto')">⚡ 拍照闪光</button>
+        <button type="button" class="cam-flash-pill" data-flash-mode="torch" onclick="window.ShelfLifeApp.setFlashMode('torch')">🔦 常亮补光</button>
+      </div>
       <div class="cam-shutter-row">
         <!-- 左：相册选图 -->
         <label class="cam-side-circle" title="从相册选图或导入">
@@ -105,13 +111,9 @@
         <canvas id="stickerCanvas" width="280" height="280" class="sticker-canvas"></canvas>
       </div>
 
-      <!-- 居中物品名称输入框 + 右侧实景摄像头扫码按钮 -->
-      <div class="recog-name-wrap" style="flex-direction:row;justify-content:center;gap:6px;">
-        <input id="newNameInput" type="text" class="recog-name-input" style="width:min(200px,68vw);" placeholder="输入物品名称（选填）" />
-        <button type="button" class="cam-glass-btn" style="height:33px;padding:0 11px;font-size:11.5px;background:rgba(46,130,196,0.55);border-color:rgba(135,198,245,0.6);" onclick="window.ShelfLifeApp.openBarcodeScannerModal()" title="调起镜头对准商品条形码自动识别">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 5v14M7 5v14M11 5v14M16 5v14M20 5v14"/></svg>
-          <span>扫条码</span>
-        </button>
+      <!-- 居中物品名称输入框 -->
+      <div class="recog-name-wrap">
+        <input id="newNameInput" type="text" class="recog-name-input" placeholder="输入物品名称（选填）" />
       </div>
 
       <!-- 交互画笔模式切换（轮廓抠图 / 移动主体 / +涂抹保留 / -涂抹擦除） -->
@@ -180,7 +182,7 @@
       <div class="form-group">
         <label class="form-label">
           <span>存储方式</span>
-          <span style="font-size:11px;color:var(--text-sub);cursor:pointer;" onclick="window.ShelfLifeApp.retakePhoto();window.ShelfLifeApp.switchTab('settings')">管理 ›</span>
+          <span style="font-size:11px;color:var(--primary);font-weight:600;cursor:pointer;" onclick="window.ShelfLifeApp.openStorageEditModal(null)">+ 新增位置</span>
         </label>
         <div id="newStorageGrid" class="storage-grid"></div>
       </div>
@@ -233,7 +235,7 @@
 
       <div class="spatial-section-label">
         <span>储物位置</span>
-        <span style="font-size:11.5px;color:var(--primary);cursor:pointer;font-weight:600;" onclick="window.ShelfLifeApp.switchTab('settings')">管理 ›</span>
+        <span style="font-size:11.5px;color:var(--text-muted);font-weight:500;">长按位置可编辑 · 点击 ➕ 新增</span>
       </div>
       <div id="spatialPlacesGrid" class="spatial-places-grid"></div>
 
@@ -283,45 +285,6 @@
 
     <!-- 顶部首卡：🌸 保鲜不浪费小红花 / 消耗率小统计 -->
     <section id="settingsNoWasteCard" class="glass-card" style="padding:14px 15px;"></section>
-
-    <!-- 卡片 1：储物位置管理 -->
-    <section class="glass-card">
-      <div class="form-label" style="font-size:13.5px;color:var(--text-main);margin-bottom:8px;">
-        <span>储物位置管理</span>
-        <button type="button" id="btnRestorePresets" class="mini-chip hidden" style="color:var(--primary-dark);border-color:rgba(46,130,196,0.35);" onclick="window.ShelfLifeApp.restoreDeletedPresets()">
-          恢复默认预设
-        </button>
-      </div>
-
-      <!-- 隐藏的单位置换图标文件选择器 -->
-      <input id="replaceLocIconInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.onReplaceLocIconFile(event)" />
-
-      <div id="storageManageList" class="storage-manage-list"></div>
-
-      <!-- 新增自定义储物位置表单 -->
-      <div class="add-storage-box">
-        <div class="form-label" style="margin-bottom:6px;">
-          <span>+ 添加新储物位置</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-          <label class="secondary-btn" style="height:38px;padding:0 11px;border-radius:10px;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.35);font-weight:600;cursor:pointer;">
-            <span id="uploadedCustomIconPreview" class="svg-ico"></span>
-            <span id="uploadedCustomIconLabel">+ 上传图标/照片</span>
-            <input id="newCustomLocIconInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.onNewCustomIconFile(event)" />
-          </label>
-          <div id="customIconPicker" class="custom-icon-picker" style="flex:1;padding:0;"></div>
-        </div>
-        <div style="margin-bottom:8px;">
-          <input id="customStorageNameInput" type="text" class="text-input" placeholder="位置名称（如：零食柜 / 饮料冰箱）" />
-        </div>
-        <div class="input-action-row">
-          <input id="customStorageHintInput" type="text" class="text-input" placeholder="备注（选填）" />
-          <button type="button" class="secondary-btn" style="background:var(--primary);color:#FFFFFF;border-color:var(--primary);font-weight:600;" onclick="window.ShelfLifeApp.addCustomStorage()">
-            + 添加位置
-          </button>
-        </div>
-      </div>
-    </section>
 
     <!-- 卡片 2：多设备云同步 -->
     <section class="glass-card">
@@ -579,32 +542,47 @@
     </div>
   </div>
 
-  <!-- ==================== 弹窗：摄像头实时扫条形码 ==================== -->
-  <div id="barcodeScannerModal" class="modal-backdrop" onclick="if(event.target===this)window.ShelfLifeApp.closeBarcodeScannerModal()">
-    <div class="modal-sheet" style="padding:16px;">
-      <div class="modal-header" style="margin-bottom:10px;">
-        <span style="font-size:15px;font-weight:600;">扫描商品条形码</span>
-        <button type="button" class="close-btn" onclick="window.ShelfLifeApp.closeBarcodeScannerModal()">✕</button>
-      </div>
-
-      <div style="position:relative;width:100%;height:210px;border-radius:16px;overflow:hidden;background:#14181F;border:1.5px solid rgba(46,130,196,0.45);margin-bottom:12px;">
-        <video id="barcodeModalVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;"></video>
-        <!-- 中央条形码横条瞄准窗 + 动态激光线 -->
-        <div style="position:absolute;inset:26px 24px;border:2px solid rgba(91,164,220,0.85);border-radius:12px;pointer-events:none;box-shadow:0 0 0 999px rgba(10,16,24,0.42);">
-          <div style="position:absolute;left:8px;right:8px;top:50%;height:2px;background:linear-gradient(90deg,transparent,#38BDF8,#22C55E,#38BDF8,transparent);box-shadow:0 0 8px #38BDF8;"></div>
-        </div>
-        <div id="barcodeModalStatus" style="position:absolute;bottom:8px;left:12px;right:12px;text-align:center;font-size:11.5px;font-weight:600;color:#F0F9FF;text-shadow:0 1px 3px rgba(0,0,0,0.8);">
-          将条形码对准框内自动识别
+  <!-- ==================== 弹窗：长按编辑储物位置 / 点击 ➕ 新增储物位置 ==================== -->
+  <div id="storageEditModal" class="modal-backdrop" onclick="if(event.target===this)window.ShelfLifeApp.closeStorageEditModal()">
+    <div class="modal-sheet" style="padding:18px 16px calc(var(--safe-bot) + 22px);">
+      <div class="modal-header" style="margin-bottom:12px;">
+        <span id="storageEditModalTitle" style="font-size:15.5px;font-weight:700;letter-spacing:0.3px;">新增储物位置</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" id="btnModalRestorePresets" class="mini-chip hidden" style="color:var(--primary-dark);border-color:rgba(46,130,196,0.35);" onclick="window.ShelfLifeApp.restoreDeletedPresets()">
+            恢复默认预设
+          </button>
+          <button type="button" class="close-btn" onclick="window.ShelfLifeApp.closeStorageEditModal()">✕</button>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <label class="secondary-btn" style="width:100%;height:40px;font-size:12.5px;font-weight:600;cursor:pointer;">
-          相册选图
-          <input id="fileBarcodePhotoInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.onBarcodePhotoSelect(event)" />
-        </label>
-        <button type="button" class="secondary-btn" style="width:100%;height:40px;font-size:12.5px;font-weight:600;" onclick="window.ShelfLifeApp.manualInputBarcode()">
-          手动输入
+      <div class="form-group">
+        <label class="form-label"><span>位置图标（可上传照片或选内置图标）</span></label>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <label class="secondary-btn" style="height:40px;padding:0 12px;border-radius:11px;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.35);font-weight:600;cursor:pointer;flex-shrink:0;">
+            <span id="modalUploadedIconPreview" class="svg-ico"></span>
+            <span id="modalUploadedIconLabel">+ 上传图标/照片</span>
+            <input id="modalLocIconFileInput" type="file" accept="image/*" class="hidden" onchange="window.ShelfLifeApp.onModalLocIconFile(event)" />
+          </label>
+          <div id="modalIconPicker" class="custom-icon-picker" style="flex:1;padding:0;"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label"><span>储物位置名称</span></label>
+        <input id="modalStorageNameInput" type="text" class="text-input" placeholder="如：零食柜 / 饮料冰箱 / 宠物粮仓" />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label"><span>温度或备注说明（选填）</span></label>
+        <input id="modalStorageHintInput" type="text" class="text-input" placeholder="如：2°C ~ 6°C / 干燥避光 / 随手取用" />
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:14px;">
+        <button type="button" id="btnModalSaveStorage" class="primary-submit-btn" style="flex:1;" onclick="window.ShelfLifeApp.saveStorageEditModal()">
+          <span>确认添加</span>
+        </button>
+        <button type="button" id="btnModalDeleteStorage" class="secondary-btn hidden" style="height:46px;color:#B84A4A;border-color:rgba(184,74,74,0.32);background:#FDF4F4;padding:0 16px;border-radius:12px;font-weight:600;" onclick="window.ShelfLifeApp.deleteStorageFromModal()">
+          删除位置
         </button>
       </div>
     </div>
