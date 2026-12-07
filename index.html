@@ -4816,7 +4816,7 @@ window.ShelfLifeApp = (function () {
     updateCameraBadgeCount();
     selectedPlaceId = newSelectedStorage;
     currentZoneFilter = 'all';
-    switchTab('board');
+    switchTab('board', true);
     showToast('已存入「' + locInfo.name + ' · ' + itemName + '」');
     triggerSilentAutoSync();
   }
@@ -6063,7 +6063,7 @@ window.ShelfLifeApp = (function () {
   function openArchivedFromSettings() {
     selectedPlaceId = '__consumed__';
     currentZoneFilter = 'all';
-    switchTab('board');
+    switchTab('board', true);
   }
 
   function renderSettingsNoWasteCard() {
@@ -6378,10 +6378,12 @@ window.ShelfLifeApp = (function () {
     applyTheme();
   }
 
-  function switchTab(tab) {
-    // 点击底部「保鲜库」按钮时，若已在保鲜库二级格内，再次点击直接回到一级储物位置总览页
-    if (tab === 'board' && currentTab === 'board' && selectedPlaceId) {
+  function switchTab(tab, keepSelectedPlace) {
+    // 每次通过顶部/底部导航切换至「保鲜库」（或离开保鲜库去设置/相机）时，始终回到展示所有储物位置的一级总览页
+    if (!keepSelectedPlace) {
       selectedPlaceId = null;
+      const sInput = document.getElementById('boardSearchInput');
+      if (sInput) sInput.value = '';
     }
     currentTab = tab;
     document.getElementById('captureResultOverlay').classList.add('hidden');
