@@ -729,10 +729,14 @@ window.ShelfLifeStore = (function () {
 
   function getAllStorageLocations(storeObj) {
     const deletedSet = new Set((storeObj && Array.isArray(storeObj.deletedPresetIds)) ? storeObj.deletedPresetIds : []);
+    const delStorages = (storeObj && storeObj.deletedStorageIds && typeof storeObj.deletedStorageIds === 'object')
+      ? storeObj.deletedStorageIds
+      : {};
     const activePresets = STORAGE_LOCATIONS
       .filter((loc) => !deletedSet.has(loc.id))
       .map((loc) => applyPresetOverrides(loc, storeObj));
-    const custom = (storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [];
+    const custom = ((storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [])
+      .filter((c) => c && c.id && !(delStorages[c.id] && delStorages[c.id] >= (Number(c.updatedAt) || 0)));
     const combined = activePresets.concat(custom);
     return combined.length > 0 ? combined : [applyPresetOverrides(STORAGE_LOCATIONS[0], storeObj)];
   }
@@ -1287,6 +1291,7 @@ window.ShelfLifeStore = (function () {
           if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
           if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
           if (!Array.isArray(parsed.deletedPresetIds)) parsed.deletedPresetIds = [];
+          if (!parsed.deletedStorageIds || typeof parsed.deletedStorageIds !== 'object') parsed.deletedStorageIds = {};
           if (!parsed.presetCustomIcons || typeof parsed.presetCustomIcons !== 'object') parsed.presetCustomIcons = {};
           if (!parsed.presetCustomMeta || typeof parsed.presetCustomMeta !== 'object') parsed.presetCustomMeta = {};
           return parsed;
@@ -1321,6 +1326,7 @@ window.ShelfLifeStore = (function () {
       customStorages: [],
       disabledStorageIds: [],
       deletedPresetIds: [],
+      deletedStorageIds: {},
       presetCustomIcons: {},
       presetCustomMeta: {},
       items: []

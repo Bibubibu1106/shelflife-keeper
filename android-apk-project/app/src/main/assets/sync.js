@@ -40,18 +40,17 @@ window.ShelfLifeSync = (function () {
     const lTime = Number((localStore || {}).storageConfigUpdatedAt) || 0;
     const rTime = Number((remoteStore || {}).storageConfigUpdatedAt) || 0;
     const newerCfgStore = lTime >= rTime ? (localStore || {}) : (remoteStore || {});
+    const olderCfgStore = lTime >= rTime ? (remoteStore || {}) : (localStore || {});
     const disabledStorageIds = newerCfgStore.disabledStorageIds || [];
     const deletedPresetIds = newerCfgStore.deletedPresetIds || [];
     const presetCustomIcons = Object.assign(
       {},
-      (remoteStore && remoteStore.presetCustomIcons) || {},
-      (localStore && localStore.presetCustomIcons) || {},
+      olderCfgStore.presetCustomIcons || {},
       newerCfgStore.presetCustomIcons || {}
     );
     const presetCustomMeta = Object.assign(
       {},
-      (remoteStore && remoteStore.presetCustomMeta) || {},
-      (localStore && localStore.presetCustomMeta) || {},
+      olderCfgStore.presetCustomMeta || {},
       newerCfgStore.presetCustomMeta || {}
     );
 
@@ -64,6 +63,10 @@ window.ShelfLifeSync = (function () {
     const deletedItemIds = mergeDeletedItemMaps(
       localStore && localStore.deletedItemIds,
       remoteStore && remoteStore.deletedItemIds
+    );
+    const deletedStorageIds = mergeDeletedItemMaps(
+      localStore && localStore.deletedStorageIds,
+      remoteStore && remoteStore.deletedStorageIds
     );
 
     const lAlert = (localStore && localStore.alertConfig) || {};
@@ -81,6 +84,7 @@ window.ShelfLifeSync = (function () {
       storageConfigUpdatedAt: Math.max(lTime, rTime),
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
       deletedPresetIds: Array.isArray(deletedPresetIds) ? deletedPresetIds : [],
+      deletedStorageIds,
       presetCustomIcons,
       presetCustomMeta,
       barcodeMemory,
@@ -88,7 +92,8 @@ window.ShelfLifeSync = (function () {
       alertConfig,
       customStorages: mergeItemsById(
         (localStore && localStore.customStorages) || [],
-        (remoteStore && remoteStore.customStorages) || []
+        (remoteStore && remoteStore.customStorages) || [],
+        deletedStorageIds
       ),
       items: mergeItemsById(
         (localStore && localStore.items) || [],
@@ -164,7 +169,15 @@ window.ShelfLifeSync = (function () {
       } catch (e) {}
     }
 
-    const merged = mergeStores(localStore, remoteStore);
+    // 读取网络请求期间本机可能最新发生的储物位置或物品修改，绝不用旧快照覆盖本机刚执行的操作
+    let freshestLocal = localStore;
+    if (window.ShelfLifeStore && typeof window.ShelfLifeStore.loadStore === 'function') {
+      try {
+        freshestLocal = mergeStores(localStore, window.ShelfLifeStore.loadStore());
+      } catch (e) {}
+    }
+
+    const merged = mergeStores(freshestLocal, remoteStore);
     const cmpA = JSON.stringify(Object.assign({}, merged, { updatedAt: 0 }));
     const cmpB = JSON.stringify(Object.assign({}, mergeStores(remoteStore, remoteStore), { updatedAt: 0 }));
     if (cmpA !== cmpB || !(gistObj.files && gistObj.files[GIST_FILENAME])) {

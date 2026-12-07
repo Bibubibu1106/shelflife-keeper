@@ -1827,6 +1827,7 @@ window.ShelfLifeApp = (function () {
     if (!store.presetCustomMeta || typeof store.presetCustomMeta !== 'object') store.presetCustomMeta = {};
 
     if (editingStorageLocId) {
+      const nowTs = Date.now() + 2000;
       const cIdx = store.customStorages.findIndex((c) => c && c.id === editingStorageLocId);
       if (cIdx !== -1) {
         store.customStorages[cIdx].name = rawName;
@@ -1834,7 +1835,7 @@ window.ShelfLifeApp = (function () {
         store.customStorages[cIdx].tempHint = rawHint || '自定义储物位置';
         store.customStorages[cIdx].iconType = customSelectedIconType || 'cabinet_room';
         store.customStorages[cIdx].customIconDataUrl = newUploadedCustomIconUrl || '';
-        store.customStorages[cIdx].updatedAt = Date.now();
+        store.customStorages[cIdx].updatedAt = nowTs;
       } else {
         store.presetCustomMeta[editingStorageLocId] = {
           name: rawName,
@@ -1848,7 +1849,7 @@ window.ShelfLifeApp = (function () {
           delete store.presetCustomIcons[editingStorageLocId];
         }
       }
-      store.storageConfigUpdatedAt = Date.now();
+      store.storageConfigUpdatedAt = nowTs;
       Store.saveStore(store);
       closeStorageEditModal();
       selectNewStorage(newSelectedStorage);
@@ -1857,6 +1858,7 @@ window.ShelfLifeApp = (function () {
       showToast('✓ 已更新储物位置「' + rawName + '」');
       triggerSilentAutoSync();
     } else {
+      const nowTs = Date.now() + 2000;
       const newLoc = {
         id: 'custom_loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         zone: 'custom',
@@ -1869,10 +1871,10 @@ window.ShelfLifeApp = (function () {
         iconType: customSelectedIconType || 'cabinet_room',
         customIconDataUrl: newUploadedCustomIconUrl || '',
         isCustom: true,
-        updatedAt: Date.now()
+        updatedAt: nowTs
       };
       store.customStorages.push(newLoc);
-      store.storageConfigUpdatedAt = Date.now();
+      store.storageConfigUpdatedAt = nowTs;
       Store.saveStore(store);
       closeStorageEditModal();
       selectNewStorage(newLoc.id);
@@ -1894,7 +1896,13 @@ window.ShelfLifeApp = (function () {
     const isCustom = Boolean(locObj && locObj.isCustom);
     let removedCustomObj = null;
 
+    const delTs = Date.now() + 2000;
+    if (!store.deletedStorageIds || typeof store.deletedStorageIds !== 'object') {
+      store.deletedStorageIds = {};
+    }
+
     if (isCustom) {
+      store.deletedStorageIds[locId] = delTs;
       const idx = (store.customStorages || []).findIndex((c) => c && c.id === locId);
       if (idx !== -1) {
         removedCustomObj = store.customStorages[idx];
@@ -1912,7 +1920,7 @@ window.ShelfLifeApp = (function () {
       if (dIdx !== -1) store.disabledStorageIds.splice(dIdx, 1);
     }
 
-    store.storageConfigUpdatedAt = Date.now();
+    store.storageConfigUpdatedAt = delTs;
     Store.saveStore(store);
 
     const enabledAfter = Store.getEnabledStorageLocations(store);
@@ -1925,12 +1933,15 @@ window.ShelfLifeApp = (function () {
 
     const locName = (locObj && locObj.name) || '该位置';
     showToast('已删除位置「' + locName + '」', '撤销', () => {
+      const undoTs = Date.now() + 3000;
       if (isCustom && removedCustomObj) {
+        if (store.deletedStorageIds) delete store.deletedStorageIds[locId];
+        removedCustomObj.updatedAt = undoTs;
         store.customStorages.push(removedCustomObj);
       } else if (Array.isArray(store.deletedPresetIds)) {
         store.deletedPresetIds = store.deletedPresetIds.filter((id) => id !== locId);
       }
-      store.storageConfigUpdatedAt = Date.now();
+      store.storageConfigUpdatedAt = undoTs;
       Store.saveStore(store);
       selectNewStorage(newSelectedStorage);
       renderDetailStorageGrids();
@@ -1953,7 +1964,7 @@ window.ShelfLifeApp = (function () {
     store.presetCustomIcons = {};
     store.presetCustomMeta = {};
     store.disabledStorageIds = [];
-    store.storageConfigUpdatedAt = Date.now();
+    store.storageConfigUpdatedAt = Date.now() + 2000;
     Store.saveStore(store);
     closeStorageEditModal();
     selectNewStorage(newSelectedStorage);
@@ -2305,6 +2316,7 @@ window.ShelfLifeApp = (function () {
   }
 
   let isSilentSyncing = false;
+  let pendingSyncAfterCurrent = false;
   async function triggerSilentAutoSync() {
     // 先合并本机最新 localStorage（同域下时光待办刚标记的用完状态 0 毫秒立即生效）
     try {
@@ -2315,7 +2327,11 @@ window.ShelfLifeApp = (function () {
       }
     } catch (e) {}
 
-    if (!settings.giteeToken || !settings.gistId || isSilentSyncing) return;
+    if (!settings.giteeToken || !settings.gistId) return;
+    if (isSilentSyncing) {
+      pendingSyncAfterCurrent = true;
+      return;
+    }
     isSilentSyncing = true;
     try {
       const merged = await Sync.syncGitee(settings, store);
@@ -2330,6 +2346,10 @@ window.ShelfLifeApp = (function () {
     } catch (e) {
     } finally {
       isSilentSyncing = false;
+      if (pendingSyncAfterCurrent) {
+        pendingSyncAfterCurrent = false;
+        triggerSilentAutoSync();
+      }
     }
   }
 

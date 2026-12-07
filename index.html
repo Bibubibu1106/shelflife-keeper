@@ -1803,7 +1803,6 @@ input[type="date"].date-input {
         <button type="button" class="cam-side-circle" onclick="window.ShelfLifeApp.switchTab('board')" title="查看保鲜库">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="3"/><line x1="5" y1="10" x2="19" y2="10"/><line x1="8" y1="5.5" x2="8" y2="7.5"/><line x1="8" y1="13" x2="8" y2="16.5"/></svg>
           <span>保鲜库</span>
-          <span id="camBadgeCount" class="badge-count">4</span>
         </button>
       </div>
     </footer>
@@ -3036,10 +3035,14 @@ window.ShelfLifeStore = (function () {
 
   function getAllStorageLocations(storeObj) {
     const deletedSet = new Set((storeObj && Array.isArray(storeObj.deletedPresetIds)) ? storeObj.deletedPresetIds : []);
+    const delStorages = (storeObj && storeObj.deletedStorageIds && typeof storeObj.deletedStorageIds === 'object')
+      ? storeObj.deletedStorageIds
+      : {};
     const activePresets = STORAGE_LOCATIONS
       .filter((loc) => !deletedSet.has(loc.id))
       .map((loc) => applyPresetOverrides(loc, storeObj));
-    const custom = (storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [];
+    const custom = ((storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [])
+      .filter((c) => c && c.id && !(delStorages[c.id] && delStorages[c.id] >= (Number(c.updatedAt) || 0)));
     const combined = activePresets.concat(custom);
     return combined.length > 0 ? combined : [applyPresetOverrides(STORAGE_LOCATIONS[0], storeObj)];
   }
@@ -3594,6 +3597,7 @@ window.ShelfLifeStore = (function () {
           if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
           if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
           if (!Array.isArray(parsed.deletedPresetIds)) parsed.deletedPresetIds = [];
+          if (!parsed.deletedStorageIds || typeof parsed.deletedStorageIds !== 'object') parsed.deletedStorageIds = {};
           if (!parsed.presetCustomIcons || typeof parsed.presetCustomIcons !== 'object') parsed.presetCustomIcons = {};
           if (!parsed.presetCustomMeta || typeof parsed.presetCustomMeta !== 'object') parsed.presetCustomMeta = {};
           return parsed;
@@ -3628,6 +3632,7 @@ window.ShelfLifeStore = (function () {
       customStorages: [],
       disabledStorageIds: [],
       deletedPresetIds: [],
+      deletedStorageIds: {},
       presetCustomIcons: {},
       presetCustomMeta: {},
       items: []
@@ -3745,18 +3750,17 @@ window.ShelfLifeSync = (function () {
     const lTime = Number((localStore || {}).storageConfigUpdatedAt) || 0;
     const rTime = Number((remoteStore || {}).storageConfigUpdatedAt) || 0;
     const newerCfgStore = lTime >= rTime ? (localStore || {}) : (remoteStore || {});
+    const olderCfgStore = lTime >= rTime ? (remoteStore || {}) : (localStore || {});
     const disabledStorageIds = newerCfgStore.disabledStorageIds || [];
     const deletedPresetIds = newerCfgStore.deletedPresetIds || [];
     const presetCustomIcons = Object.assign(
       {},
-      (remoteStore && remoteStore.presetCustomIcons) || {},
-      (localStore && localStore.presetCustomIcons) || {},
+      olderCfgStore.presetCustomIcons || {},
       newerCfgStore.presetCustomIcons || {}
     );
     const presetCustomMeta = Object.assign(
       {},
-      (remoteStore && remoteStore.presetCustomMeta) || {},
-      (localStore && localStore.presetCustomMeta) || {},
+      olderCfgStore.presetCustomMeta || {},
       newerCfgStore.presetCustomMeta || {}
     );
 
@@ -3769,6 +3773,10 @@ window.ShelfLifeSync = (function () {
     const deletedItemIds = mergeDeletedItemMaps(
       localStore && localStore.deletedItemIds,
       remoteStore && remoteStore.deletedItemIds
+    );
+    const deletedStorageIds = mergeDeletedItemMaps(
+      localStore && localStore.deletedStorageIds,
+      remoteStore && remoteStore.deletedStorageIds
     );
 
     const lAlert = (localStore && localStore.alertConfig) || {};
@@ -3786,6 +3794,7 @@ window.ShelfLifeSync = (function () {
       storageConfigUpdatedAt: Math.max(lTime, rTime),
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
       deletedPresetIds: Array.isArray(deletedPresetIds) ? deletedPresetIds : [],
+      deletedStorageIds,
       presetCustomIcons,
       presetCustomMeta,
       barcodeMemory,
@@ -3793,7 +3802,8 @@ window.ShelfLifeSync = (function () {
       alertConfig,
       customStorages: mergeItemsById(
         (localStore && localStore.customStorages) || [],
-        (remoteStore && remoteStore.customStorages) || []
+        (remoteStore && remoteStore.customStorages) || [],
+        deletedStorageIds
       ),
       items: mergeItemsById(
         (localStore && localStore.items) || [],
@@ -3869,7 +3879,15 @@ window.ShelfLifeSync = (function () {
       } catch (e) {}
     }
 
-    const merged = mergeStores(localStore, remoteStore);
+    // 读取网络请求期间本机可能最新发生的储物位置或物品修改，绝不用旧快照覆盖本机刚执行的操作
+    let freshestLocal = localStore;
+    if (window.ShelfLifeStore && typeof window.ShelfLifeStore.loadStore === 'function') {
+      try {
+        freshestLocal = mergeStores(localStore, window.ShelfLifeStore.loadStore());
+      } catch (e) {}
+    }
+
+    const merged = mergeStores(freshestLocal, remoteStore);
     const cmpA = JSON.stringify(Object.assign({}, merged, { updatedAt: 0 }));
     const cmpB = JSON.stringify(Object.assign({}, mergeStores(remoteStore, remoteStore), { updatedAt: 0 }));
     if (cmpA !== cmpB || !(gistObj.files && gistObj.files[GIST_FILENAME])) {
@@ -5746,6 +5764,7 @@ window.ShelfLifeApp = (function () {
     if (!store.presetCustomMeta || typeof store.presetCustomMeta !== 'object') store.presetCustomMeta = {};
 
     if (editingStorageLocId) {
+      const nowTs = Date.now() + 2000;
       const cIdx = store.customStorages.findIndex((c) => c && c.id === editingStorageLocId);
       if (cIdx !== -1) {
         store.customStorages[cIdx].name = rawName;
@@ -5753,7 +5772,7 @@ window.ShelfLifeApp = (function () {
         store.customStorages[cIdx].tempHint = rawHint || '自定义储物位置';
         store.customStorages[cIdx].iconType = customSelectedIconType || 'cabinet_room';
         store.customStorages[cIdx].customIconDataUrl = newUploadedCustomIconUrl || '';
-        store.customStorages[cIdx].updatedAt = Date.now();
+        store.customStorages[cIdx].updatedAt = nowTs;
       } else {
         store.presetCustomMeta[editingStorageLocId] = {
           name: rawName,
@@ -5767,7 +5786,7 @@ window.ShelfLifeApp = (function () {
           delete store.presetCustomIcons[editingStorageLocId];
         }
       }
-      store.storageConfigUpdatedAt = Date.now();
+      store.storageConfigUpdatedAt = nowTs;
       Store.saveStore(store);
       closeStorageEditModal();
       selectNewStorage(newSelectedStorage);
@@ -5776,6 +5795,7 @@ window.ShelfLifeApp = (function () {
       showToast('✓ 已更新储物位置「' + rawName + '」');
       triggerSilentAutoSync();
     } else {
+      const nowTs = Date.now() + 2000;
       const newLoc = {
         id: 'custom_loc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         zone: 'custom',
@@ -5788,10 +5808,10 @@ window.ShelfLifeApp = (function () {
         iconType: customSelectedIconType || 'cabinet_room',
         customIconDataUrl: newUploadedCustomIconUrl || '',
         isCustom: true,
-        updatedAt: Date.now()
+        updatedAt: nowTs
       };
       store.customStorages.push(newLoc);
-      store.storageConfigUpdatedAt = Date.now();
+      store.storageConfigUpdatedAt = nowTs;
       Store.saveStore(store);
       closeStorageEditModal();
       selectNewStorage(newLoc.id);
@@ -5813,7 +5833,13 @@ window.ShelfLifeApp = (function () {
     const isCustom = Boolean(locObj && locObj.isCustom);
     let removedCustomObj = null;
 
+    const delTs = Date.now() + 2000;
+    if (!store.deletedStorageIds || typeof store.deletedStorageIds !== 'object') {
+      store.deletedStorageIds = {};
+    }
+
     if (isCustom) {
+      store.deletedStorageIds[locId] = delTs;
       const idx = (store.customStorages || []).findIndex((c) => c && c.id === locId);
       if (idx !== -1) {
         removedCustomObj = store.customStorages[idx];
@@ -5831,7 +5857,7 @@ window.ShelfLifeApp = (function () {
       if (dIdx !== -1) store.disabledStorageIds.splice(dIdx, 1);
     }
 
-    store.storageConfigUpdatedAt = Date.now();
+    store.storageConfigUpdatedAt = delTs;
     Store.saveStore(store);
 
     const enabledAfter = Store.getEnabledStorageLocations(store);
@@ -5844,12 +5870,15 @@ window.ShelfLifeApp = (function () {
 
     const locName = (locObj && locObj.name) || '该位置';
     showToast('已删除位置「' + locName + '」', '撤销', () => {
+      const undoTs = Date.now() + 3000;
       if (isCustom && removedCustomObj) {
+        if (store.deletedStorageIds) delete store.deletedStorageIds[locId];
+        removedCustomObj.updatedAt = undoTs;
         store.customStorages.push(removedCustomObj);
       } else if (Array.isArray(store.deletedPresetIds)) {
         store.deletedPresetIds = store.deletedPresetIds.filter((id) => id !== locId);
       }
-      store.storageConfigUpdatedAt = Date.now();
+      store.storageConfigUpdatedAt = undoTs;
       Store.saveStore(store);
       selectNewStorage(newSelectedStorage);
       renderDetailStorageGrids();
@@ -5872,7 +5901,7 @@ window.ShelfLifeApp = (function () {
     store.presetCustomIcons = {};
     store.presetCustomMeta = {};
     store.disabledStorageIds = [];
-    store.storageConfigUpdatedAt = Date.now();
+    store.storageConfigUpdatedAt = Date.now() + 2000;
     Store.saveStore(store);
     closeStorageEditModal();
     selectNewStorage(newSelectedStorage);
@@ -6224,6 +6253,7 @@ window.ShelfLifeApp = (function () {
   }
 
   let isSilentSyncing = false;
+  let pendingSyncAfterCurrent = false;
   async function triggerSilentAutoSync() {
     // 先合并本机最新 localStorage（同域下时光待办刚标记的用完状态 0 毫秒立即生效）
     try {
@@ -6234,7 +6264,11 @@ window.ShelfLifeApp = (function () {
       }
     } catch (e) {}
 
-    if (!settings.giteeToken || !settings.gistId || isSilentSyncing) return;
+    if (!settings.giteeToken || !settings.gistId) return;
+    if (isSilentSyncing) {
+      pendingSyncAfterCurrent = true;
+      return;
+    }
     isSilentSyncing = true;
     try {
       const merged = await Sync.syncGitee(settings, store);
@@ -6249,6 +6283,10 @@ window.ShelfLifeApp = (function () {
     } catch (e) {
     } finally {
       isSilentSyncing = false;
+      if (pendingSyncAfterCurrent) {
+        pendingSyncAfterCurrent = false;
+        triggerSilentAutoSync();
+      }
     }
   }
 
