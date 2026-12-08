@@ -738,6 +738,16 @@ window.ShelfLifeStore = (function () {
     const custom = ((storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [])
       .filter((c) => c && c.id && !(delStorages[c.id] && delStorages[c.id] >= (Number(c.updatedAt) || 0)));
     const combined = activePresets.concat(custom);
+    const orderArr = (storeObj && Array.isArray(storeObj.storageOrder)) ? storeObj.storageOrder : [];
+    if (orderArr.length > 0) {
+      const orderMap = new Map();
+      orderArr.forEach((id, idx) => orderMap.set(id, idx));
+      combined.sort((a, b) => {
+        const ia = orderMap.has(a.id) ? orderMap.get(a.id) : 9999;
+        const ib = orderMap.has(b.id) ? orderMap.get(b.id) : 9999;
+        return ia - ib;
+      });
+    }
     return combined.length > 0 ? combined : [applyPresetOverrides(STORAGE_LOCATIONS[0], storeObj)];
   }
 
@@ -1291,6 +1301,7 @@ window.ShelfLifeStore = (function () {
           if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
           if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
           if (!Array.isArray(parsed.deletedPresetIds)) parsed.deletedPresetIds = [];
+          if (!Array.isArray(parsed.storageOrder)) parsed.storageOrder = [];
           if (!parsed.deletedStorageIds || typeof parsed.deletedStorageIds !== 'object') parsed.deletedStorageIds = {};
           if (!parsed.presetCustomIcons || typeof parsed.presetCustomIcons !== 'object') parsed.presetCustomIcons = {};
           if (!parsed.presetCustomMeta || typeof parsed.presetCustomMeta !== 'object') parsed.presetCustomMeta = {};
@@ -1326,6 +1337,7 @@ window.ShelfLifeStore = (function () {
       customStorages: [],
       disabledStorageIds: [],
       deletedPresetIds: [],
+      storageOrder: [],
       deletedStorageIds: {},
       presetCustomIcons: {},
       presetCustomMeta: {},

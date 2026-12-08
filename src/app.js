@@ -1161,13 +1161,15 @@ window.ShelfLifeApp = (function () {
     if (sortSelect) sortSelect.classList.remove('hidden');
 
     const headerTitleEl = document.getElementById('activePlaceHeaderTitle');
+    const editBtn = document.getElementById('btnEditActivePlace');
     const snapBtn = document.getElementById('btnSnapToActivePlace');
     const zoneTabs = document.getElementById('boardZoneTabs');
 
     let basePool = activeItems;
     if (selectedPlaceId === '__consumed__') {
       basePool = archivedItems;
-      if (headerTitleEl) headerTitleEl.innerHTML = `<span>已用完 / 已丢弃记录 (${archivedItems.length})</span>`;
+      if (headerTitleEl) headerTitleEl.innerHTML = `<span class="place-title-txt">已用完 / 已丢弃 (${archivedItems.length})</span>`;
+      if (editBtn) editBtn.classList.add('hidden');
       if (snapBtn) {
         if (archivedItems.length > 0) {
           snapBtn.classList.remove('hidden');
@@ -1185,11 +1187,15 @@ window.ShelfLifeApp = (function () {
       const locInfo = Store.getStorageInfo(selectedPlaceId, store);
       basePool = activeItems.filter((it) => Store.computeItemStatus(it, store).activeStorage.id === selectedPlaceId);
       if (headerTitleEl) {
-        headerTitleEl.innerHTML = `<span class="svg-ico">${renderLocationIcon(locInfo, 20)}</span><span>${escapeHtml(locInfo.name)} (${basePool.length})</span><button type="button" class="mini-chip" style="height:24px;padding:0 8px;font-size:11px;margin-left:2px;" onclick="window.ShelfLifeApp.openStorageEditModal('${locInfo.id}')">编辑</button>`;
+        headerTitleEl.innerHTML = `<span class="svg-ico">${renderLocationIcon(locInfo, 18)}</span><span class="place-title-txt">${escapeHtml(locInfo.name)} (${basePool.length})</span>`;
+      }
+      if (editBtn) {
+        editBtn.classList.remove('hidden');
+        editBtn.onclick = function () { openStorageEditModal(locInfo.id); };
       }
       if (snapBtn) {
         snapBtn.classList.remove('hidden');
-        snapBtn.textContent = '+ 拍入此格';
+        snapBtn.textContent = '+ 拍入';
         snapBtn.style.color = 'var(--primary-dark)';
         snapBtn.style.background = 'var(--primary-light)';
         snapBtn.style.borderColor = 'rgba(46,130,196,0.3)';
@@ -1198,8 +1204,9 @@ window.ShelfLifeApp = (function () {
       if (zoneTabs) zoneTabs.classList.remove('hidden');
     } else {
       if (headerTitleEl) {
-        headerTitleEl.innerHTML = `<span>${query ? '搜索结果' : '全部在库物品'} (${activeItems.length})</span>`;
+        headerTitleEl.innerHTML = `<span class="place-title-txt">${query ? '搜索结果' : '全部在库物品'} (${activeItems.length})</span>`;
       }
+      if (editBtn) editBtn.classList.add('hidden');
       if (snapBtn) {
         snapBtn.classList.remove('hidden');
         snapBtn.textContent = '+ 拍新物品';
@@ -1956,6 +1963,9 @@ window.ShelfLifeApp = (function () {
     if (!editingStorageLocId) return;
     const targetId = editingStorageLocId;
     closeStorageEditModal();
+    if (selectedPlaceId === targetId) {
+      selectedPlaceId = null;
+    }
     deleteStorageLocation(targetId);
   }
 
@@ -1964,6 +1974,7 @@ window.ShelfLifeApp = (function () {
     store.presetCustomIcons = {};
     store.presetCustomMeta = {};
     store.disabledStorageIds = [];
+    store.storageOrder = [];
     store.storageConfigUpdatedAt = Date.now() + 2000;
     Store.saveStore(store);
     closeStorageEditModal();
@@ -1974,102 +1985,128 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
+  // 保鲜库储物位置宫格：点击进入该储物位置；长按可拖动调整位置顺序
   function bindSpatialPlacesGridLongPress() {
     const grid = document.getElementById('spatialPlacesGrid');
     if (!grid || grid._longPressBound) return;
     grid._longPressBound = true;
 
     let lpTimer = null;
-    let lpFiredUntil = 0;
+    let draggingCard = null;
+    let orderChanged = false;
+    let suppressClickUntil = 0;
     let startX = 0;
     let startY = 0;
 
-    const clearLp = () => {
+    const clearLpTimer = () => {
       if (lpTimer) {
         clearTimeout(lpTimer);
         lpTimer = null;
       }
     };
 
-    const startLp = (card, cx, cy) => {
-      clearLp();
+    const beginHold = (card, cx, cy) => {
+      clearLpTimer();
       startX = cx;
       startY = cy;
-      const placeId = card.getAttribute('data-place-card-id');
-      if (!placeId) return;
       lpTimer = setTimeout(() => {
         lpTimer = null;
-        lpFiredUntil = Date.now() + 650;
+        draggingCard = card;
+        orderChanged = false;
+        suppressClickUntil = Date.now() + 600;
         clearBrowserTextSelection();
+        card.classList.add('is-dragging-card');
         if (navigator.vibrate) {
           try { navigator.vibrate(18); } catch (e) {}
         }
-        openStorageEditModal(placeId);
-        setTimeout(clearBrowserTextSelection, 60);
-        setTimeout(clearBrowserTextSelection, 180);
-      }, 380);
+      }, 280);
     };
 
-    document.addEventListener('selectstart', (e) => {
-      const tag = (e.target && e.target.tagName) || '';
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
-        e.preventDefault();
+    const handleMove = (cx, cy, ev) => {
+      if (lpTimer && Math.hypot(cx - startX, cy - startY) > 10) {
+        clearLpTimer();
+        return;
       }
-    });
+      if (!draggingCard) return;
+      if (ev && ev.cancelable) ev.preventDefault();
+      suppressClickUntil = Date.now() + 600;
 
-    document.addEventListener('contextmenu', (e) => {
-      const tag = (e.target && e.target.tagName) || '';
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
-        e.preventDefault();
+      const elUnder = document.elementFromPoint(cx, cy);
+      if (!elUnder) return;
+      const targetCard = elUnder.closest('.spatial-place-card[data-place-card-id]');
+      if (!targetCard || targetCard === draggingCard || targetCard.parentElement !== grid) return;
+
+      const cards = Array.from(grid.querySelectorAll('.spatial-place-card[data-place-card-id]'));
+      const fromIdx = cards.indexOf(draggingCard);
+      const toIdx = cards.indexOf(targetCard);
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+      if (fromIdx < toIdx) {
+        grid.insertBefore(draggingCard, targetCard.nextSibling);
+      } else {
+        grid.insertBefore(draggingCard, targetCard);
       }
-    });
+      orderChanged = true;
+    };
+
+    const endHoldOrDrag = () => {
+      clearLpTimer();
+      if (!draggingCard) return;
+      draggingCard.classList.remove('is-dragging-card');
+      draggingCard = null;
+      suppressClickUntil = Date.now() + 350;
+
+      if (orderChanged) {
+        orderChanged = false;
+        const newOrder = Array.from(grid.querySelectorAll('.spatial-place-card[data-place-card-id]'))
+          .map((el) => el.getAttribute('data-place-card-id'))
+          .filter(Boolean);
+        store.storageOrder = newOrder;
+        store.storageConfigUpdatedAt = Date.now() + 2000;
+        Store.saveStore(store);
+        selectNewStorage(newSelectedStorage);
+        renderDetailStorageGrids();
+        showToast('✓ 已保存储物位置顺序');
+        triggerSilentAutoSync();
+      }
+    };
 
     grid.addEventListener('touchstart', (e) => {
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
       if (!card || e.touches.length !== 1) return;
-      startLp(card, e.touches[0].clientX, e.touches[0].clientY);
+      beginHold(card, e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
     grid.addEventListener('touchmove', (e) => {
-      if (!lpTimer || !e.touches.length) return;
-      if (Math.hypot(e.touches[0].clientX - startX, e.touches[0].clientY - startY) > 10) {
-        clearLp();
-      }
-    }, { passive: true });
+      if (!e.touches.length) return;
+      handleMove(e.touches[0].clientX, e.touches[0].clientY, e);
+    }, { passive: false });
 
-    grid.addEventListener('touchend', clearLp);
-    grid.addEventListener('touchcancel', clearLp);
+    grid.addEventListener('touchend', endHoldOrDrag);
+    grid.addEventListener('touchcancel', endHoldOrDrag);
 
     grid.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
       if (!card) return;
-      startLp(card, e.clientX, e.clientY);
+      beginHold(card, e.clientX, e.clientY);
     });
     window.addEventListener('mousemove', (e) => {
-      if (!lpTimer) return;
-      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
-        clearLp();
+      if (lpTimer || draggingCard) {
+        handleMove(e.clientX, e.clientY, e);
       }
     });
-    window.addEventListener('mouseup', clearLp);
+    window.addEventListener('mouseup', endHoldOrDrag);
 
     grid.addEventListener('contextmenu', (e) => {
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
-      if (!card) return;
-      e.preventDefault();
-      clearLp();
-      const placeId = card.getAttribute('data-place-card-id');
-      if (placeId && Date.now() >= lpFiredUntil) {
-        lpFiredUntil = Date.now() + 500;
-        openStorageEditModal(placeId);
-      }
+      if (card) e.preventDefault();
     });
 
     grid.addEventListener('click', (e) => {
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
       if (!card) return;
-      if (Date.now() < lpFiredUntil) {
+      if (Date.now() < suppressClickUntil) {
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -2535,56 +2572,7 @@ window.ShelfLifeApp = (function () {
 
   //自动修复早期因 R=254+3=257 位溢出变成青色边 (R=0, G>=232, B>=232) 的历史贴纸，还原为纯净白边
   function setupKeyboardAutoLift() {
-    const isTextInput = (el) => {
-      if (!el || !el.tagName) return false;
-      if (el.tagName === 'TEXTAREA') return true;
-      if (el.tagName !== 'INPUT') return false;
-      const tp = (el.type || 'text').toLowerCase();
-      return ['text', 'search', 'password', 'url', 'tel', 'email', 'number'].includes(tp);
-    };
-
-    document.addEventListener('focusin', (e) => {
-      if (isTextInput(e.target)) {
-        document.body.classList.add('kb-open');
-        setTimeout(() => {
-          try {
-            e.target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          } catch (err) {}
-        }, 120);
-      }
-    });
-
-    document.addEventListener('focusout', () => {
-      setTimeout(() => {
-        if (!isTextInput(document.activeElement)) {
-          document.body.classList.remove('kb-open');
-          document.documentElement.style.setProperty('--kb-height', '0px');
-        }
-      }, 120);
-    });
-
-    if (window.visualViewport) {
-      let maxH = window.visualViewport.height || window.innerHeight;
-      window.visualViewport.addEventListener('resize', () => {
-        const curH = window.visualViewport.height;
-        if (curH > maxH) maxH = curH;
-        const diff = Math.round(maxH - curH);
-        if (diff > 100) {
-          document.documentElement.style.setProperty('--kb-height', diff + 'px');
-          document.body.classList.add('kb-open');
-          if (isTextInput(document.activeElement)) {
-            setTimeout(() => {
-              try {
-                document.activeElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
-              } catch (err) {}
-            }, 50);
-          }
-        } else if (!isTextInput(document.activeElement)) {
-          document.documentElement.style.setProperty('--kb-height', '0px');
-          document.body.classList.remove('kb-open');
-        }
-      });
-    }
+    // 仅在软键盘真正升起后由原生层注入 --kb-height，不在点击瞬间改动 body class 或触发重排，确保输入框点击 100% 稳定聚焦
   }
 
   function init() {
@@ -2606,6 +2594,10 @@ window.ShelfLifeApp = (function () {
       }
     });
     window.addEventListener('focus', () => {
+      const act = document.activeElement;
+      if (act && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA' || act.tagName === 'SELECT')) return;
+      if (document.getElementById('storageEditModal') && document.getElementById('storageEditModal').classList.contains('open')) return;
+      if (document.getElementById('itemDetailModal') && document.getElementById('itemDetailModal').classList.contains('open')) return;
       triggerSilentAutoSync();
     });
   }

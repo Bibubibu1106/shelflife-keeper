@@ -43,6 +43,9 @@ window.ShelfLifeSync = (function () {
     const olderCfgStore = lTime >= rTime ? (remoteStore || {}) : (localStore || {});
     const disabledStorageIds = newerCfgStore.disabledStorageIds || [];
     const deletedPresetIds = newerCfgStore.deletedPresetIds || [];
+    const storageOrder = Array.isArray(newerCfgStore.storageOrder)
+      ? newerCfgStore.storageOrder
+      : (olderCfgStore.storageOrder || []);
     const presetCustomIcons = Object.assign(
       {},
       olderCfgStore.presetCustomIcons || {},
@@ -84,6 +87,7 @@ window.ShelfLifeSync = (function () {
       storageConfigUpdatedAt: Math.max(lTime, rTime),
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
       deletedPresetIds: Array.isArray(deletedPresetIds) ? deletedPresetIds : [],
+      storageOrder: Array.isArray(storageOrder) ? storageOrder : [],
       deletedStorageIds,
       presetCustomIcons,
       presetCustomMeta,

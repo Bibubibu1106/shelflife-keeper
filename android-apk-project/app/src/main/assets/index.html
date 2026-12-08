@@ -47,15 +47,6 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-input, textarea {
-  user-select: text;
-  -webkit-user-select: text;
-  -webkit-touch-callout: default;
 }
 
 html, body {
@@ -1104,7 +1095,7 @@ input[type="date"].date-input {
   padding: 12px;
 }
 
-/* ==================== 弹窗：后续点开物品 / 编辑储物位置 ==================== */
+/* ==================== 弹窗：后续点开物品 / 编辑储物位置（默认居上展示，点击输入框零跳变、不被键盘遮挡） ==================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1112,41 +1103,26 @@ input[type="date"].date-input {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   display: none;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: center;
-  padding-bottom: var(--kb-height, 0px);
+  padding: calc(var(--safe-top) + 32px) 12px 16px;
   z-index: 200;
-  transition: padding-bottom 0.16s ease;
 }
 
 .modal-backdrop.open {
   display: flex;
 }
 
-body.kb-open .modal-backdrop {
-  align-items: flex-start;
-  padding-top: calc(var(--safe-top) + 12px);
-}
-
 .modal-sheet {
   width: 100%;
-  max-width: 520px;
-  max-height: calc(92dvh - var(--kb-height, 0px));
+  max-width: 500px;
+  max-height: calc(100dvh - var(--safe-top) - 48px);
   background: var(--paper-bg);
-  border-top-left-radius: 26px;
-  border-top-right-radius: 26px;
-  padding: 18px 16px calc(var(--safe-bot) + 24px);
+  border-radius: 24px;
+  padding: 18px 16px calc(var(--safe-bot) + var(--kb-height, 0px) + 22px);
   overflow-x: hidden;
   overflow-y: auto;
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
-  transition: max-height 0.16s ease, border-radius 0.16s ease;
-}
-
-body.kb-open .modal-sheet {
-  max-height: calc(100dvh - var(--kb-height, 260px) - var(--safe-top) - 20px);
-  border-radius: 24px;
-  margin: 0 10px;
-  padding-bottom: 18px;
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.22);
 }
 
 body.kb-open .floating-bottom-pill {
@@ -1177,6 +1153,8 @@ body.kb-open .capture-entry-sheet {
   font-size: 14px;
   flex-shrink: 0;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .detail-sticker-showcase {
@@ -1660,6 +1638,14 @@ body.kb-open .capture-entry-sheet {
   border-color: var(--primary);
 }
 
+.spatial-place-card.is-dragging-card {
+  transform: scale(1.04) !important;
+  border: 2px solid var(--primary) !important;
+  box-shadow: 0 14px 32px rgba(46, 130, 196, 0.28) !important;
+  z-index: 20;
+  opacity: 0.94;
+}
+
 .spatial-place-icon-circle {
   width: 56px;
   height: 56px;
@@ -1721,14 +1707,21 @@ body.kb-open .capture-entry-sheet {
 .place-detail-title {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 15px;
+  justify-content: center;
+  gap: 5px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--text-main);
+  flex: 1;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
+}
+.place-detail-title .place-title-txt {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 自定义储物位置图标选择器（无需选三大区归属） */
@@ -1978,7 +1971,6 @@ body.kb-open .capture-entry-sheet {
 
       <div class="spatial-section-label">
         <span>储物位置</span>
-        <span style="font-size:11.5px;color:var(--text-muted);font-weight:500;">长按位置可编辑 · 点击 ➕ 新增</span>
       </div>
       <div id="spatialPlacesGrid" class="spatial-places-grid"></div>
 
@@ -1991,15 +1983,20 @@ body.kb-open .capture-entry-sheet {
     <!-- ===== 二级画面：点进某个具体储物位置后，展示该位置内的双列无框实物陈列 ===== -->
     <div id="boardPlaceDetailView" class="hidden">
       <div class="place-detail-header">
-        <button type="button" class="secondary-btn" style="height:34px;padding:0 11px;" onclick="window.ShelfLifeApp.exitStorageLocation()">
-          ‹ 返回位置
+        <button type="button" class="secondary-btn" style="height:34px;padding:0 10px;" onclick="window.ShelfLifeApp.exitStorageLocation()">
+          ‹ 返回
         </button>
         <div class="place-detail-title" id="activePlaceHeaderTitle">
           <span>储物位置</span>
         </div>
-        <button type="button" id="btnSnapToActivePlace" class="secondary-btn" style="height:34px;padding:0 11px;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.3);font-weight:600;" onclick="window.ShelfLifeApp.snapForActivePlace()">
-          + 拍入此格
-        </button>
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <button type="button" id="btnEditActivePlace" class="secondary-btn hidden" style="height:34px;padding:0 10px;font-weight:600;color:var(--primary-dark);border-color:rgba(46,130,196,0.35);">
+            编辑
+          </button>
+          <button type="button" id="btnSnapToActivePlace" class="secondary-btn" style="height:34px;padding:0 10px;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.3);font-weight:600;" onclick="window.ShelfLifeApp.snapForActivePlace()">
+            + 拍入
+          </button>
+        </div>
       </div>
 
       <!-- 格内短胶囊筛选（仅3项，绝不超长） -->
@@ -3072,6 +3069,16 @@ window.ShelfLifeStore = (function () {
     const custom = ((storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [])
       .filter((c) => c && c.id && !(delStorages[c.id] && delStorages[c.id] >= (Number(c.updatedAt) || 0)));
     const combined = activePresets.concat(custom);
+    const orderArr = (storeObj && Array.isArray(storeObj.storageOrder)) ? storeObj.storageOrder : [];
+    if (orderArr.length > 0) {
+      const orderMap = new Map();
+      orderArr.forEach((id, idx) => orderMap.set(id, idx));
+      combined.sort((a, b) => {
+        const ia = orderMap.has(a.id) ? orderMap.get(a.id) : 9999;
+        const ib = orderMap.has(b.id) ? orderMap.get(b.id) : 9999;
+        return ia - ib;
+      });
+    }
     return combined.length > 0 ? combined : [applyPresetOverrides(STORAGE_LOCATIONS[0], storeObj)];
   }
 
@@ -3625,6 +3632,7 @@ window.ShelfLifeStore = (function () {
           if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
           if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
           if (!Array.isArray(parsed.deletedPresetIds)) parsed.deletedPresetIds = [];
+          if (!Array.isArray(parsed.storageOrder)) parsed.storageOrder = [];
           if (!parsed.deletedStorageIds || typeof parsed.deletedStorageIds !== 'object') parsed.deletedStorageIds = {};
           if (!parsed.presetCustomIcons || typeof parsed.presetCustomIcons !== 'object') parsed.presetCustomIcons = {};
           if (!parsed.presetCustomMeta || typeof parsed.presetCustomMeta !== 'object') parsed.presetCustomMeta = {};
@@ -3660,6 +3668,7 @@ window.ShelfLifeStore = (function () {
       customStorages: [],
       disabledStorageIds: [],
       deletedPresetIds: [],
+      storageOrder: [],
       deletedStorageIds: {},
       presetCustomIcons: {},
       presetCustomMeta: {},
@@ -3781,6 +3790,9 @@ window.ShelfLifeSync = (function () {
     const olderCfgStore = lTime >= rTime ? (remoteStore || {}) : (localStore || {});
     const disabledStorageIds = newerCfgStore.disabledStorageIds || [];
     const deletedPresetIds = newerCfgStore.deletedPresetIds || [];
+    const storageOrder = Array.isArray(newerCfgStore.storageOrder)
+      ? newerCfgStore.storageOrder
+      : (olderCfgStore.storageOrder || []);
     const presetCustomIcons = Object.assign(
       {},
       olderCfgStore.presetCustomIcons || {},
@@ -3822,6 +3834,7 @@ window.ShelfLifeSync = (function () {
       storageConfigUpdatedAt: Math.max(lTime, rTime),
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
       deletedPresetIds: Array.isArray(deletedPresetIds) ? deletedPresetIds : [],
+      storageOrder: Array.isArray(storageOrder) ? storageOrder : [],
       deletedStorageIds,
       presetCustomIcons,
       presetCustomMeta,
@@ -5126,13 +5139,15 @@ window.ShelfLifeApp = (function () {
     if (sortSelect) sortSelect.classList.remove('hidden');
 
     const headerTitleEl = document.getElementById('activePlaceHeaderTitle');
+    const editBtn = document.getElementById('btnEditActivePlace');
     const snapBtn = document.getElementById('btnSnapToActivePlace');
     const zoneTabs = document.getElementById('boardZoneTabs');
 
     let basePool = activeItems;
     if (selectedPlaceId === '__consumed__') {
       basePool = archivedItems;
-      if (headerTitleEl) headerTitleEl.innerHTML = `<span>已用完 / 已丢弃记录 (${archivedItems.length})</span>`;
+      if (headerTitleEl) headerTitleEl.innerHTML = `<span class="place-title-txt">已用完 / 已丢弃 (${archivedItems.length})</span>`;
+      if (editBtn) editBtn.classList.add('hidden');
       if (snapBtn) {
         if (archivedItems.length > 0) {
           snapBtn.classList.remove('hidden');
@@ -5150,11 +5165,15 @@ window.ShelfLifeApp = (function () {
       const locInfo = Store.getStorageInfo(selectedPlaceId, store);
       basePool = activeItems.filter((it) => Store.computeItemStatus(it, store).activeStorage.id === selectedPlaceId);
       if (headerTitleEl) {
-        headerTitleEl.innerHTML = `<span class="svg-ico">${renderLocationIcon(locInfo, 20)}</span><span>${escapeHtml(locInfo.name)} (${basePool.length})</span><button type="button" class="mini-chip" style="height:24px;padding:0 8px;font-size:11px;margin-left:2px;" onclick="window.ShelfLifeApp.openStorageEditModal('${locInfo.id}')">编辑</button>`;
+        headerTitleEl.innerHTML = `<span class="svg-ico">${renderLocationIcon(locInfo, 18)}</span><span class="place-title-txt">${escapeHtml(locInfo.name)} (${basePool.length})</span>`;
+      }
+      if (editBtn) {
+        editBtn.classList.remove('hidden');
+        editBtn.onclick = function () { openStorageEditModal(locInfo.id); };
       }
       if (snapBtn) {
         snapBtn.classList.remove('hidden');
-        snapBtn.textContent = '+ 拍入此格';
+        snapBtn.textContent = '+ 拍入';
         snapBtn.style.color = 'var(--primary-dark)';
         snapBtn.style.background = 'var(--primary-light)';
         snapBtn.style.borderColor = 'rgba(46,130,196,0.3)';
@@ -5163,8 +5182,9 @@ window.ShelfLifeApp = (function () {
       if (zoneTabs) zoneTabs.classList.remove('hidden');
     } else {
       if (headerTitleEl) {
-        headerTitleEl.innerHTML = `<span>${query ? '搜索结果' : '全部在库物品'} (${activeItems.length})</span>`;
+        headerTitleEl.innerHTML = `<span class="place-title-txt">${query ? '搜索结果' : '全部在库物品'} (${activeItems.length})</span>`;
       }
+      if (editBtn) editBtn.classList.add('hidden');
       if (snapBtn) {
         snapBtn.classList.remove('hidden');
         snapBtn.textContent = '+ 拍新物品';
@@ -5921,6 +5941,9 @@ window.ShelfLifeApp = (function () {
     if (!editingStorageLocId) return;
     const targetId = editingStorageLocId;
     closeStorageEditModal();
+    if (selectedPlaceId === targetId) {
+      selectedPlaceId = null;
+    }
     deleteStorageLocation(targetId);
   }
 
@@ -5929,6 +5952,7 @@ window.ShelfLifeApp = (function () {
     store.presetCustomIcons = {};
     store.presetCustomMeta = {};
     store.disabledStorageIds = [];
+    store.storageOrder = [];
     store.storageConfigUpdatedAt = Date.now() + 2000;
     Store.saveStore(store);
     closeStorageEditModal();
@@ -5939,102 +5963,128 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
+  // 保鲜库储物位置宫格：点击进入该储物位置；长按可拖动调整位置顺序
   function bindSpatialPlacesGridLongPress() {
     const grid = document.getElementById('spatialPlacesGrid');
     if (!grid || grid._longPressBound) return;
     grid._longPressBound = true;
 
     let lpTimer = null;
-    let lpFiredUntil = 0;
+    let draggingCard = null;
+    let orderChanged = false;
+    let suppressClickUntil = 0;
     let startX = 0;
     let startY = 0;
 
-    const clearLp = () => {
+    const clearLpTimer = () => {
       if (lpTimer) {
         clearTimeout(lpTimer);
         lpTimer = null;
       }
     };
 
-    const startLp = (card, cx, cy) => {
-      clearLp();
+    const beginHold = (card, cx, cy) => {
+      clearLpTimer();
       startX = cx;
       startY = cy;
-      const placeId = card.getAttribute('data-place-card-id');
-      if (!placeId) return;
       lpTimer = setTimeout(() => {
         lpTimer = null;
-        lpFiredUntil = Date.now() + 650;
+        draggingCard = card;
+        orderChanged = false;
+        suppressClickUntil = Date.now() + 600;
         clearBrowserTextSelection();
+        card.classList.add('is-dragging-card');
         if (navigator.vibrate) {
           try { navigator.vibrate(18); } catch (e) {}
         }
-        openStorageEditModal(placeId);
-        setTimeout(clearBrowserTextSelection, 60);
-        setTimeout(clearBrowserTextSelection, 180);
-      }, 380);
+      }, 280);
     };
 
-    document.addEventListener('selectstart', (e) => {
-      const tag = (e.target && e.target.tagName) || '';
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
-        e.preventDefault();
+    const handleMove = (cx, cy, ev) => {
+      if (lpTimer && Math.hypot(cx - startX, cy - startY) > 10) {
+        clearLpTimer();
+        return;
       }
-    });
+      if (!draggingCard) return;
+      if (ev && ev.cancelable) ev.preventDefault();
+      suppressClickUntil = Date.now() + 600;
 
-    document.addEventListener('contextmenu', (e) => {
-      const tag = (e.target && e.target.tagName) || '';
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
-        e.preventDefault();
+      const elUnder = document.elementFromPoint(cx, cy);
+      if (!elUnder) return;
+      const targetCard = elUnder.closest('.spatial-place-card[data-place-card-id]');
+      if (!targetCard || targetCard === draggingCard || targetCard.parentElement !== grid) return;
+
+      const cards = Array.from(grid.querySelectorAll('.spatial-place-card[data-place-card-id]'));
+      const fromIdx = cards.indexOf(draggingCard);
+      const toIdx = cards.indexOf(targetCard);
+      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+      if (fromIdx < toIdx) {
+        grid.insertBefore(draggingCard, targetCard.nextSibling);
+      } else {
+        grid.insertBefore(draggingCard, targetCard);
       }
-    });
+      orderChanged = true;
+    };
+
+    const endHoldOrDrag = () => {
+      clearLpTimer();
+      if (!draggingCard) return;
+      draggingCard.classList.remove('is-dragging-card');
+      draggingCard = null;
+      suppressClickUntil = Date.now() + 350;
+
+      if (orderChanged) {
+        orderChanged = false;
+        const newOrder = Array.from(grid.querySelectorAll('.spatial-place-card[data-place-card-id]'))
+          .map((el) => el.getAttribute('data-place-card-id'))
+          .filter(Boolean);
+        store.storageOrder = newOrder;
+        store.storageConfigUpdatedAt = Date.now() + 2000;
+        Store.saveStore(store);
+        selectNewStorage(newSelectedStorage);
+        renderDetailStorageGrids();
+        showToast('✓ 已保存储物位置顺序');
+        triggerSilentAutoSync();
+      }
+    };
 
     grid.addEventListener('touchstart', (e) => {
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
       if (!card || e.touches.length !== 1) return;
-      startLp(card, e.touches[0].clientX, e.touches[0].clientY);
+      beginHold(card, e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
 
     grid.addEventListener('touchmove', (e) => {
-      if (!lpTimer || !e.touches.length) return;
-      if (Math.hypot(e.touches[0].clientX - startX, e.touches[0].clientY - startY) > 10) {
-        clearLp();
-      }
-    }, { passive: true });
+      if (!e.touches.length) return;
+      handleMove(e.touches[0].clientX, e.touches[0].clientY, e);
+    }, { passive: false });
 
-    grid.addEventListener('touchend', clearLp);
-    grid.addEventListener('touchcancel', clearLp);
+    grid.addEventListener('touchend', endHoldOrDrag);
+    grid.addEventListener('touchcancel', endHoldOrDrag);
 
     grid.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
       if (!card) return;
-      startLp(card, e.clientX, e.clientY);
+      beginHold(card, e.clientX, e.clientY);
     });
     window.addEventListener('mousemove', (e) => {
-      if (!lpTimer) return;
-      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 10) {
-        clearLp();
+      if (lpTimer || draggingCard) {
+        handleMove(e.clientX, e.clientY, e);
       }
     });
-    window.addEventListener('mouseup', clearLp);
+    window.addEventListener('mouseup', endHoldOrDrag);
 
     grid.addEventListener('contextmenu', (e) => {
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
-      if (!card) return;
-      e.preventDefault();
-      clearLp();
-      const placeId = card.getAttribute('data-place-card-id');
-      if (placeId && Date.now() >= lpFiredUntil) {
-        lpFiredUntil = Date.now() + 500;
-        openStorageEditModal(placeId);
-      }
+      if (card) e.preventDefault();
     });
 
     grid.addEventListener('click', (e) => {
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
       if (!card) return;
-      if (Date.now() < lpFiredUntil) {
+      if (Date.now() < suppressClickUntil) {
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -6500,56 +6550,7 @@ window.ShelfLifeApp = (function () {
 
   //自动修复早期因 R=254+3=257 位溢出变成青色边 (R=0, G>=232, B>=232) 的历史贴纸，还原为纯净白边
   function setupKeyboardAutoLift() {
-    const isTextInput = (el) => {
-      if (!el || !el.tagName) return false;
-      if (el.tagName === 'TEXTAREA') return true;
-      if (el.tagName !== 'INPUT') return false;
-      const tp = (el.type || 'text').toLowerCase();
-      return ['text', 'search', 'password', 'url', 'tel', 'email', 'number'].includes(tp);
-    };
-
-    document.addEventListener('focusin', (e) => {
-      if (isTextInput(e.target)) {
-        document.body.classList.add('kb-open');
-        setTimeout(() => {
-          try {
-            e.target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          } catch (err) {}
-        }, 120);
-      }
-    });
-
-    document.addEventListener('focusout', () => {
-      setTimeout(() => {
-        if (!isTextInput(document.activeElement)) {
-          document.body.classList.remove('kb-open');
-          document.documentElement.style.setProperty('--kb-height', '0px');
-        }
-      }, 120);
-    });
-
-    if (window.visualViewport) {
-      let maxH = window.visualViewport.height || window.innerHeight;
-      window.visualViewport.addEventListener('resize', () => {
-        const curH = window.visualViewport.height;
-        if (curH > maxH) maxH = curH;
-        const diff = Math.round(maxH - curH);
-        if (diff > 100) {
-          document.documentElement.style.setProperty('--kb-height', diff + 'px');
-          document.body.classList.add('kb-open');
-          if (isTextInput(document.activeElement)) {
-            setTimeout(() => {
-              try {
-                document.activeElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
-              } catch (err) {}
-            }, 50);
-          }
-        } else if (!isTextInput(document.activeElement)) {
-          document.documentElement.style.setProperty('--kb-height', '0px');
-          document.body.classList.remove('kb-open');
-        }
-      });
-    }
+    // 仅在软键盘真正升起后由原生层注入 --kb-height，不在点击瞬间改动 body class 或触发重排，确保输入框点击 100% 稳定聚焦
   }
 
   function init() {
@@ -6571,6 +6572,10 @@ window.ShelfLifeApp = (function () {
       }
     });
     window.addEventListener('focus', () => {
+      const act = document.activeElement;
+      if (act && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA' || act.tagName === 'SELECT')) return;
+      if (document.getElementById('storageEditModal') && document.getElementById('storageEditModal').classList.contains('open')) return;
+      if (document.getElementById('itemDetailModal') && document.getElementById('itemDetailModal').classList.contains('open')) return;
       triggerSilentAutoSync();
     });
   }

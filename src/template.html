@@ -231,7 +231,6 @@
 
       <div class="spatial-section-label">
         <span>储物位置</span>
-        <span style="font-size:11.5px;color:var(--text-muted);font-weight:500;">长按位置可编辑 · 点击 ➕ 新增</span>
       </div>
       <div id="spatialPlacesGrid" class="spatial-places-grid"></div>
 
@@ -244,15 +243,20 @@
     <!-- ===== 二级画面：点进某个具体储物位置后，展示该位置内的双列无框实物陈列 ===== -->
     <div id="boardPlaceDetailView" class="hidden">
       <div class="place-detail-header">
-        <button type="button" class="secondary-btn" style="height:34px;padding:0 11px;" onclick="window.ShelfLifeApp.exitStorageLocation()">
-          ‹ 返回位置
+        <button type="button" class="secondary-btn" style="height:34px;padding:0 10px;" onclick="window.ShelfLifeApp.exitStorageLocation()">
+          ‹ 返回
         </button>
         <div class="place-detail-title" id="activePlaceHeaderTitle">
           <span>储物位置</span>
         </div>
-        <button type="button" id="btnSnapToActivePlace" class="secondary-btn" style="height:34px;padding:0 11px;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.3);font-weight:600;" onclick="window.ShelfLifeApp.snapForActivePlace()">
-          + 拍入此格
-        </button>
+        <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+          <button type="button" id="btnEditActivePlace" class="secondary-btn hidden" style="height:34px;padding:0 10px;font-weight:600;color:var(--primary-dark);border-color:rgba(46,130,196,0.35);">
+            编辑
+          </button>
+          <button type="button" id="btnSnapToActivePlace" class="secondary-btn" style="height:34px;padding:0 10px;background:var(--primary-light);color:var(--primary-dark);border-color:rgba(46,130,196,0.3);font-weight:600;" onclick="window.ShelfLifeApp.snapForActivePlace()">
+            + 拍入
+          </button>
+        </div>
       </div>
 
       <!-- 格内短胶囊筛选（仅3项，绝不超长） -->

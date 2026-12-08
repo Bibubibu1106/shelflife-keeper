@@ -77,15 +77,22 @@ public class MainActivity extends Activity {
             public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                 float density = getResources().getDisplayMetrics().density;
                 if (density <= 0f) density = 1f;
-                insetTopDp = Math.round(insets.getSystemWindowInsetTop() / density);
+                int newTopDp = Math.round(insets.getSystemWindowInsetTop() / density);
                 int rawBotDp = Math.round(insets.getSystemWindowInsetBottom() / density);
+                int newBotDp = insetBotDp;
+                int newKbDp = 0;
                 if (rawBotDp <= 64) {
-                    insetBotDp = rawBotDp;
-                    kbHeightDp = 0;
+                    newBotDp = rawBotDp;
+                    newKbDp = 0;
                 } else {
-                    kbHeightDp = Math.max(0, rawBotDp - insetBotDp);
+                    newKbDp = Math.max(0, rawBotDp - insetBotDp);
                 }
-                injectSafeInsets();
+                if (newTopDp != insetTopDp || newBotDp != insetBotDp || newKbDp != kbHeightDp) {
+                    insetTopDp = newTopDp;
+                    insetBotDp = newBotDp;
+                    kbHeightDp = newKbDp;
+                    injectSafeInsets();
+                }
                 return insets;
             }
         });
@@ -182,8 +189,7 @@ public class MainActivity extends Activity {
         final String js = "document.documentElement.style.setProperty('--safe-top','" + insetTopDp + "px');"
             + "document.documentElement.style.setProperty('--safe-bot','" + insetBotDp + "px');"
             + "document.documentElement.style.setProperty('--kb-height','" + kbHeightDp + "px');"
-            + "if(document.body){document.body.classList.toggle('kb-open'," + (isKbOpen ? "true" : "false") + ");}"
-            + "if(" + (isKbOpen ? "true" : "false") + "&&document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA')){setTimeout(function(){try{document.activeElement.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){}},60);}";
+            + "if(document.body){document.body.classList.toggle('kb-open'," + (isKbOpen ? "true" : "false") + ");}";
         webView.post(new Runnable() {
             @Override
             public void run() {
@@ -266,14 +272,6 @@ public class MainActivity extends Activity {
         public void suppressTextSelection(int durationMs) {
             int ms = Math.max(200, Math.min(3000, durationMs));
             suppressActionModeUntil = System.currentTimeMillis() + ms;
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    if (webView != null) {
-                        webView.clearFocus();
-                    }
-                }
-            });
         }
 
         @JavascriptInterface

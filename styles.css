@@ -33,15 +33,6 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-input, textarea {
-  user-select: text;
-  -webkit-user-select: text;
-  -webkit-touch-callout: default;
 }
 
 html, body {
@@ -1090,7 +1081,7 @@ input[type="date"].date-input {
   padding: 12px;
 }
 
-/* ==================== 弹窗：后续点开物品 / 编辑储物位置 ==================== */
+/* ==================== 弹窗：后续点开物品 / 编辑储物位置（默认居上展示，点击输入框零跳变、不被键盘遮挡） ==================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1098,41 +1089,26 @@ input[type="date"].date-input {
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   display: none;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: center;
-  padding-bottom: var(--kb-height, 0px);
+  padding: calc(var(--safe-top) + 32px) 12px 16px;
   z-index: 200;
-  transition: padding-bottom 0.16s ease;
 }
 
 .modal-backdrop.open {
   display: flex;
 }
 
-body.kb-open .modal-backdrop {
-  align-items: flex-start;
-  padding-top: calc(var(--safe-top) + 12px);
-}
-
 .modal-sheet {
   width: 100%;
-  max-width: 520px;
-  max-height: calc(92dvh - var(--kb-height, 0px));
+  max-width: 500px;
+  max-height: calc(100dvh - var(--safe-top) - 48px);
   background: var(--paper-bg);
-  border-top-left-radius: 26px;
-  border-top-right-radius: 26px;
-  padding: 18px 16px calc(var(--safe-bot) + 24px);
+  border-radius: 24px;
+  padding: 18px 16px calc(var(--safe-bot) + var(--kb-height, 0px) + 22px);
   overflow-x: hidden;
   overflow-y: auto;
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
-  transition: max-height 0.16s ease, border-radius 0.16s ease;
-}
-
-body.kb-open .modal-sheet {
-  max-height: calc(100dvh - var(--kb-height, 260px) - var(--safe-top) - 20px);
-  border-radius: 24px;
-  margin: 0 10px;
-  padding-bottom: 18px;
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.22);
 }
 
 body.kb-open .floating-bottom-pill {
@@ -1163,6 +1139,8 @@ body.kb-open .capture-entry-sheet {
   font-size: 14px;
   flex-shrink: 0;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .detail-sticker-showcase {
@@ -1646,6 +1624,14 @@ body.kb-open .capture-entry-sheet {
   border-color: var(--primary);
 }
 
+.spatial-place-card.is-dragging-card {
+  transform: scale(1.04) !important;
+  border: 2px solid var(--primary) !important;
+  box-shadow: 0 14px 32px rgba(46, 130, 196, 0.28) !important;
+  z-index: 20;
+  opacity: 0.94;
+}
+
 .spatial-place-icon-circle {
   width: 56px;
   height: 56px;
@@ -1707,14 +1693,21 @@ body.kb-open .capture-entry-sheet {
 .place-detail-title {
   display: flex;
   align-items: center;
-  gap: 7px;
-  font-size: 15px;
+  justify-content: center;
+  gap: 5px;
+  font-size: 14.5px;
   font-weight: 700;
   color: var(--text-main);
+  flex: 1;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
+}
+.place-detail-title .place-title-txt {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 自定义储物位置图标选择器（无需选三大区归属） */
