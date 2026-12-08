@@ -15,6 +15,7 @@
 :root {
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bot: env(safe-area-inset-bottom, 0px);
+  --kb-height: 0px;
   /* 日式清爽晴空蓝（白磁 × 水浅葱 × 晴空蔚蓝） */
   --paper-bg: #F4F9FC;
   --paper-card: #FFFFFF;
@@ -1099,7 +1100,7 @@ input[type="date"].date-input {
   padding: 12px;
 }
 
-/* ==================== 弹窗：后续点开物品 ==================== */
+/* ==================== 弹窗：后续点开物品 / 编辑储物位置 ==================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1109,17 +1110,24 @@ input[type="date"].date-input {
   display: none;
   align-items: flex-end;
   justify-content: center;
+  padding-bottom: var(--kb-height, 0px);
   z-index: 200;
+  transition: padding-bottom 0.16s ease;
 }
 
 .modal-backdrop.open {
   display: flex;
 }
 
+body.kb-open .modal-backdrop {
+  align-items: flex-start;
+  padding-top: calc(var(--safe-top) + 12px);
+}
+
 .modal-sheet {
   width: 100%;
   max-width: 520px;
-  max-height: 92vh;
+  max-height: calc(92dvh - var(--kb-height, 0px));
   background: var(--paper-bg);
   border-top-left-radius: 26px;
   border-top-right-radius: 26px;
@@ -1127,6 +1135,25 @@ input[type="date"].date-input {
   overflow-x: hidden;
   overflow-y: auto;
   box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
+  transition: max-height 0.16s ease, border-radius 0.16s ease;
+}
+
+body.kb-open .modal-sheet {
+  max-height: calc(100dvh - var(--kb-height, 260px) - var(--safe-top) - 20px);
+  border-radius: 24px;
+  margin: 0 10px;
+  padding-bottom: 18px;
+}
+
+body.kb-open .floating-bottom-pill {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translate(-50%, 80px) !important;
+}
+
+body.kb-open .board-shell,
+body.kb-open .capture-entry-sheet {
+  padding-bottom: calc(var(--kb-height, 260px) + 90px);
 }
 
 .modal-header {
@@ -6479,10 +6506,64 @@ window.ShelfLifeApp = (function () {
   }
 
   //自动修复早期因 R=254+3=257 位溢出变成青色边 (R=0, G>=232, B>=232) 的历史贴纸，还原为纯净白边
+  function setupKeyboardAutoLift() {
+    const isTextInput = (el) => {
+      if (!el || !el.tagName) return false;
+      if (el.tagName === 'TEXTAREA') return true;
+      if (el.tagName !== 'INPUT') return false;
+      const tp = (el.type || 'text').toLowerCase();
+      return ['text', 'search', 'password', 'url', 'tel', 'email', 'number'].includes(tp);
+    };
+
+    document.addEventListener('focusin', (e) => {
+      if (isTextInput(e.target)) {
+        document.body.classList.add('kb-open');
+        setTimeout(() => {
+          try {
+            e.target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          } catch (err) {}
+        }, 120);
+      }
+    });
+
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (!isTextInput(document.activeElement)) {
+          document.body.classList.remove('kb-open');
+          document.documentElement.style.setProperty('--kb-height', '0px');
+        }
+      }, 120);
+    });
+
+    if (window.visualViewport) {
+      let maxH = window.visualViewport.height || window.innerHeight;
+      window.visualViewport.addEventListener('resize', () => {
+        const curH = window.visualViewport.height;
+        if (curH > maxH) maxH = curH;
+        const diff = Math.round(maxH - curH);
+        if (diff > 100) {
+          document.documentElement.style.setProperty('--kb-height', diff + 'px');
+          document.body.classList.add('kb-open');
+          if (isTextInput(document.activeElement)) {
+            setTimeout(() => {
+              try {
+                document.activeElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              } catch (err) {}
+            }, 50);
+          }
+        } else if (!isTextInput(document.activeElement)) {
+          document.documentElement.style.setProperty('--kb-height', '0px');
+          document.body.classList.remove('kb-open');
+        }
+      });
+    }
+  }
+
   function init() {
     initNewItemForm();
     bindStickerStageDrag();
     bindSpatialPlacesGridLongPress();
+    setupKeyboardAutoLift();
     repairCyanBorderStickers();
     initSettingsView();
     renderBoard();

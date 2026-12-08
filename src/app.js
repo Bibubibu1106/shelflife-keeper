@@ -2542,10 +2542,64 @@ window.ShelfLifeApp = (function () {
   }
 
   //自动修复早期因 R=254+3=257 位溢出变成青色边 (R=0, G>=232, B>=232) 的历史贴纸，还原为纯净白边
+  function setupKeyboardAutoLift() {
+    const isTextInput = (el) => {
+      if (!el || !el.tagName) return false;
+      if (el.tagName === 'TEXTAREA') return true;
+      if (el.tagName !== 'INPUT') return false;
+      const tp = (el.type || 'text').toLowerCase();
+      return ['text', 'search', 'password', 'url', 'tel', 'email', 'number'].includes(tp);
+    };
+
+    document.addEventListener('focusin', (e) => {
+      if (isTextInput(e.target)) {
+        document.body.classList.add('kb-open');
+        setTimeout(() => {
+          try {
+            e.target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          } catch (err) {}
+        }, 120);
+      }
+    });
+
+    document.addEventListener('focusout', () => {
+      setTimeout(() => {
+        if (!isTextInput(document.activeElement)) {
+          document.body.classList.remove('kb-open');
+          document.documentElement.style.setProperty('--kb-height', '0px');
+        }
+      }, 120);
+    });
+
+    if (window.visualViewport) {
+      let maxH = window.visualViewport.height || window.innerHeight;
+      window.visualViewport.addEventListener('resize', () => {
+        const curH = window.visualViewport.height;
+        if (curH > maxH) maxH = curH;
+        const diff = Math.round(maxH - curH);
+        if (diff > 100) {
+          document.documentElement.style.setProperty('--kb-height', diff + 'px');
+          document.body.classList.add('kb-open');
+          if (isTextInput(document.activeElement)) {
+            setTimeout(() => {
+              try {
+                document.activeElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
+              } catch (err) {}
+            }, 50);
+          }
+        } else if (!isTextInput(document.activeElement)) {
+          document.documentElement.style.setProperty('--kb-height', '0px');
+          document.body.classList.remove('kb-open');
+        }
+      });
+    }
+  }
+
   function init() {
     initNewItemForm();
     bindStickerStageDrag();
     bindSpatialPlacesGridLongPress();
+    setupKeyboardAutoLift();
     repairCyanBorderStickers();
     initSettingsView();
     renderBoard();
