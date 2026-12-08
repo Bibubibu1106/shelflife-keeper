@@ -2460,22 +2460,14 @@ window.ShelfLifeApp = (function () {
   }
 
   function applyTheme() {
-    const isDark = settings.theme === 'dark';
-    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-    const icon = document.getElementById('themeBtnIcon');
-    if (icon) {
-      icon.innerHTML = isDark
-        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
-        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
-    }
+    settings.theme = 'light';
+    document.documentElement.setAttribute('data-theme', 'light');
     if (window.AndroidBridge && typeof window.AndroidBridge.setStatusBarDark === 'function') {
-      window.AndroidBridge.setStatusBarDark(isDark || currentTab === 'camera');
+      window.AndroidBridge.setStatusBarDark(currentTab === 'camera');
     }
   }
 
   function toggleTheme() {
-    settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
-    Store.saveSettings(settings);
     applyTheme();
   }
 

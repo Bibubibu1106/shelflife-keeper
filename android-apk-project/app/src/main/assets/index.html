@@ -562,7 +562,9 @@ html, body {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 
 .board-brand img {
@@ -574,11 +576,13 @@ html, body {
 }
 
 .board-title {
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 700;
   color: var(--text-main);
-  letter-spacing: 0.8px;
+  letter-spacing: 0.4px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .board-sub {
@@ -1949,9 +1953,6 @@ body.kb-open .capture-entry-sheet {
         <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.quickCloudSync()">
           <span class="svg-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></span>
           <span id="quickSyncBtnLabel">同步</span>
-        </button>
-        <button type="button" class="secondary-btn" onclick="window.ShelfLifeApp.toggleTheme()" aria-label="深浅色切换">
-          <span id="themeBtnIcon" class="svg-ico"></span>
         </button>
       </div>
     </header>
@@ -6424,22 +6425,14 @@ window.ShelfLifeApp = (function () {
   }
 
   function applyTheme() {
-    const isDark = settings.theme === 'dark';
-    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-    const icon = document.getElementById('themeBtnIcon');
-    if (icon) {
-      icon.innerHTML = isDark
-        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
-        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
-    }
+    settings.theme = 'light';
+    document.documentElement.setAttribute('data-theme', 'light');
     if (window.AndroidBridge && typeof window.AndroidBridge.setStatusBarDark === 'function') {
-      window.AndroidBridge.setStatusBarDark(isDark || currentTab === 'camera');
+      window.AndroidBridge.setStatusBarDark(currentTab === 'camera');
     }
   }
 
   function toggleTheme() {
-    settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
-    Store.saveSettings(settings);
     applyTheme();
   }
 
