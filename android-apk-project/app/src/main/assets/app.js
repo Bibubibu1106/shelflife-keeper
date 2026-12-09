@@ -1985,7 +1985,7 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
-  // 保鲜库储物位置宫格：点击进入该储物位置；长按激活摇摆提示 + 悬浮跟手拖拽 + FLIP 丝滑补间换位动画
+  // 保鲜库储物位置宫格：点击进入该储物位置；长按激活 60fps 硬件加速内缩跟手拖拽 + 几何槽位命中 + 纯 GPU FLIP 丝滑换位
   function bindSpatialPlacesGridLongPress() {
     const grid = document.getElementById('spatialPlacesGrid');
     if (!grid || grid._longPressBound) return;
@@ -1994,6 +1994,8 @@ window.ShelfLifeApp = (function () {
     let lpTimer = null;
     let draggingCard = null;
     let dragAvatar = null;
+    let slotCenters = [];
+    let currentSlotIdx = -1;
     let baseLeft = 0;
     let baseTop = 0;
     let grabOffsetX = 0;
@@ -2002,7 +2004,6 @@ window.ShelfLifeApp = (function () {
     let suppressClickUntil = 0;
     let startX = 0;
     let startY = 0;
-    let lastSwapTime = 0;
 
     const clearLpTimer = () => {
       if (lpTimer) {
@@ -2018,6 +2019,20 @@ window.ShelfLifeApp = (function () {
       dragAvatar = null;
     };
 
+    const cacheSlotGeometry = () => {
+      const cards = Array.from(grid.querySelectorAll('.spatial-place-card[data-place-card-id]'));
+      slotCenters = cards.map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          cx: r.left + r.width * 0.5,
+          cy: r.top + r.height * 0.5,
+          rx: r.width * 0.35,
+          ry: r.height * 0.35
+        };
+      });
+      currentSlotIdx = cards.indexOf(draggingCard);
+    };
+
     const beginHold = (card, cx, cy) => {
       clearLpTimer();
       startX = cx;
@@ -2030,40 +2045,41 @@ window.ShelfLifeApp = (function () {
         suppressClickUntil = Date.now() + 650;
         clearBrowserTextSelection();
 
+        // 预先缓存所有槽位的几何中心，拖动过程中 0 DOM 查询、0 抖动
+        cacheSlotGeometry();
+
         const rect = card.getBoundingClientRect();
         baseLeft = rect.left;
         baseTop = rect.top;
         grabOffsetX = cx - rect.left;
         grabOffsetY = cy - rect.top;
 
-        // 创建跟手克隆卡片：长按选中瞬间明显缩小至 0.80x（带弹性回弹 1 -> 0.74 -> 0.80），视野通透且反馈强烈
-        dragAvatar = card.cloneNode(true);
-        dragAvatar.removeAttribute('data-place-card-id');
-        dragAvatar.className = 'spatial-place-card drag-floating-avatar';
+        // 双层分离架构：外层 wrap 专门负责 0 延迟 translate3d 跟手，内层 inner 专门负责 0.80x 弹性内缩动画，两者互不抢占 transform
+        dragAvatar = document.createElement('div');
+        dragAvatar.className = 'drag-floating-wrap';
         dragAvatar.style.left = rect.left + 'px';
         dragAvatar.style.top = rect.top + 'px';
         dragAvatar.style.width = rect.width + 'px';
         dragAvatar.style.height = rect.height + 'px';
-        dragAvatar.style.transform = 'translate3d(0px, 0px, 0) scale(0.80)';
-        document.body.appendChild(dragAvatar);
-        if (typeof dragAvatar.animate === 'function') {
-          try {
-            dragAvatar.animate([
-              { transform: 'translate3d(0px, 0px, 0) scale(1)' },
-              { transform: 'translate3d(0px, 0px, 0) scale(0.73)' },
-              { transform: 'translate3d(0px, 0px, 0) scale(0.80)' }
-            ], { duration: 240, easing: 'cubic-bezier(0.22, 1.4, 0.36, 1)' });
-          } catch (e) {}
-        }
+        dragAvatar.style.transform = 'translate3d(0px, 0px, 0)';
 
-        // 原位变为缩小的虚线占位槽，其余卡片同步微缩摇摆
+        const innerClone = card.cloneNode(true);
+        innerClone.removeAttribute('data-place-card-id');
+        innerClone.className = 'spatial-place-card drag-floating-inner';
+        dragAvatar.appendChild(innerClone);
+        document.body.appendChild(dragAvatar);
+
+        // 强制触发一次回流后立即加上 is-shrunk，内层卡片 Q 弹内缩至 0.80x，同时外层可立即 0 延迟跟手移动
+        void dragAvatar.offsetWidth;
+        dragAvatar.classList.add('is-shrunk');
+
         card.classList.add('is-drag-placeholder');
         grid.classList.add('is-sorting-mode');
 
         if (navigator.vibrate) {
-          try { navigator.vibrate(24); } catch (e) {}
+          try { navigator.vibrate(20); } catch (e) {}
         }
-      }, 240);
+      }, 200);
     };
 
     const handleMove = (cx, cy, ev) => {
@@ -2075,70 +2091,58 @@ window.ShelfLifeApp = (function () {
       if (ev && ev.cancelable) ev.preventDefault();
       suppressClickUntil = Date.now() + 650;
 
+      // 1. 外层纯 GPU translate3d 跟手更新（与内层 scale 完全解耦，0 延迟、0 冲突）
       const dx = (cx - grabOffsetX) - baseLeft;
       const dy = (cy - grabOffsetY) - baseTop;
-      dragAvatar.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(0.80)`;
+      dragAvatar.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
 
-      // 节流检测跨格交换并触发 FLIP 平滑位移补间动画
-      const now = Date.now();
-      if (now - lastSwapTime < 90) return;
-
-      const elUnder = document.elementFromPoint(cx, cy);
-      if (!elUnder) return;
-      const targetCard = elUnder.closest('.spatial-place-card[data-place-card-id]');
-      if (!targetCard || targetCard === draggingCard || targetCard.parentElement !== grid) return;
+      // 2. 纯数学几何命中检测（不调 elementFromPoint，不与正在动画的卡片发生乒乓抖动）
+      let targetIdx = -1;
+      for (let i = 0; i < slotCenters.length; i++) {
+        const s = slotCenters[i];
+        if (Math.abs(cx - s.cx) <= s.rx && Math.abs(cy - s.cy) <= s.ry) {
+          targetIdx = i;
+          break;
+        }
+      }
+      if (targetIdx === -1 || targetIdx === currentSlotIdx) return;
 
       const cards = Array.from(grid.querySelectorAll('.spatial-place-card[data-place-card-id]'));
-      const fromIdx = cards.indexOf(draggingCard);
-      const toIdx = cards.indexOf(targetCard);
-      if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+      const targetCard = cards[targetIdx];
+      if (!targetCard || targetCard === draggingCard) return;
 
-      // 1. First: 记录交换前所有卡片（含虚线占位槽）的坐标
-      const allChildren = Array.from(grid.children);
-      const firstRects = new Map();
-      allChildren.forEach((el) => {
-        firstRects.set(el, el.getBoundingClientRect());
+      // 3. First: 记录交换前每个兄弟卡片在屏幕上的真实位置
+      const siblings = cards.filter((el) => el !== draggingCard);
+      const firstMap = new Map();
+      siblings.forEach((el) => {
+        firstMap.set(el, el.getBoundingClientRect());
       });
 
-      // 2. 执行 DOM 顺序交换
-      if (fromIdx < toIdx) {
+      // 4. Last: 执行 DOM 顺序移动
+      if (currentSlotIdx < targetIdx) {
         grid.insertBefore(draggingCard, targetCard.nextSibling);
       } else {
         grid.insertBefore(draggingCard, targetCard);
       }
+      currentSlotIdx = targetIdx;
       orderChanged = true;
-      lastSwapTime = now;
       if (navigator.vibrate) {
-        try { navigator.vibrate(10); } catch (e) {}
+        try { navigator.vibrate(8); } catch (e) {}
       }
 
-      // 3. Last + Invert + Play: 使用 composite:'add' 让被挤开的卡片与占位槽沿着柔顺弹簧曲线滑入新位置
-      firstRects.forEach((oldRect, el) => {
+      // 5. Invert & Play: 纯 CSS 硬件合成器过渡，零卡顿滑入新槽位
+      siblings.forEach((el) => {
+        const oldRect = firstMap.get(el);
         const newRect = el.getBoundingClientRect();
         const deltaX = oldRect.left - newRect.left;
         const deltaY = oldRect.top - newRect.top;
-        if ((Math.abs(deltaX) > 1 || Math.abs(deltaY) > 1) && typeof el.animate === 'function') {
-          try {
-            el.animate([
-              { transform: `translate3d(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px, 0)` },
-              { transform: 'translate3d(0px, 0px, 0)' }
-            ], {
-              duration: 340,
-              easing: 'cubic-bezier(0.20, 1.05, 0.28, 1)',
-              composite: 'add'
-            });
-          } catch (e) {
-            try {
-              el.animate([
-                { transform: `translate3d(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px, 0) scale(0.92)` },
-                { transform: 'translate3d(0px, 0px, 0) scale(0.92)' }
-              ], {
-                duration: 340,
-                easing: 'cubic-bezier(0.20, 1.05, 0.28, 1)'
-              });
-            } catch (e2) {}
-          }
-        }
+        if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) return;
+
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px, 0) scale(0.91)`;
+        void el.offsetWidth;
+        el.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+        el.style.transform = 'translate3d(0px, 0px, 0) scale(0.91)';
       });
     };
 
@@ -2150,19 +2154,26 @@ window.ShelfLifeApp = (function () {
       draggingCard = null;
       dragAvatar = null;
       grid.classList.remove('is-sorting-mode');
-      suppressClickUntil = Date.now() + 380;
+      suppressClickUntil = Date.now() + 360;
 
-      // 松手时让缩小的悬浮卡片从 0.80x 放大回 1.0x 并磁吸落入槽位
+      // 清理兄弟卡片上的内联过渡属性
+      grid.querySelectorAll('.spatial-place-card[data-place-card-id]').forEach((el) => {
+        el.style.transition = '';
+        el.style.transform = '';
+      });
+
+      // 松手时：外层滑入目标槽位，内层移除 is-shrunk 顺滑放大回 1.0x
       if (avatarRef) {
         const slotRect = cardRef.getBoundingClientRect();
         const targetDx = slotRect.left - baseLeft;
         const targetDy = slotRect.top - baseTop;
-        avatarRef.style.transition = 'transform 0.26s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.24s ease';
-        avatarRef.style.transform = `translate3d(${targetDx.toFixed(1)}px, ${targetDy.toFixed(1)}px, 0) scale(1)`;
+        avatarRef.style.setProperty('transition', 'transform 0.20s cubic-bezier(0.22, 1, 0.36, 1)', 'important');
+        avatarRef.style.transform = `translate3d(${targetDx.toFixed(1)}px, ${targetDy.toFixed(1)}px, 0)`;
+        avatarRef.classList.remove('is-shrunk');
         setTimeout(() => {
           cardRef.classList.remove('is-drag-placeholder');
           if (avatarRef.parentNode) avatarRef.parentNode.removeChild(avatarRef);
-        }, 250);
+        }, 205);
       } else {
         cardRef.classList.remove('is-drag-placeholder');
       }
@@ -2200,7 +2211,11 @@ window.ShelfLifeApp = (function () {
       if (e.button !== 0) return;
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
       if (!card) return;
+      e.preventDefault();
       beginHold(card, e.clientX, e.clientY);
+    });
+    grid.addEventListener('dragstart', (e) => {
+      e.preventDefault();
     });
     window.addEventListener('mousemove', (e) => {
       if (lpTimer || draggingCard) {
