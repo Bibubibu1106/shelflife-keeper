@@ -1620,16 +1620,44 @@ body.kb-open .capture-entry-sheet {
 }
 
 .spatial-place-card:active {
-  transform: scale(0.96);
+  transform: scale(0.95);
   border-color: var(--primary);
 }
 
-.spatial-place-card.is-dragging-card {
-  transform: scale(1.04) !important;
-  border: 2px solid var(--primary) !important;
-  box-shadow: 0 14px 32px rgba(46, 130, 196, 0.28) !important;
-  z-index: 20;
-  opacity: 0.94;
+@keyframes placeCardSortPulse {
+  0%   { transform: scale(0.92) rotate(-1.8deg); }
+  50%  { transform: scale(0.90) rotate(1.8deg); }
+  100% { transform: scale(0.92) rotate(-1.8deg); }
+}
+
+.spatial-places-grid.is-sorting-mode .spatial-place-card[data-place-card-id]:not(.is-drag-placeholder) {
+  animation: placeCardSortPulse 0.34s ease-in-out infinite;
+  border-color: rgba(46, 130, 196, 0.55);
+  box-shadow: 0 8px 22px rgba(46, 130, 196, 0.12);
+}
+
+.spatial-places-grid.is-sorting-mode .spatial-place-card[data-place-card-id]:nth-child(even):not(.is-drag-placeholder) {
+  animation-delay: -0.17s;
+}
+
+.spatial-place-card.is-drag-placeholder {
+  opacity: 0.45 !important;
+  border: 2.5px dashed var(--primary) !important;
+  background: var(--primary-light) !important;
+  box-shadow: inset 0 2px 10px rgba(46, 130, 196, 0.14) !important;
+  transform: scale(0.84) !important;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+}
+
+.spatial-place-card.drag-floating-avatar {
+  position: fixed !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+  z-index: 999 !important;
+  border: 2.5px solid var(--primary) !important;
+  background: #EBF5FD !important;
+  box-shadow: 0 22px 44px rgba(27, 48, 66, 0.30), 0 0 0 4px rgba(46, 130, 196, 0.18) !important;
+  will-change: transform, left, top;
 }
 
 .spatial-place-icon-circle {
