@@ -35,6 +35,41 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+body,
+#view-camera,
+#view-camera *,
+#view-board,
+#boardSpatialHome,
+#boardSpatialHome *,
+.board-top-bar,
+.board-top-bar *,
+.spatial-places-grid,
+.spatial-places-grid *,
+.spatial-place-card,
+.spatial-place-card *,
+.spatial-summary-grid,
+.spatial-summary-grid *,
+.floating-bottom-pill,
+.floating-bottom-pill * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+.modal-backdrop,
+.modal-sheet,
+.form-group {
+  -webkit-user-select: auto !important;
+  user-select: auto !important;
+}
+
+input,
+textarea {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -79,11 +114,11 @@ html, body {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   z-index: 1;
   opacity: 0;
   transition: opacity 0.22s ease;
-  background: transparent;
+  background: #141413;
 }
 .camera-video-layer.stream-ready {
   opacity: 1;

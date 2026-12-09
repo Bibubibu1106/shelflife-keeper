@@ -23,7 +23,7 @@ window.ShelfLifeApp = (function () {
 
   let currentStickerDataUrl = '';
   let cutoutEnabled = settings.autoCutout !== false;
-  let zoomScale = 1.15;
+  let zoomScale = 1.0;
   let cutoutTolerance = Number(settings.cutoutTolerance) || 38;
   let panX = 0;
   let panY = 0;
@@ -252,11 +252,22 @@ window.ShelfLifeApp = (function () {
         videoStream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 960 }
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
           },
           audio: false
         });
+        // 若设备镜头支持硬件变焦，显式锁定为 1.0x 原生主摄视角，防止部分机型默认轻微数码裁切放大
+        try {
+          const vTrack = videoStream.getVideoTracks()[0];
+          if (vTrack && typeof vTrack.getCapabilities === 'function') {
+            const caps = vTrack.getCapabilities();
+            if (caps && caps.zoom) {
+              const targetZoom = Math.max(caps.zoom.min || 1, Math.min(1, caps.zoom.max || 1));
+              await vTrack.applyConstraints({ advanced: [{ zoom: targetZoom }] });
+            }
+          }
+        } catch (zErr) {}
         video.srcObject = videoStream;
         await video.play().catch(() => {});
         markVideoReady();
@@ -371,9 +382,11 @@ window.ShelfLifeApp = (function () {
 
     panX = 0;
     panY = 0;
-    zoomScale = 1.15;
+    zoomScale = 1.0;
     const zoomSlider = document.getElementById('sliderZoom');
-    if (zoomSlider) zoomSlider.value = '1.15';
+    if (zoomSlider) zoomSlider.value = '1.00';
+    const zoomTxt = document.getElementById('zoomValText');
+    if (zoomTxt) zoomTxt.textContent = '1.00x';
     resetManualMask();
 
     renderCutoutSticker(false, true);
@@ -440,7 +453,7 @@ window.ShelfLifeApp = (function () {
   }
 
   function onTuneChange() {
-    const z = parseFloat(document.getElementById('sliderZoom').value) || 1.15;
+    const z = parseFloat(document.getElementById('sliderZoom').value) || 1.0;
     const t = parseInt(document.getElementById('sliderTolerance').value, 10) || 38;
     zoomScale = z;
     cutoutTolerance = t;
@@ -471,7 +484,7 @@ window.ShelfLifeApp = (function () {
 
       const srcW = rawCapturedCanvas.width;
       const srcH = rawCapturedCanvas.height;
-      const baseCrop = Math.min(srcW, srcH) * 0.80;
+      const baseCrop = Math.min(srcW, srcH) * 0.88;
       const cropSize = Math.max(60, baseCrop / zoomScale);
 
       const cx = srcW / 2 - (panX / 120) * (srcW * 0.35);
@@ -2178,6 +2191,20 @@ window.ShelfLifeApp = (function () {
         isSettling = false;
       }, 225);
     };
+
+    const homeWrap = document.getElementById('boardSpatialHome');
+    if (homeWrap) {
+      homeWrap.addEventListener('selectstart', (e) => {
+        e.preventDefault();
+      });
+      homeWrap.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+      });
+    }
+
+    grid.addEventListener('selectstart', (e) => {
+      e.preventDefault();
+    });
 
     grid.addEventListener('touchstart', (e) => {
       const card = e.target.closest('.spatial-place-card[data-place-card-id]');
