@@ -1620,53 +1620,32 @@ body.kb-open .capture-entry-sheet {
 }
 
 .spatial-place-card:active {
-  transform: scale(0.96);
-  border-color: var(--primary);
+  transform: scale(0.97);
 }
 
-.spatial-places-grid.is-sorting-mode .spatial-place-card[data-place-card-id]:not(.is-drag-placeholder) {
-  transform: scale(0.91);
-  border-color: rgba(46, 130, 196, 0.52);
-  box-shadow: 0 6px 16px rgba(46, 130, 196, 0.10);
+body.is-dragging-lock {
+  overflow: hidden !important;
+  touch-action: none !important;
+  overscroll-behavior: none !important;
+}
+
+.spatial-places-grid.is-sorting-mode {
+  touch-action: none !important;
+}
+
+.spatial-place-card.is-drag-active {
+  z-index: 60 !important;
+  border: 2px solid var(--primary) !important;
+  background: #F0F7FE !important;
+  box-shadow: 0 18px 36px rgba(27, 48, 66, 0.20), 0 4px 12px rgba(46, 130, 196, 0.18) !important;
+  transition: box-shadow 0.2s ease, background-color 0.2s ease !important;
   will-change: transform;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-.spatial-place-card.is-drag-placeholder {
-  opacity: 0.35 !important;
-  border: 2px dashed var(--primary) !important;
-  background: var(--primary-light) !important;
-  box-shadow: none !important;
-  transform: scale(0.84) !important;
-  will-change: transform;
-}
-
-.drag-floating-wrap {
-  position: fixed !important;
-  margin: 0 !important;
   pointer-events: none !important;
-  z-index: 999 !important;
-  transition: none !important;
-  will-change: transform;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
 }
 
-.drag-floating-wrap .drag-floating-inner {
-  width: 100% !important;
-  height: 100% !important;
-  margin: 0 !important;
-  border: 2.5px solid var(--primary) !important;
-  background: #EBF5FD !important;
-  box-shadow: 0 14px 28px rgba(27, 48, 66, 0.22), 0 0 0 3px rgba(46, 130, 196, 0.16) !important;
-  transform: scale(1);
-  transition: transform 0.22s cubic-bezier(0.22, 1.35, 0.36, 1) !important;
+.spatial-place-card.is-drag-sibling {
+  transition: transform 0.26s cubic-bezier(0.2, 0, 0, 1) !important;
   will-change: transform;
-}
-
-.drag-floating-wrap.is-shrunk .drag-floating-inner {
-  transform: scale(0.80) !important;
 }
 
 .spatial-place-icon-circle {

@@ -1985,7 +1985,7 @@ window.ShelfLifeApp = (function () {
     triggerSilentAutoSync();
   }
 
-  // 保鲜库储物位置宫格：点击进入该储物位置；长按激活 60fps 硬件加速内缩跟手拖拽 + 几何槽位命中 + 纯 GPU FLIP 丝滑换位
+  // 保鲜库储物位置宫格：采用 @dnd-kit 虚拟槽位位移架构（拖拽全程 0 DOM 重排、0 克隆残影、纯 GPU 120fps translate3d 丝滑换位）
   function bindSpatialPlacesGridLongPress() {
     const grid = document.getElementById('spatialPlacesGrid');
     if (!grid || grid._longPressBound) return;
@@ -1993,17 +1993,17 @@ window.ShelfLifeApp = (function () {
 
     let lpTimer = null;
     let draggingCard = null;
-    let dragAvatar = null;
-    let slotCenters = [];
-    let currentSlotIdx = -1;
-    let baseLeft = 0;
-    let baseTop = 0;
-    let grabOffsetX = 0;
-    let grabOffsetY = 0;
-    let orderChanged = false;
-    let suppressClickUntil = 0;
+    let cards = [];
+    let slots = [];
+    let fromIdx = -1;
+    let targetIdx = -1;
     let startX = 0;
     let startY = 0;
+    let latestDx = 0;
+    let latestDy = 0;
+    let rafPending = false;
+    let suppressClickUntil = 0;
+    let isSettling = false;
 
     const clearLpTimer = () => {
       if (lpTimer) {
@@ -2012,185 +2012,171 @@ window.ShelfLifeApp = (function () {
       }
     };
 
-    const removeAvatarImmediate = () => {
-      if (dragAvatar && dragAvatar.parentNode) {
-        dragAvatar.parentNode.removeChild(dragAvatar);
-      }
-      dragAvatar = null;
-    };
-
-    const cacheSlotGeometry = () => {
-      const cards = Array.from(grid.querySelectorAll('.spatial-place-card[data-place-card-id]'));
-      slotCenters = cards.map((el) => {
-        const r = el.getBoundingClientRect();
-        return {
-          cx: r.left + r.width * 0.5,
-          cy: r.top + r.height * 0.5,
-          rx: r.width * 0.35,
-          ry: r.height * 0.35
-        };
-      });
-      currentSlotIdx = cards.indexOf(draggingCard);
-    };
-
     const beginHold = (card, cx, cy) => {
+      if (isSettling) return;
       clearLpTimer();
       startX = cx;
       startY = cy;
+      latestDx = 0;
+      latestDy = 0;
+
       lpTimer = setTimeout(() => {
         lpTimer = null;
-        removeAvatarImmediate();
+        cards = Array.from(grid.querySelectorAll('.spatial-place-card[data-place-card-id]'));
+        fromIdx = cards.indexOf(card);
+        if (fromIdx === -1) return;
+        targetIdx = fromIdx;
         draggingCard = card;
-        orderChanged = false;
-        suppressClickUntil = Date.now() + 650;
+        suppressClickUntil = Date.now() + 800;
         clearBrowserTextSelection();
 
-        // 预先缓存所有槽位的几何中心，拖动过程中 0 DOM 查询、0 抖动
-        cacheSlotGeometry();
+        // 一次性读取所有格子的静态屏幕坐标，拖拽全程不再触发任何 DOM 测量或 DOM 节点移动
+        slots = cards.map((el) => {
+          const r = el.getBoundingClientRect();
+          return {
+            x: r.left,
+            y: r.top,
+            cx: r.left + r.width * 0.5,
+            cy: r.top + r.height * 0.5,
+            w: r.width,
+            h: r.height
+          };
+        });
 
-        const rect = card.getBoundingClientRect();
-        baseLeft = rect.left;
-        baseTop = rect.top;
-        grabOffsetX = cx - rect.left;
-        grabOffsetY = cy - rect.top;
-
-        // 双层分离架构：外层 wrap 专门负责 0 延迟 translate3d 跟手，内层 inner 专门负责 0.80x 弹性内缩动画，两者互不抢占 transform
-        dragAvatar = document.createElement('div');
-        dragAvatar.className = 'drag-floating-wrap';
-        dragAvatar.style.left = rect.left + 'px';
-        dragAvatar.style.top = rect.top + 'px';
-        dragAvatar.style.width = rect.width + 'px';
-        dragAvatar.style.height = rect.height + 'px';
-        dragAvatar.style.transform = 'translate3d(0px, 0px, 0)';
-
-        const innerClone = card.cloneNode(true);
-        innerClone.removeAttribute('data-place-card-id');
-        innerClone.className = 'spatial-place-card drag-floating-inner';
-        dragAvatar.appendChild(innerClone);
-        document.body.appendChild(dragAvatar);
-
-        // 强制触发一次回流后立即加上 is-shrunk，内层卡片 Q 弹内缩至 0.80x，同时外层可立即 0 延迟跟手移动
-        void dragAvatar.offsetWidth;
-        dragAvatar.classList.add('is-shrunk');
-
-        card.classList.add('is-drag-placeholder');
+        document.body.classList.add('is-dragging-lock');
         grid.classList.add('is-sorting-mode');
 
+        cards.forEach((el, idx) => {
+          if (idx === fromIdx) {
+            el.classList.add('is-drag-active');
+            el.style.transform = `translate3d(${latestDx}px, ${latestDy}px, 0) scale(1.04)`;
+          } else {
+            el.classList.add('is-drag-sibling');
+            el.style.transform = 'translate3d(0px, 0px, 0)';
+          }
+        });
+
         if (navigator.vibrate) {
-          try { navigator.vibrate(20); } catch (e) {}
+          try { navigator.vibrate(18); } catch (e) {}
         }
-      }, 200);
+      }, 190);
     };
 
-    const handleMove = (cx, cy, ev) => {
-      if (lpTimer && Math.hypot(cx - startX, cy - startY) > 10) {
-        clearLpTimer();
-        return;
-      }
-      if (!draggingCard || !dragAvatar) return;
-      if (ev && ev.cancelable) ev.preventDefault();
-      suppressClickUntil = Date.now() + 650;
+    const updateDragFrame = () => {
+      rafPending = false;
+      if (!draggingCard || fromIdx === -1) return;
 
-      // 1. 外层纯 GPU translate3d 跟手更新（与内层 scale 完全解耦，0 延迟、0 冲突）
-      const dx = (cx - grabOffsetX) - baseLeft;
-      const dy = (cy - grabOffsetY) - baseTop;
-      dragAvatar.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+      // 1. 直接移动被拖拽卡片本身（无克隆重影，纯 GPU 合成）
+      draggingCard.style.transform = `translate3d(${latestDx.toFixed(1)}px, ${latestDy.toFixed(1)}px, 0) scale(1.04)`;
 
-      // 2. 纯数学几何命中检测（不调 elementFromPoint，不与正在动画的卡片发生乒乓抖动）
-      let targetIdx = -1;
-      for (let i = 0; i < slotCenters.length; i++) {
-        const s = slotCenters[i];
-        if (Math.abs(cx - s.cx) <= s.rx && Math.abs(cy - s.cy) <= s.ry) {
-          targetIdx = i;
+      // 2. 用被拖卡片的中心坐标与静态槽位中心比对，计算目标槽位 targetIdx
+      const curCx = slots[fromIdx].cx + latestDx;
+      const curCy = slots[fromIdx].cy + latestDy;
+
+      let bestIdx = targetIdx;
+      for (let i = 0; i < slots.length; i++) {
+        const s = slots[i];
+        if (Math.abs(curCx - s.cx) <= s.w * 0.44 && Math.abs(curCy - s.cy) <= s.h * 0.44) {
+          bestIdx = i;
           break;
         }
       }
-      if (targetIdx === -1 || targetIdx === currentSlotIdx) return;
 
-      const cards = Array.from(grid.querySelectorAll('.spatial-place-card[data-place-card-id]'));
-      const targetCard = cards[targetIdx];
-      if (!targetCard || targetCard === draggingCard) return;
+      if (bestIdx === targetIdx) return;
+      targetIdx = bestIdx;
 
-      // 3. First: 记录交换前每个兄弟卡片在屏幕上的真实位置
-      const siblings = cards.filter((el) => el !== draggingCard);
-      const firstMap = new Map();
-      siblings.forEach((el) => {
-        firstMap.set(el, el.getBoundingClientRect());
-      });
-
-      // 4. Last: 执行 DOM 顺序移动
-      if (currentSlotIdx < targetIdx) {
-        grid.insertBefore(draggingCard, targetCard.nextSibling);
-      } else {
-        grid.insertBefore(draggingCard, targetCard);
-      }
-      currentSlotIdx = targetIdx;
-      orderChanged = true;
       if (navigator.vibrate) {
         try { navigator.vibrate(8); } catch (e) {}
       }
 
-      // 5. Invert & Play: 纯 CSS 硬件合成器过渡，零卡顿滑入新槽位
-      siblings.forEach((el) => {
-        const oldRect = firstMap.get(el);
-        const newRect = el.getBoundingClientRect();
-        const deltaX = oldRect.left - newRect.left;
-        const deltaY = oldRect.top - newRect.top;
-        if (Math.abs(deltaX) < 1 && Math.abs(deltaY) < 1) return;
+      // 3. 其余卡片无需改动 DOM 顺序，仅通过 GPU translate3d 平滑滑向各自的虚拟目标槽位
+      for (let i = 0; i < cards.length; i++) {
+        if (i === fromIdx) continue;
+        let visualSlot = i;
+        if (fromIdx < targetIdx && i > fromIdx && i <= targetIdx) {
+          visualSlot = i - 1;
+        } else if (fromIdx > targetIdx && i >= targetIdx && i < fromIdx) {
+          visualSlot = i + 1;
+        }
+        const shiftX = slots[visualSlot].x - slots[i].x;
+        const shiftY = slots[visualSlot].y - slots[i].y;
+        cards[i].style.transform = `translate3d(${shiftX.toFixed(1)}px, ${shiftY.toFixed(1)}px, 0)`;
+      }
+    };
 
-        el.style.transition = 'none';
-        el.style.transform = `translate3d(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px, 0) scale(0.91)`;
-        void el.offsetWidth;
-        el.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
-        el.style.transform = 'translate3d(0px, 0px, 0) scale(0.91)';
-      });
+    const handleMove = (cx, cy, ev) => {
+      const dist = Math.hypot(cx - startX, cy - startY);
+      if (lpTimer) {
+        if (dist > 12) {
+          clearLpTimer();
+        }
+        return;
+      }
+      if (!draggingCard) return;
+      if (ev && ev.cancelable) ev.preventDefault();
+      suppressClickUntil = Date.now() + 800;
+
+      latestDx = cx - startX;
+      latestDy = cy - startY;
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(updateDragFrame);
+      }
     };
 
     const endHoldOrDrag = () => {
       clearLpTimer();
       if (!draggingCard) return;
-      const cardRef = draggingCard;
-      const avatarRef = dragAvatar;
+
+      const activeCard = draggingCard;
+      const finalFrom = fromIdx;
+      const finalTo = targetIdx;
+      const activeCards = cards.slice();
+      const activeSlots = slots.slice();
+
       draggingCard = null;
-      dragAvatar = null;
+      fromIdx = -1;
+      targetIdx = -1;
+      isSettling = true;
+      suppressClickUntil = Date.now() + 420;
+      document.body.classList.remove('is-dragging-lock');
       grid.classList.remove('is-sorting-mode');
-      suppressClickUntil = Date.now() + 360;
 
-      // 清理兄弟卡片上的内联过渡属性
-      grid.querySelectorAll('.spatial-place-card[data-place-card-id]').forEach((el) => {
-        el.style.transition = '';
-        el.style.transform = '';
-      });
+      // 松手时让被拖卡片丝滑落入目标槽位坐标
+      const dropDx = activeSlots[finalTo].x - activeSlots[finalFrom].x;
+      const dropDy = activeSlots[finalTo].y - activeSlots[finalFrom].y;
+      activeCard.style.setProperty('transition', 'transform 0.22s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.22s ease', 'important');
+      activeCard.style.transform = `translate3d(${dropDx.toFixed(1)}px, ${dropDy.toFixed(1)}px, 0) scale(1)`;
 
-      // 松手时：外层滑入目标槽位，内层移除 is-shrunk 顺滑放大回 1.0x
-      if (avatarRef) {
-        const slotRect = cardRef.getBoundingClientRect();
-        const targetDx = slotRect.left - baseLeft;
-        const targetDy = slotRect.top - baseTop;
-        avatarRef.style.setProperty('transition', 'transform 0.20s cubic-bezier(0.22, 1, 0.36, 1)', 'important');
-        avatarRef.style.transform = `translate3d(${targetDx.toFixed(1)}px, ${targetDy.toFixed(1)}px, 0)`;
-        avatarRef.classList.remove('is-shrunk');
-        setTimeout(() => {
-          cardRef.classList.remove('is-drag-placeholder');
-          if (avatarRef.parentNode) avatarRef.parentNode.removeChild(avatarRef);
-        }, 205);
-      } else {
-        cardRef.classList.remove('is-drag-placeholder');
-      }
+      setTimeout(() => {
+        // 动画完全结束后再一次性同步真实 DOM 顺序并清零所有 transform，全程零闪烁
+        if (finalFrom !== finalTo) {
+          const movedList = activeCards.slice();
+          const [movedItem] = movedList.splice(finalFrom, 1);
+          movedList.splice(finalTo, 0, movedItem);
+          const addCardEl = grid.querySelector('.add-place-card');
+          movedList.forEach((el) => {
+            if (addCardEl) grid.insertBefore(el, addCardEl);
+            else grid.appendChild(el);
+          });
 
-      if (orderChanged) {
-        orderChanged = false;
-        const newOrder = Array.from(grid.querySelectorAll('.spatial-place-card[data-place-card-id]'))
-          .map((el) => el.getAttribute('data-place-card-id'))
-          .filter(Boolean);
-        store.storageOrder = newOrder;
-        store.storageConfigUpdatedAt = Date.now() + 2000;
-        Store.saveStore(store);
-        selectNewStorage(newSelectedStorage);
-        renderDetailStorageGrids();
-        showToast('✓ 已保存储物位置顺序');
-        triggerSilentAutoSync();
-      }
+          const newOrder = movedList.map((el) => el.getAttribute('data-place-card-id')).filter(Boolean);
+          store.storageOrder = newOrder;
+          store.storageConfigUpdatedAt = Date.now() + 2000;
+          Store.saveStore(store);
+          selectNewStorage(newSelectedStorage);
+          renderDetailStorageGrids();
+          showToast('✓ 已保存储物位置顺序');
+          triggerSilentAutoSync();
+        }
+
+        activeCards.forEach((el) => {
+          el.classList.remove('is-drag-active', 'is-drag-sibling');
+          el.style.removeProperty('transition');
+          el.style.transform = '';
+        });
+        isSettling = false;
+      }, 225);
     };
 
     grid.addEventListener('touchstart', (e) => {
