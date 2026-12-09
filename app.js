@@ -257,20 +257,11 @@ window.ShelfLifeApp = (function () {
           },
           audio: false
         });
-        // 若设备镜头支持硬件变焦，显式锁定为 1.0x 原生主摄视角，防止部分机型默认轻微数码裁切放大
-        try {
-          const vTrack = videoStream.getVideoTracks()[0];
-          if (vTrack && typeof vTrack.getCapabilities === 'function') {
-            const caps = vTrack.getCapabilities();
-            if (caps && caps.zoom) {
-              const targetZoom = Math.max(caps.zoom.min || 1, Math.min(1, caps.zoom.max || 1));
-              await vTrack.applyConstraints({ advanced: [{ zoom: targetZoom }] });
-            }
-          }
-        } catch (zErr) {}
         video.srcObject = videoStream;
         await video.play().catch(() => {});
-        markVideoReady();
+        requestAnimationFrame(() => {
+          markVideoReady();
+        });
         if (flashMode === 'torch') {
           applyHardwareTorch(true);
         }
