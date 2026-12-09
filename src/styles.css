@@ -111,14 +111,19 @@ html, body {
 
 .camera-video-layer {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100dvh;
+  min-width: 100%;
+  min-height: 100%;
   object-fit: cover;
   z-index: 1;
   opacity: 0;
-  transition: opacity 0.22s ease;
+  transition: opacity 0.20s ease;
   background: transparent;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
 .camera-video-layer.stream-ready {
   opacity: 1;

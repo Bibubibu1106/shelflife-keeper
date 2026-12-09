@@ -215,12 +215,25 @@ window.ShelfLifeApp = (function () {
     const hint = document.getElementById('camStatusHint');
     if (!video) return;
 
+    let revealTimer = null;
     const markVideoReady = () => {
       if (video.videoWidth > 0 && video.videoHeight > 0) {
-        video.classList.add('stream-ready');
+        if (revealTimer) clearTimeout(revealTimer);
+        // 强制触发 iOS WebKit AVSampleBufferDisplayLayer 全屏尺寸同步后再渐显，彻底消除首帧 300px 小框放大现象
+        video.style.width = '100.01vw';
+        void video.offsetWidth;
+        video.style.width = '100vw';
+        revealTimer = setTimeout(() => {
+          requestAnimationFrame(() => {
+            if (video.videoWidth > 0) {
+              video.classList.add('stream-ready');
+            }
+          });
+        }, 130);
       }
     };
-    video.onloadeddata = markVideoReady;
+    video.onloadedmetadata = markVideoReady;
+    video.onresize = markVideoReady;
     video.onplaying = markVideoReady;
 
     // 若视频流已在前台热备，0 毫秒无缝恢复取景，彻底消除切回相机的硬件冷启动卡顿
@@ -251,17 +264,13 @@ window.ShelfLifeApp = (function () {
       try {
         videoStream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 }
+            facingMode: { ideal: 'environment' }
           },
           audio: false
         });
         video.srcObject = videoStream;
         await video.play().catch(() => {});
-        requestAnimationFrame(() => {
-          markVideoReady();
-        });
+        markVideoReady();
         if (flashMode === 'torch') {
           applyHardwareTorch(true);
         }

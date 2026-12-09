@@ -125,14 +125,19 @@ html, body {
 
 .camera-video-layer {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100dvh;
+  min-width: 100%;
+  min-height: 100%;
   object-fit: cover;
   z-index: 1;
   opacity: 0;
-  transition: opacity 0.22s ease;
+  transition: opacity 0.20s ease;
   background: transparent;
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
 }
 .camera-video-layer.stream-ready {
   opacity: 1;
@@ -1814,7 +1819,7 @@ body.is-dragging-lock {
   <!-- ==================== 视图 1：开幕 100% 全屏相机 ==================== -->
   <main id="view-camera" class="fullscreen-camera-view">
     <canvas id="cameraFallbackCanvas" width="720" height="960" class="camera-fallback-canvas"></canvas>
-    <video id="cameraVideo" class="camera-video-layer" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" autoplay playsinline muted></video>
+    <video id="cameraVideo" class="camera-video-layer" autoplay playsinline muted></video>
     <div id="camFlashScreenOverlay" class="cam-flash-screen-overlay hidden"></div>
 
     <!-- 顶部极简半透明悬浮栏 -->
@@ -4244,12 +4249,25 @@ window.ShelfLifeApp = (function () {
     const hint = document.getElementById('camStatusHint');
     if (!video) return;
 
+    let revealTimer = null;
     const markVideoReady = () => {
       if (video.videoWidth > 0 && video.videoHeight > 0) {
-        video.classList.add('stream-ready');
+        if (revealTimer) clearTimeout(revealTimer);
+        // 强制触发 iOS WebKit AVSampleBufferDisplayLayer 全屏尺寸同步后再渐显，彻底消除首帧 300px 小框放大现象
+        video.style.width = '100.01vw';
+        void video.offsetWidth;
+        video.style.width = '100vw';
+        revealTimer = setTimeout(() => {
+          requestAnimationFrame(() => {
+            if (video.videoWidth > 0) {
+              video.classList.add('stream-ready');
+            }
+          });
+        }, 130);
       }
     };
-    video.onloadeddata = markVideoReady;
+    video.onloadedmetadata = markVideoReady;
+    video.onresize = markVideoReady;
     video.onplaying = markVideoReady;
 
     // 若视频流已在前台热备，0 毫秒无缝恢复取景，彻底消除切回相机的硬件冷启动卡顿
@@ -4280,17 +4298,13 @@ window.ShelfLifeApp = (function () {
       try {
         videoStream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { ideal: 'environment' },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 }
+            facingMode: { ideal: 'environment' }
           },
           audio: false
         });
         video.srcObject = videoStream;
         await video.play().catch(() => {});
-        requestAnimationFrame(() => {
-          markVideoReady();
-        });
+        markVideoReady();
         if (flashMode === 'torch') {
           applyHardwareTorch(true);
         }
