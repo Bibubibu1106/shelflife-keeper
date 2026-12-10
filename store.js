@@ -720,15 +720,37 @@ window.ShelfLifeStore = (function () {
         tempHint: m.tempHint != null ? m.tempHint : out.tempHint,
         iconType: m.iconType || out.iconType
       });
+      if (m.customIconDataUrl !== undefined) {
+        out.customIconDataUrl = m.customIconDataUrl;
+      }
     }
-    if (iconOverrides[loc.id] !== undefined) {
+    if (iconOverrides[loc.id] !== undefined && out.customIconDataUrl === undefined) {
       out = Object.assign({}, out, { customIconDataUrl: iconOverrides[loc.id] });
     }
     return out;
   }
 
+  function getEffectiveDeletedPresetSet(storeObj) {
+    const restoredAt = Number(storeObj && storeObj.presetRestoredAt) || 0;
+    const set = new Set();
+    if (storeObj && storeObj.deletedPresetMap && typeof storeObj.deletedPresetMap === 'object') {
+      Object.keys(storeObj.deletedPresetMap).forEach((k) => {
+        if ((Number(storeObj.deletedPresetMap[k]) || 1) > restoredAt) {
+          set.add(k);
+        }
+      });
+    }
+    if (storeObj && Array.isArray(storeObj.deletedPresetIds)) {
+      const cfgAt = Number(storeObj.storageConfigUpdatedAt) || 1;
+      if (cfgAt > restoredAt) {
+        storeObj.deletedPresetIds.forEach((k) => { if (k) set.add(k); });
+      }
+    }
+    return set;
+  }
+
   function getAllStorageLocations(storeObj) {
-    const deletedSet = new Set((storeObj && Array.isArray(storeObj.deletedPresetIds)) ? storeObj.deletedPresetIds : []);
+    const deletedSet = getEffectiveDeletedPresetSet(storeObj);
     const delStorages = (storeObj && storeObj.deletedStorageIds && typeof storeObj.deletedStorageIds === 'object')
       ? storeObj.deletedStorageIds
       : {};
@@ -1301,10 +1323,24 @@ window.ShelfLifeStore = (function () {
           if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
           if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
           if (!Array.isArray(parsed.deletedPresetIds)) parsed.deletedPresetIds = [];
+          if (!parsed.deletedPresetMap || typeof parsed.deletedPresetMap !== 'object') parsed.deletedPresetMap = {};
           if (!Array.isArray(parsed.storageOrder)) parsed.storageOrder = [];
           if (!parsed.deletedStorageIds || typeof parsed.deletedStorageIds !== 'object') parsed.deletedStorageIds = {};
           if (!parsed.presetCustomIcons || typeof parsed.presetCustomIcons !== 'object') parsed.presetCustomIcons = {};
           if (!parsed.presetCustomMeta || typeof parsed.presetCustomMeta !== 'object') parsed.presetCustomMeta = {};
+          // 若是全新未修改过储物位置的初始状态，将 storageConfigUpdatedAt 归零以免覆盖云端已定制的储物位置
+          const hasAnyStorageCustomization =
+            parsed.customStorages.length > 0 ||
+            parsed.deletedPresetIds.length > 0 ||
+            Object.keys(parsed.deletedPresetMap).length > 0 ||
+            parsed.storageOrder.length > 0 ||
+            Object.keys(parsed.deletedStorageIds).length > 0 ||
+            Object.keys(parsed.presetCustomIcons).length > 0 ||
+            Object.keys(parsed.presetCustomMeta).length > 0 ||
+            Number(parsed.presetRestoredAt) > 0;
+          if (!hasAnyStorageCustomization) {
+            parsed.storageConfigUpdatedAt = 0;
+          }
           return parsed;
         }
       }
@@ -1332,11 +1368,13 @@ window.ShelfLifeStore = (function () {
     } catch (e) {}
     const initial = {
       schemaVersion: 4,
-      updatedAt: Date.now(),
-      storageConfigUpdatedAt: Date.now(),
+      updatedAt: 0,
+      storageConfigUpdatedAt: 0,
+      presetRestoredAt: 0,
       customStorages: [],
       disabledStorageIds: [],
       deletedPresetIds: [],
+      deletedPresetMap: {},
       storageOrder: [],
       deletedStorageIds: {},
       presetCustomIcons: {},

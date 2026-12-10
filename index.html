@@ -3110,15 +3110,37 @@ window.ShelfLifeStore = (function () {
         tempHint: m.tempHint != null ? m.tempHint : out.tempHint,
         iconType: m.iconType || out.iconType
       });
+      if (m.customIconDataUrl !== undefined) {
+        out.customIconDataUrl = m.customIconDataUrl;
+      }
     }
-    if (iconOverrides[loc.id] !== undefined) {
+    if (iconOverrides[loc.id] !== undefined && out.customIconDataUrl === undefined) {
       out = Object.assign({}, out, { customIconDataUrl: iconOverrides[loc.id] });
     }
     return out;
   }
 
+  function getEffectiveDeletedPresetSet(storeObj) {
+    const restoredAt = Number(storeObj && storeObj.presetRestoredAt) || 0;
+    const set = new Set();
+    if (storeObj && storeObj.deletedPresetMap && typeof storeObj.deletedPresetMap === 'object') {
+      Object.keys(storeObj.deletedPresetMap).forEach((k) => {
+        if ((Number(storeObj.deletedPresetMap[k]) || 1) > restoredAt) {
+          set.add(k);
+        }
+      });
+    }
+    if (storeObj && Array.isArray(storeObj.deletedPresetIds)) {
+      const cfgAt = Number(storeObj.storageConfigUpdatedAt) || 1;
+      if (cfgAt > restoredAt) {
+        storeObj.deletedPresetIds.forEach((k) => { if (k) set.add(k); });
+      }
+    }
+    return set;
+  }
+
   function getAllStorageLocations(storeObj) {
-    const deletedSet = new Set((storeObj && Array.isArray(storeObj.deletedPresetIds)) ? storeObj.deletedPresetIds : []);
+    const deletedSet = getEffectiveDeletedPresetSet(storeObj);
     const delStorages = (storeObj && storeObj.deletedStorageIds && typeof storeObj.deletedStorageIds === 'object')
       ? storeObj.deletedStorageIds
       : {};
@@ -3691,10 +3713,24 @@ window.ShelfLifeStore = (function () {
           if (!Array.isArray(parsed.customStorages)) parsed.customStorages = [];
           if (!Array.isArray(parsed.disabledStorageIds)) parsed.disabledStorageIds = [];
           if (!Array.isArray(parsed.deletedPresetIds)) parsed.deletedPresetIds = [];
+          if (!parsed.deletedPresetMap || typeof parsed.deletedPresetMap !== 'object') parsed.deletedPresetMap = {};
           if (!Array.isArray(parsed.storageOrder)) parsed.storageOrder = [];
           if (!parsed.deletedStorageIds || typeof parsed.deletedStorageIds !== 'object') parsed.deletedStorageIds = {};
           if (!parsed.presetCustomIcons || typeof parsed.presetCustomIcons !== 'object') parsed.presetCustomIcons = {};
           if (!parsed.presetCustomMeta || typeof parsed.presetCustomMeta !== 'object') parsed.presetCustomMeta = {};
+          // 若是全新未修改过储物位置的初始状态，将 storageConfigUpdatedAt 归零以免覆盖云端已定制的储物位置
+          const hasAnyStorageCustomization =
+            parsed.customStorages.length > 0 ||
+            parsed.deletedPresetIds.length > 0 ||
+            Object.keys(parsed.deletedPresetMap).length > 0 ||
+            parsed.storageOrder.length > 0 ||
+            Object.keys(parsed.deletedStorageIds).length > 0 ||
+            Object.keys(parsed.presetCustomIcons).length > 0 ||
+            Object.keys(parsed.presetCustomMeta).length > 0 ||
+            Number(parsed.presetRestoredAt) > 0;
+          if (!hasAnyStorageCustomization) {
+            parsed.storageConfigUpdatedAt = 0;
+          }
           return parsed;
         }
       }
@@ -3722,11 +3758,13 @@ window.ShelfLifeStore = (function () {
     } catch (e) {}
     const initial = {
       schemaVersion: 4,
-      updatedAt: Date.now(),
-      storageConfigUpdatedAt: Date.now(),
+      updatedAt: 0,
+      storageConfigUpdatedAt: 0,
+      presetRestoredAt: 0,
       customStorages: [],
       disabledStorageIds: [],
       deletedPresetIds: [],
+      deletedPresetMap: {},
       storageOrder: [],
       deletedStorageIds: {},
       presetCustomIcons: {},
@@ -3842,26 +3880,91 @@ window.ShelfLifeSync = (function () {
     return Array.from(map.values()).sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
   }
 
+  function mergePresetMetaMaps(mapA, mapB, restoredAt) {
+    const out = {};
+    const a = (mapA && typeof mapA === 'object') ? mapA : {};
+    const b = (mapB && typeof mapB === 'object') ? mapB : {};
+    const keys = new Set(Object.keys(a).concat(Object.keys(b)));
+    keys.forEach((k) => {
+      const va = a[k];
+      const vb = b[k];
+      const ta = (va && typeof va === 'object') ? (Number(va.updatedAt) || 1) : 0;
+      const tb = (vb && typeof vb === 'object') ? (Number(vb.updatedAt) || 1) : 0;
+      const winner = ta >= tb ? va : vb;
+      const winTime = Math.max(ta, tb);
+      if (winner && typeof winner === 'object' && winTime > (restoredAt || 0)) {
+        out[k] = Object.assign({}, winner, { updatedAt: winTime });
+      }
+    });
+    return out;
+  }
+
+  function extractDeletedPresetMap(storeObj) {
+    const out = {};
+    if (!storeObj || typeof storeObj !== 'object') return out;
+    const baseTs = Number(storeObj.storageConfigUpdatedAt) || 1;
+    if (Array.isArray(storeObj.deletedPresetIds)) {
+      storeObj.deletedPresetIds.forEach((id) => {
+        if (id) out[id] = baseTs;
+      });
+    }
+    if (storeObj.deletedPresetMap && typeof storeObj.deletedPresetMap === 'object') {
+      Object.keys(storeObj.deletedPresetMap).forEach((id) => {
+        const ts = Number(storeObj.deletedPresetMap[id]) || baseTs;
+        if (!out[id] || ts > out[id]) out[id] = ts;
+      });
+    }
+    return out;
+  }
+
   function mergeStores(localStore, remoteStore) {
     const lTime = Number((localStore || {}).storageConfigUpdatedAt) || 0;
     const rTime = Number((remoteStore || {}).storageConfigUpdatedAt) || 0;
     const newerCfgStore = lTime >= rTime ? (localStore || {}) : (remoteStore || {});
     const olderCfgStore = lTime >= rTime ? (remoteStore || {}) : (localStore || {});
+
+    const presetRestoredAt = Math.max(
+      Number((localStore || {}).presetRestoredAt) || 0,
+      Number((remoteStore || {}).presetRestoredAt) || 0
+    );
+
+    const rawDeletedPresetMap = mergeDeletedItemMaps(
+      extractDeletedPresetMap(localStore),
+      extractDeletedPresetMap(remoteStore)
+    );
+    const deletedPresetMap = {};
+    Object.keys(rawDeletedPresetMap).forEach((id) => {
+      if (rawDeletedPresetMap[id] > presetRestoredAt) {
+        deletedPresetMap[id] = rawDeletedPresetMap[id];
+      }
+    });
+    const deletedPresetIds = Object.keys(deletedPresetMap);
+
     const disabledStorageIds = newerCfgStore.disabledStorageIds || [];
-    const deletedPresetIds = newerCfgStore.deletedPresetIds || [];
-    const storageOrder = Array.isArray(newerCfgStore.storageOrder)
+    const storageOrder = (Array.isArray(newerCfgStore.storageOrder) && newerCfgStore.storageOrder.length > 0)
       ? newerCfgStore.storageOrder
       : (olderCfgStore.storageOrder || []);
+
+    const presetCustomMeta = mergePresetMetaMaps(
+      localStore && localStore.presetCustomMeta,
+      remoteStore && remoteStore.presetCustomMeta,
+      presetRestoredAt
+    );
+
     const presetCustomIcons = Object.assign(
       {},
       olderCfgStore.presetCustomIcons || {},
       newerCfgStore.presetCustomIcons || {}
     );
-    const presetCustomMeta = Object.assign(
-      {},
-      olderCfgStore.presetCustomMeta || {},
-      newerCfgStore.presetCustomMeta || {}
-    );
+    Object.keys(presetCustomMeta).forEach((locId) => {
+      if (presetCustomMeta[locId] && presetCustomMeta[locId].customIconDataUrl !== undefined) {
+        if (presetCustomMeta[locId].customIconDataUrl) {
+          presetCustomIcons[locId] = presetCustomMeta[locId].customIconDataUrl;
+        } else {
+          delete presetCustomIcons[locId];
+        }
+      }
+    });
 
     const barcodeMemory = Object.assign(
       {},
@@ -3890,9 +3993,11 @@ window.ShelfLifeSync = (function () {
     return {
       schemaVersion: 4,
       updatedAt: Date.now(),
-      storageConfigUpdatedAt: Math.max(lTime, rTime),
+      storageConfigUpdatedAt: Math.max(lTime, rTime, presetRestoredAt),
+      presetRestoredAt,
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
-      deletedPresetIds: Array.isArray(deletedPresetIds) ? deletedPresetIds : [],
+      deletedPresetIds,
+      deletedPresetMap,
       storageOrder: Array.isArray(storageOrder) ? storageOrder : [],
       deletedStorageIds,
       presetCustomIcons,
@@ -5898,7 +6003,9 @@ window.ShelfLifeApp = (function () {
           name: rawName,
           shortName: rawName.slice(0, 5),
           tempHint: rawHint,
-          iconType: customSelectedIconType || 'cabinet_room'
+          iconType: customSelectedIconType || 'cabinet_room',
+          customIconDataUrl: newUploadedCustomIconUrl || '',
+          updatedAt: nowTs
         };
         if (newUploadedCustomIconUrl) {
           store.presetCustomIcons[editingStorageLocId] = newUploadedCustomIconUrl;
@@ -5970,6 +6077,10 @@ window.ShelfLifeApp = (function () {
       if (!store.deletedPresetIds.includes(locId)) {
         store.deletedPresetIds.push(locId);
       }
+      if (!store.deletedPresetMap || typeof store.deletedPresetMap !== 'object') {
+        store.deletedPresetMap = {};
+      }
+      store.deletedPresetMap[locId] = delTs;
     }
 
     if (Array.isArray(store.disabledStorageIds)) {
@@ -5995,8 +6106,13 @@ window.ShelfLifeApp = (function () {
         if (store.deletedStorageIds) delete store.deletedStorageIds[locId];
         removedCustomObj.updatedAt = undoTs;
         store.customStorages.push(removedCustomObj);
-      } else if (Array.isArray(store.deletedPresetIds)) {
-        store.deletedPresetIds = store.deletedPresetIds.filter((id) => id !== locId);
+      } else {
+        if (Array.isArray(store.deletedPresetIds)) {
+          store.deletedPresetIds = store.deletedPresetIds.filter((id) => id !== locId);
+        }
+        if (store.deletedPresetMap) {
+          delete store.deletedPresetMap[locId];
+        }
       }
       store.storageConfigUpdatedAt = undoTs;
       Store.saveStore(store);
@@ -6020,12 +6136,15 @@ window.ShelfLifeApp = (function () {
   }
 
   function restoreDeletedPresets() {
+    const nowTs = Date.now() + 2000;
+    store.presetRestoredAt = nowTs;
     store.deletedPresetIds = [];
+    store.deletedPresetMap = {};
     store.presetCustomIcons = {};
     store.presetCustomMeta = {};
     store.disabledStorageIds = [];
     store.storageOrder = [];
-    store.storageConfigUpdatedAt = Date.now() + 2000;
+    store.storageConfigUpdatedAt = nowTs;
     Store.saveStore(store);
     closeStorageEditModal();
     selectNewStorage(newSelectedStorage);
@@ -6515,6 +6634,8 @@ window.ShelfLifeApp = (function () {
       const pairIn = document.getElementById('pairCodeInput');
       if (pairIn) pairIn.value = Sync.encodePairCode(settings);
 
+      selectNewStorage(newSelectedStorage);
+      renderDetailStorageGrids();
       updateSyncStatusLabels();
       updateStorageFootprintLabel();
       renderBoard();
@@ -6552,6 +6673,8 @@ window.ShelfLifeApp = (function () {
       repairCyanBorderStickers();
       settings.lastSyncedAt = Date.now();
       Store.saveSettings(settings);
+      selectNewStorage(newSelectedStorage);
+      renderDetailStorageGrids();
       updateSyncStatusLabels();
       updateCameraBadgeCount();
       updateStorageFootprintLabel();

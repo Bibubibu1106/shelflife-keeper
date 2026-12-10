@@ -1861,7 +1861,9 @@ window.ShelfLifeApp = (function () {
           name: rawName,
           shortName: rawName.slice(0, 5),
           tempHint: rawHint,
-          iconType: customSelectedIconType || 'cabinet_room'
+          iconType: customSelectedIconType || 'cabinet_room',
+          customIconDataUrl: newUploadedCustomIconUrl || '',
+          updatedAt: nowTs
         };
         if (newUploadedCustomIconUrl) {
           store.presetCustomIcons[editingStorageLocId] = newUploadedCustomIconUrl;
@@ -1933,6 +1935,10 @@ window.ShelfLifeApp = (function () {
       if (!store.deletedPresetIds.includes(locId)) {
         store.deletedPresetIds.push(locId);
       }
+      if (!store.deletedPresetMap || typeof store.deletedPresetMap !== 'object') {
+        store.deletedPresetMap = {};
+      }
+      store.deletedPresetMap[locId] = delTs;
     }
 
     if (Array.isArray(store.disabledStorageIds)) {
@@ -1958,8 +1964,13 @@ window.ShelfLifeApp = (function () {
         if (store.deletedStorageIds) delete store.deletedStorageIds[locId];
         removedCustomObj.updatedAt = undoTs;
         store.customStorages.push(removedCustomObj);
-      } else if (Array.isArray(store.deletedPresetIds)) {
-        store.deletedPresetIds = store.deletedPresetIds.filter((id) => id !== locId);
+      } else {
+        if (Array.isArray(store.deletedPresetIds)) {
+          store.deletedPresetIds = store.deletedPresetIds.filter((id) => id !== locId);
+        }
+        if (store.deletedPresetMap) {
+          delete store.deletedPresetMap[locId];
+        }
       }
       store.storageConfigUpdatedAt = undoTs;
       Store.saveStore(store);
@@ -1983,12 +1994,15 @@ window.ShelfLifeApp = (function () {
   }
 
   function restoreDeletedPresets() {
+    const nowTs = Date.now() + 2000;
+    store.presetRestoredAt = nowTs;
     store.deletedPresetIds = [];
+    store.deletedPresetMap = {};
     store.presetCustomIcons = {};
     store.presetCustomMeta = {};
     store.disabledStorageIds = [];
     store.storageOrder = [];
-    store.storageConfigUpdatedAt = Date.now() + 2000;
+    store.storageConfigUpdatedAt = nowTs;
     Store.saveStore(store);
     closeStorageEditModal();
     selectNewStorage(newSelectedStorage);
@@ -2478,6 +2492,8 @@ window.ShelfLifeApp = (function () {
       const pairIn = document.getElementById('pairCodeInput');
       if (pairIn) pairIn.value = Sync.encodePairCode(settings);
 
+      selectNewStorage(newSelectedStorage);
+      renderDetailStorageGrids();
       updateSyncStatusLabels();
       updateStorageFootprintLabel();
       renderBoard();
@@ -2515,6 +2531,8 @@ window.ShelfLifeApp = (function () {
       repairCyanBorderStickers();
       settings.lastSyncedAt = Date.now();
       Store.saveSettings(settings);
+      selectNewStorage(newSelectedStorage);
+      renderDetailStorageGrids();
       updateSyncStatusLabels();
       updateCameraBadgeCount();
       updateStorageFootprintLabel();
