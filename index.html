@@ -3144,6 +3144,25 @@ window.ShelfLifeStore = (function () {
     const delStorages = (storeObj && storeObj.deletedStorageIds && typeof storeObj.deletedStorageIds === 'object')
       ? storeObj.deletedStorageIds
       : {};
+
+    // 若存在完整快照列表 (storageSnapshot)，优先以快照列表为基准并过滤已删除墓碑、应用最新自定义属性
+    if (storeObj && Array.isArray(storeObj.storageSnapshot) && storeObj.storageSnapshot.length > 0) {
+      const snapList = [];
+      const seenIds = new Set();
+      storeObj.storageSnapshot.forEach((rawLoc) => {
+        if (!rawLoc || !rawLoc.id || seenIds.has(rawLoc.id)) return;
+        if (deletedSet.has(rawLoc.id)) return;
+        if (delStorages[rawLoc.id] && delStorages[rawLoc.id] >= (Number(rawLoc.updatedAt) || 0)) return;
+        seenIds.add(rawLoc.id);
+        snapList.push(applyPresetOverrides(rawLoc, storeObj));
+      });
+      // 同时合并可能由另一端新增的 customStorages
+      const extraCustom = ((storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [])
+        .filter((c) => c && c.id && !seenIds.has(c.id) && !(delStorages[c.id] && delStorages[c.id] >= (Number(c.updatedAt) || 0)));
+      const mergedSnap = snapList.concat(extraCustom);
+      if (mergedSnap.length > 0) return mergedSnap;
+    }
+
     const activePresets = STORAGE_LOCATIONS
       .filter((loc) => !deletedSet.has(loc.id))
       .map((loc) => applyPresetOverrides(loc, storeObj));
@@ -3188,8 +3207,8 @@ window.ShelfLifeStore = (function () {
     const all = getAllStorageLocations(storeObj);
     const found = all.find((s) => s.id === storageId);
     if (found) return found;
-    const fallback = STORAGE_LOCATIONS.find((s) => s.id === storageId) || all[0] || STORAGE_LOCATIONS[0];
-    return applyPresetOverrides(fallback, storeObj);
+    // 若该储物位置已被删除，直接归入当前第一个有效储物位置，绝不从预设表里把已删除的位置复活显示出来
+    return all[0] || applyPresetOverrides(STORAGE_LOCATIONS[0], storeObj);
   }
 
   function computeItemStatus(item, storeObj) {
@@ -3728,8 +3747,12 @@ window.ShelfLifeStore = (function () {
             Object.keys(parsed.presetCustomIcons).length > 0 ||
             Object.keys(parsed.presetCustomMeta).length > 0 ||
             Number(parsed.presetRestoredAt) > 0;
-          if (!hasAnyStorageCustomization) {
+          if (!hasAnyStorageCustomization && (!Array.isArray(parsed.storageSnapshot) || parsed.storageSnapshot.length === 0)) {
             parsed.storageConfigUpdatedAt = 0;
+          } else if (hasAnyStorageCustomization && (!Array.isArray(parsed.storageSnapshot) || parsed.storageSnapshot.length === 0)) {
+            // 将本机已修改过的储物位置列表生成完整权威快照，并提升时间戳以同步到云端与其它手机
+            parsed.storageSnapshot = getEnabledStorageLocations(parsed);
+            if (!parsed.storageConfigUpdatedAt) parsed.storageConfigUpdatedAt = Date.now();
           }
           return parsed;
         }
@@ -3990,26 +4013,84 @@ window.ShelfLifeSync = (function () {
       updatedAt: Math.max(Number(lAlert.updatedAt) || 0, Number(rAlert.updatedAt) || 0)
     };
 
+    const newerTime = Math.max(lTime, rTime);
+    const hasAuthoritativeSnapshot = Array.isArray(newerCfgStore.storageSnapshot) && newerCfgStore.storageSnapshot.length > 0;
+    const rawSnapshot = hasAuthoritativeSnapshot
+      ? newerCfgStore.storageSnapshot
+      : (Array.isArray(olderCfgStore.storageSnapshot) ? olderCfgStore.storageSnapshot : []);
+
+    // 若最新配置端已有完整权威快照 (storageSnapshot)，则不在该快照中的预设位置或旧自定义位置均视为已被删除
+    if (hasAuthoritativeSnapshot) {
+      const snapIdSet = new Set(rawSnapshot.map((x) => x && x.id).filter(Boolean));
+      ['fridge_cold', 'fridge_freeze', 'fridge_fresh', 'cabinet_room', 'cabinet_kitchen', 'cabinet_dark', 'care_vanity', 'care_med', 'care_bath'].forEach((pid) => {
+        if (!snapIdSet.has(pid)) {
+          deletedPresetMap[pid] = Math.max(deletedPresetMap[pid] || 0, newerTime || Date.now());
+        }
+      });
+      ((olderCfgStore && olderCfgStore.customStorages) || []).forEach((cs) => {
+        if (cs && cs.id && !snapIdSet.has(cs.id) && (Number(cs.updatedAt) || 0) <= newerTime) {
+          deletedStorageIds[cs.id] = Math.max(deletedStorageIds[cs.id] || 0, newerTime || Date.now());
+        }
+      });
+    }
+    const finalDeletedPresetIds = Object.keys(deletedPresetMap);
+
+    const mergedCustomStorages = mergeItemsById(
+      (localStore && localStore.customStorages) || [],
+      (remoteStore && remoteStore.customStorages) || [],
+      deletedStorageIds
+    );
+
+    // 过滤并更新权威储物位置快照列表 (storageSnapshot)，确保被删位置绝不残留、改名与排序在多手机间 100% 一致
+    const deletedPresetSet = new Set(finalDeletedPresetIds);
+    const snapshotIds = new Set();
+    const storageSnapshot = [];
+    (rawSnapshot || []).forEach((loc) => {
+      if (!loc || !loc.id || snapshotIds.has(loc.id)) return;
+      if (deletedPresetSet.has(loc.id)) return;
+      if (deletedStorageIds[loc.id] && deletedStorageIds[loc.id] >= (Number(loc.updatedAt) || 0)) return;
+      snapshotIds.add(loc.id);
+      let mergedLoc = Object.assign({}, loc);
+      if (presetCustomMeta[loc.id]) {
+        const m = presetCustomMeta[loc.id];
+        mergedLoc.name = m.name || mergedLoc.name;
+        mergedLoc.shortName = m.shortName || mergedLoc.shortName;
+        if (m.tempHint !== undefined) mergedLoc.tempHint = m.tempHint;
+        if (m.iconType) mergedLoc.iconType = m.iconType;
+        if (m.customIconDataUrl !== undefined) mergedLoc.customIconDataUrl = m.customIconDataUrl;
+      }
+      const cMatch = mergedCustomStorages.find((c) => c && c.id === loc.id);
+      if (cMatch) {
+        mergedLoc = Object.assign({}, mergedLoc, cMatch);
+      }
+      storageSnapshot.push(mergedLoc);
+    });
+    mergedCustomStorages.forEach((c) => {
+      if (c && c.id && !snapshotIds.has(c.id)) {
+        if (!hasAuthoritativeSnapshot || (Number(c.updatedAt) || 0) > newerTime) {
+          snapshotIds.add(c.id);
+          storageSnapshot.push(c);
+        }
+      }
+    });
+
     return {
       schemaVersion: 4,
       updatedAt: Date.now(),
       storageConfigUpdatedAt: Math.max(lTime, rTime, presetRestoredAt),
       presetRestoredAt,
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
-      deletedPresetIds,
+      deletedPresetIds: finalDeletedPresetIds,
       deletedPresetMap,
-      storageOrder: Array.isArray(storageOrder) ? storageOrder : [],
+      storageOrder: storageSnapshot.length > 0 ? storageSnapshot.map((s) => s.id) : (Array.isArray(storageOrder) ? storageOrder : []),
+      storageSnapshot,
       deletedStorageIds,
       presetCustomIcons,
       presetCustomMeta,
       barcodeMemory,
       deletedItemIds,
       alertConfig,
-      customStorages: mergeItemsById(
-        (localStore && localStore.customStorages) || [],
-        (remoteStore && remoteStore.customStorages) || [],
-        deletedStorageIds
-      ),
+      customStorages: mergedCustomStorages,
       items: mergeItemsById(
         (localStore && localStore.items) || [],
         (remoteStore && remoteStore.items) || [],
@@ -5236,13 +5317,12 @@ window.ShelfLifeApp = (function () {
       activeItems.forEach((it) => {
         const st = Store.computeItemStatus(it, store);
         const lid = st.activeStorage.id;
-        if (!locStatsMap.has(lid)) {
-          locStatsMap.set(lid, { loc: st.activeStorage, count: 0, urgentCount: 0 });
-        }
-        const entry = locStatsMap.get(lid);
-        entry.count++;
-        if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') {
-          entry.urgentCount++;
+        if (locStatsMap.has(lid)) {
+          const entry = locStatsMap.get(lid);
+          entry.count++;
+          if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') {
+            entry.urgentCount++;
+          }
         }
       });
 
@@ -5974,6 +6054,14 @@ window.ShelfLifeApp = (function () {
     if (modal) modal.classList.remove('open');
   }
 
+  function refreshStorageSnapshot(ts) {
+    store.storageSnapshot = null;
+    const currentList = Store.getEnabledStorageLocations(store).map((loc) => Object.assign({}, loc));
+    store.storageSnapshot = currentList;
+    store.storageOrder = currentList.map((loc) => loc.id);
+    store.storageConfigUpdatedAt = ts || (Date.now() + 2000);
+  }
+
   function saveStorageEditModal() {
     const nameIn = document.getElementById('modalStorageNameInput');
     const hintIn = document.getElementById('modalStorageHintInput');
@@ -6013,7 +6101,7 @@ window.ShelfLifeApp = (function () {
           delete store.presetCustomIcons[editingStorageLocId];
         }
       }
-      store.storageConfigUpdatedAt = nowTs;
+      refreshStorageSnapshot(nowTs);
       Store.saveStore(store);
       closeStorageEditModal();
       selectNewStorage(newSelectedStorage);
@@ -6038,7 +6126,7 @@ window.ShelfLifeApp = (function () {
         updatedAt: nowTs
       };
       store.customStorages.push(newLoc);
-      store.storageConfigUpdatedAt = nowTs;
+      refreshStorageSnapshot(nowTs);
       Store.saveStore(store);
       closeStorageEditModal();
       selectNewStorage(newLoc.id);
@@ -6088,12 +6176,29 @@ window.ShelfLifeApp = (function () {
       if (dIdx !== -1) store.disabledStorageIds.splice(dIdx, 1);
     }
 
-    store.storageConfigUpdatedAt = delTs;
+    refreshStorageSnapshot(delTs);
+    const enabledAfter = Store.getEnabledStorageLocations(store);
+    const fallbackLocId = (enabledAfter[0] && enabledAfter[0].id) || 'fridge_cold';
+    // 将原本存放在已删除位置的物品自动迁移到首个有效位置，防止因旧物品引用导致已删位置在另一台手机上重现
+    (store.items || []).forEach((it) => {
+      if (!it) return;
+      let itemChanged = false;
+      if (it.initialStorage === locId) {
+        it.initialStorage = fallbackLocId;
+        itemChanged = true;
+      }
+      if (it.openedStorage === locId) {
+        it.openedStorage = fallbackLocId;
+        itemChanged = true;
+      }
+      if (itemChanged) {
+        it.updatedAt = delTs;
+      }
+    });
     Store.saveStore(store);
 
-    const enabledAfter = Store.getEnabledStorageLocations(store);
     if (newSelectedStorage === locId) {
-      newSelectedStorage = enabledAfter[0].id;
+      newSelectedStorage = fallbackLocId;
     }
     selectNewStorage(newSelectedStorage);
     renderDetailStorageGrids();
@@ -6114,7 +6219,7 @@ window.ShelfLifeApp = (function () {
           delete store.deletedPresetMap[locId];
         }
       }
-      store.storageConfigUpdatedAt = undoTs;
+      refreshStorageSnapshot(undoTs);
       Store.saveStore(store);
       selectNewStorage(newSelectedStorage);
       renderDetailStorageGrids();
@@ -6144,7 +6249,8 @@ window.ShelfLifeApp = (function () {
     store.presetCustomMeta = {};
     store.disabledStorageIds = [];
     store.storageOrder = [];
-    store.storageConfigUpdatedAt = nowTs;
+    store.storageSnapshot = null;
+    refreshStorageSnapshot(nowTs);
     Store.saveStore(store);
     closeStorageEditModal();
     selectNewStorage(newSelectedStorage);
@@ -6331,7 +6437,12 @@ window.ShelfLifeApp = (function () {
 
           const newOrder = movedList.map((el) => el.getAttribute('data-place-card-id')).filter(Boolean);
           store.storageOrder = newOrder;
-          store.storageConfigUpdatedAt = Date.now() + 2000;
+          if (Array.isArray(store.storageSnapshot) && store.storageSnapshot.length > 0) {
+            const oMap = new Map();
+            newOrder.forEach((id, idx) => oMap.set(id, idx));
+            store.storageSnapshot.sort((a, b) => (oMap.has(a.id) ? oMap.get(a.id) : 999) - (oMap.has(b.id) ? oMap.get(b.id) : 999));
+          }
+          refreshStorageSnapshot(Date.now() + 2000);
           Store.saveStore(store);
           selectNewStorage(newSelectedStorage);
           renderDetailStorageGrids();
@@ -6610,11 +6721,26 @@ window.ShelfLifeApp = (function () {
     await quickCloudSync();
   }
 
-  async function quickCloudSync() {
+  async function quickCloudSync(isFromPairBind) {
     if (!settings.giteeToken) {
       switchTab('settings');
       showToast('请先配置令牌或粘贴配对码开启双端云同步');
       return;
+    }
+    if (!isFromPairBind) {
+      // 当用户在已配置好的手机（如 A 手机）上手动点击「同步」时，若本机已定制过储物位置，确保生成最新完整快照推送至云端
+      const hasCustomCfg =
+        (Array.isArray(store.customStorages) && store.customStorages.length > 0) ||
+        (Array.isArray(store.deletedPresetIds) && store.deletedPresetIds.length > 0) ||
+        (store.deletedPresetMap && Object.keys(store.deletedPresetMap).length > 0) ||
+        (Array.isArray(store.storageOrder) && store.storageOrder.length > 0) ||
+        (store.deletedStorageIds && Object.keys(store.deletedStorageIds).length > 0) ||
+        (store.presetCustomIcons && Object.keys(store.presetCustomIcons).length > 0) ||
+        (store.presetCustomMeta && Object.keys(store.presetCustomMeta).length > 0);
+      if (hasCustomCfg && (!Array.isArray(store.storageSnapshot) || store.storageSnapshot.length === 0)) {
+        refreshStorageSnapshot(Date.now() + 2000);
+        Store.saveStore(store);
+      }
     }
     const labelEl = document.getElementById('quickSyncBtnLabel');
     if (labelEl) labelEl.textContent = '同步中';
@@ -6699,12 +6825,24 @@ window.ShelfLifeApp = (function () {
       const decoded = Sync.decodePairCode(raw);
       settings.giteeToken = decoded.giteeToken;
       if (decoded.gistId) {
-        // 直接复用同一个 Gist ID（无论是 SL1- 还是时光待办的 TT1-，两个 App 存储在同一 Gist 的不同文件中，天然实现双 App 联动！）
+        // 新设备粘贴配对码绑定时，完全清空本机默认储物位置状态，确保 100% 镜像继承云端（A手机）的储物位置
+        store.storageConfigUpdatedAt = 0;
+        store.presetRestoredAt = 0;
+        store.storageSnapshot = [];
+        store.storageOrder = [];
+        store.customStorages = [];
+        store.deletedPresetIds = [];
+        store.deletedPresetMap = {};
+        store.deletedStorageIds = {};
+        store.presetCustomIcons = {};
+        store.presetCustomMeta = {};
+        Store.saveStore(store);
+
         settings.gistId = decoded.gistId;
         Store.saveSettings(settings);
         document.getElementById('giteeTokenInput').value = settings.giteeToken;
         document.getElementById('gistIdInput').value = settings.gistId;
-        await quickCloudSync();
+        await quickCloudSync(true);
         return;
       }
       document.getElementById('giteeTokenInput').value = settings.giteeToken;
@@ -6721,6 +6859,10 @@ window.ShelfLifeApp = (function () {
       showToast('请先创建或填写云端库后再复制');
       return;
     }
+    // 复制配对码时自动将本机当前最新的储物位置完整快照推送到云端，确保新手机粘贴配对码时立即拿到跟本机一模一样的储物位置
+    refreshStorageSnapshot(Date.now() + 2000);
+    Store.saveStore(store);
+    triggerSilentAutoSync();
     const code = Sync.encodePairCode(settings);
     document.getElementById('pairCodeInput').value = code;
     if (navigator.clipboard && navigator.clipboard.writeText) {

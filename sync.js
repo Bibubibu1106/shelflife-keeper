@@ -146,26 +146,84 @@ window.ShelfLifeSync = (function () {
       updatedAt: Math.max(Number(lAlert.updatedAt) || 0, Number(rAlert.updatedAt) || 0)
     };
 
+    const newerTime = Math.max(lTime, rTime);
+    const hasAuthoritativeSnapshot = Array.isArray(newerCfgStore.storageSnapshot) && newerCfgStore.storageSnapshot.length > 0;
+    const rawSnapshot = hasAuthoritativeSnapshot
+      ? newerCfgStore.storageSnapshot
+      : (Array.isArray(olderCfgStore.storageSnapshot) ? olderCfgStore.storageSnapshot : []);
+
+    // 若最新配置端已有完整权威快照 (storageSnapshot)，则不在该快照中的预设位置或旧自定义位置均视为已被删除
+    if (hasAuthoritativeSnapshot) {
+      const snapIdSet = new Set(rawSnapshot.map((x) => x && x.id).filter(Boolean));
+      ['fridge_cold', 'fridge_freeze', 'fridge_fresh', 'cabinet_room', 'cabinet_kitchen', 'cabinet_dark', 'care_vanity', 'care_med', 'care_bath'].forEach((pid) => {
+        if (!snapIdSet.has(pid)) {
+          deletedPresetMap[pid] = Math.max(deletedPresetMap[pid] || 0, newerTime || Date.now());
+        }
+      });
+      ((olderCfgStore && olderCfgStore.customStorages) || []).forEach((cs) => {
+        if (cs && cs.id && !snapIdSet.has(cs.id) && (Number(cs.updatedAt) || 0) <= newerTime) {
+          deletedStorageIds[cs.id] = Math.max(deletedStorageIds[cs.id] || 0, newerTime || Date.now());
+        }
+      });
+    }
+    const finalDeletedPresetIds = Object.keys(deletedPresetMap);
+
+    const mergedCustomStorages = mergeItemsById(
+      (localStore && localStore.customStorages) || [],
+      (remoteStore && remoteStore.customStorages) || [],
+      deletedStorageIds
+    );
+
+    // 过滤并更新权威储物位置快照列表 (storageSnapshot)，确保被删位置绝不残留、改名与排序在多手机间 100% 一致
+    const deletedPresetSet = new Set(finalDeletedPresetIds);
+    const snapshotIds = new Set();
+    const storageSnapshot = [];
+    (rawSnapshot || []).forEach((loc) => {
+      if (!loc || !loc.id || snapshotIds.has(loc.id)) return;
+      if (deletedPresetSet.has(loc.id)) return;
+      if (deletedStorageIds[loc.id] && deletedStorageIds[loc.id] >= (Number(loc.updatedAt) || 0)) return;
+      snapshotIds.add(loc.id);
+      let mergedLoc = Object.assign({}, loc);
+      if (presetCustomMeta[loc.id]) {
+        const m = presetCustomMeta[loc.id];
+        mergedLoc.name = m.name || mergedLoc.name;
+        mergedLoc.shortName = m.shortName || mergedLoc.shortName;
+        if (m.tempHint !== undefined) mergedLoc.tempHint = m.tempHint;
+        if (m.iconType) mergedLoc.iconType = m.iconType;
+        if (m.customIconDataUrl !== undefined) mergedLoc.customIconDataUrl = m.customIconDataUrl;
+      }
+      const cMatch = mergedCustomStorages.find((c) => c && c.id === loc.id);
+      if (cMatch) {
+        mergedLoc = Object.assign({}, mergedLoc, cMatch);
+      }
+      storageSnapshot.push(mergedLoc);
+    });
+    mergedCustomStorages.forEach((c) => {
+      if (c && c.id && !snapshotIds.has(c.id)) {
+        if (!hasAuthoritativeSnapshot || (Number(c.updatedAt) || 0) > newerTime) {
+          snapshotIds.add(c.id);
+          storageSnapshot.push(c);
+        }
+      }
+    });
+
     return {
       schemaVersion: 4,
       updatedAt: Date.now(),
       storageConfigUpdatedAt: Math.max(lTime, rTime, presetRestoredAt),
       presetRestoredAt,
       disabledStorageIds: Array.isArray(disabledStorageIds) ? disabledStorageIds : [],
-      deletedPresetIds,
+      deletedPresetIds: finalDeletedPresetIds,
       deletedPresetMap,
-      storageOrder: Array.isArray(storageOrder) ? storageOrder : [],
+      storageOrder: storageSnapshot.length > 0 ? storageSnapshot.map((s) => s.id) : (Array.isArray(storageOrder) ? storageOrder : []),
+      storageSnapshot,
       deletedStorageIds,
       presetCustomIcons,
       presetCustomMeta,
       barcodeMemory,
       deletedItemIds,
       alertConfig,
-      customStorages: mergeItemsById(
-        (localStore && localStore.customStorages) || [],
-        (remoteStore && remoteStore.customStorages) || [],
-        deletedStorageIds
-      ),
+      customStorages: mergedCustomStorages,
       items: mergeItemsById(
         (localStore && localStore.items) || [],
         (remoteStore && remoteStore.items) || [],

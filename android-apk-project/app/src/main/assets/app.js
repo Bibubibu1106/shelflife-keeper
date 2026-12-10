@@ -1094,13 +1094,12 @@ window.ShelfLifeApp = (function () {
       activeItems.forEach((it) => {
         const st = Store.computeItemStatus(it, store);
         const lid = st.activeStorage.id;
-        if (!locStatsMap.has(lid)) {
-          locStatsMap.set(lid, { loc: st.activeStorage, count: 0, urgentCount: 0 });
-        }
-        const entry = locStatsMap.get(lid);
-        entry.count++;
-        if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') {
-          entry.urgentCount++;
+        if (locStatsMap.has(lid)) {
+          const entry = locStatsMap.get(lid);
+          entry.count++;
+          if (st.urgency === 'expired' || st.urgency === 'critical' || st.urgency === 'warning') {
+            entry.urgentCount++;
+          }
         }
       });
 
@@ -1832,6 +1831,14 @@ window.ShelfLifeApp = (function () {
     if (modal) modal.classList.remove('open');
   }
 
+  function refreshStorageSnapshot(ts) {
+    store.storageSnapshot = null;
+    const currentList = Store.getEnabledStorageLocations(store).map((loc) => Object.assign({}, loc));
+    store.storageSnapshot = currentList;
+    store.storageOrder = currentList.map((loc) => loc.id);
+    store.storageConfigUpdatedAt = ts || (Date.now() + 2000);
+  }
+
   function saveStorageEditModal() {
     const nameIn = document.getElementById('modalStorageNameInput');
     const hintIn = document.getElementById('modalStorageHintInput');
@@ -1871,7 +1878,7 @@ window.ShelfLifeApp = (function () {
           delete store.presetCustomIcons[editingStorageLocId];
         }
       }
-      store.storageConfigUpdatedAt = nowTs;
+      refreshStorageSnapshot(nowTs);
       Store.saveStore(store);
       closeStorageEditModal();
       selectNewStorage(newSelectedStorage);
@@ -1896,7 +1903,7 @@ window.ShelfLifeApp = (function () {
         updatedAt: nowTs
       };
       store.customStorages.push(newLoc);
-      store.storageConfigUpdatedAt = nowTs;
+      refreshStorageSnapshot(nowTs);
       Store.saveStore(store);
       closeStorageEditModal();
       selectNewStorage(newLoc.id);
@@ -1946,12 +1953,29 @@ window.ShelfLifeApp = (function () {
       if (dIdx !== -1) store.disabledStorageIds.splice(dIdx, 1);
     }
 
-    store.storageConfigUpdatedAt = delTs;
+    refreshStorageSnapshot(delTs);
+    const enabledAfter = Store.getEnabledStorageLocations(store);
+    const fallbackLocId = (enabledAfter[0] && enabledAfter[0].id) || 'fridge_cold';
+    // 将原本存放在已删除位置的物品自动迁移到首个有效位置，防止因旧物品引用导致已删位置在另一台手机上重现
+    (store.items || []).forEach((it) => {
+      if (!it) return;
+      let itemChanged = false;
+      if (it.initialStorage === locId) {
+        it.initialStorage = fallbackLocId;
+        itemChanged = true;
+      }
+      if (it.openedStorage === locId) {
+        it.openedStorage = fallbackLocId;
+        itemChanged = true;
+      }
+      if (itemChanged) {
+        it.updatedAt = delTs;
+      }
+    });
     Store.saveStore(store);
 
-    const enabledAfter = Store.getEnabledStorageLocations(store);
     if (newSelectedStorage === locId) {
-      newSelectedStorage = enabledAfter[0].id;
+      newSelectedStorage = fallbackLocId;
     }
     selectNewStorage(newSelectedStorage);
     renderDetailStorageGrids();
@@ -1972,7 +1996,7 @@ window.ShelfLifeApp = (function () {
           delete store.deletedPresetMap[locId];
         }
       }
-      store.storageConfigUpdatedAt = undoTs;
+      refreshStorageSnapshot(undoTs);
       Store.saveStore(store);
       selectNewStorage(newSelectedStorage);
       renderDetailStorageGrids();
@@ -2002,7 +2026,8 @@ window.ShelfLifeApp = (function () {
     store.presetCustomMeta = {};
     store.disabledStorageIds = [];
     store.storageOrder = [];
-    store.storageConfigUpdatedAt = nowTs;
+    store.storageSnapshot = null;
+    refreshStorageSnapshot(nowTs);
     Store.saveStore(store);
     closeStorageEditModal();
     selectNewStorage(newSelectedStorage);
@@ -2189,7 +2214,12 @@ window.ShelfLifeApp = (function () {
 
           const newOrder = movedList.map((el) => el.getAttribute('data-place-card-id')).filter(Boolean);
           store.storageOrder = newOrder;
-          store.storageConfigUpdatedAt = Date.now() + 2000;
+          if (Array.isArray(store.storageSnapshot) && store.storageSnapshot.length > 0) {
+            const oMap = new Map();
+            newOrder.forEach((id, idx) => oMap.set(id, idx));
+            store.storageSnapshot.sort((a, b) => (oMap.has(a.id) ? oMap.get(a.id) : 999) - (oMap.has(b.id) ? oMap.get(b.id) : 999));
+          }
+          refreshStorageSnapshot(Date.now() + 2000);
           Store.saveStore(store);
           selectNewStorage(newSelectedStorage);
           renderDetailStorageGrids();
@@ -2468,11 +2498,26 @@ window.ShelfLifeApp = (function () {
     await quickCloudSync();
   }
 
-  async function quickCloudSync() {
+  async function quickCloudSync(isFromPairBind) {
     if (!settings.giteeToken) {
       switchTab('settings');
       showToast('请先配置令牌或粘贴配对码开启双端云同步');
       return;
+    }
+    if (!isFromPairBind) {
+      // 当用户在已配置好的手机（如 A 手机）上手动点击「同步」时，若本机已定制过储物位置，确保生成最新完整快照推送至云端
+      const hasCustomCfg =
+        (Array.isArray(store.customStorages) && store.customStorages.length > 0) ||
+        (Array.isArray(store.deletedPresetIds) && store.deletedPresetIds.length > 0) ||
+        (store.deletedPresetMap && Object.keys(store.deletedPresetMap).length > 0) ||
+        (Array.isArray(store.storageOrder) && store.storageOrder.length > 0) ||
+        (store.deletedStorageIds && Object.keys(store.deletedStorageIds).length > 0) ||
+        (store.presetCustomIcons && Object.keys(store.presetCustomIcons).length > 0) ||
+        (store.presetCustomMeta && Object.keys(store.presetCustomMeta).length > 0);
+      if (hasCustomCfg && (!Array.isArray(store.storageSnapshot) || store.storageSnapshot.length === 0)) {
+        refreshStorageSnapshot(Date.now() + 2000);
+        Store.saveStore(store);
+      }
     }
     const labelEl = document.getElementById('quickSyncBtnLabel');
     if (labelEl) labelEl.textContent = '同步中';
@@ -2557,12 +2602,24 @@ window.ShelfLifeApp = (function () {
       const decoded = Sync.decodePairCode(raw);
       settings.giteeToken = decoded.giteeToken;
       if (decoded.gistId) {
-        // 直接复用同一个 Gist ID（无论是 SL1- 还是时光待办的 TT1-，两个 App 存储在同一 Gist 的不同文件中，天然实现双 App 联动！）
+        // 新设备粘贴配对码绑定时，完全清空本机默认储物位置状态，确保 100% 镜像继承云端（A手机）的储物位置
+        store.storageConfigUpdatedAt = 0;
+        store.presetRestoredAt = 0;
+        store.storageSnapshot = [];
+        store.storageOrder = [];
+        store.customStorages = [];
+        store.deletedPresetIds = [];
+        store.deletedPresetMap = {};
+        store.deletedStorageIds = {};
+        store.presetCustomIcons = {};
+        store.presetCustomMeta = {};
+        Store.saveStore(store);
+
         settings.gistId = decoded.gistId;
         Store.saveSettings(settings);
         document.getElementById('giteeTokenInput').value = settings.giteeToken;
         document.getElementById('gistIdInput').value = settings.gistId;
-        await quickCloudSync();
+        await quickCloudSync(true);
         return;
       }
       document.getElementById('giteeTokenInput').value = settings.giteeToken;
@@ -2579,6 +2636,10 @@ window.ShelfLifeApp = (function () {
       showToast('请先创建或填写云端库后再复制');
       return;
     }
+    // 复制配对码时自动将本机当前最新的储物位置完整快照推送到云端，确保新手机粘贴配对码时立即拿到跟本机一模一样的储物位置
+    refreshStorageSnapshot(Date.now() + 2000);
+    Store.saveStore(store);
+    triggerSilentAutoSync();
     const code = Sync.encodePairCode(settings);
     document.getElementById('pairCodeInput').value = code;
     if (navigator.clipboard && navigator.clipboard.writeText) {

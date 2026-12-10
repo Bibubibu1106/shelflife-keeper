@@ -754,6 +754,25 @@ window.ShelfLifeStore = (function () {
     const delStorages = (storeObj && storeObj.deletedStorageIds && typeof storeObj.deletedStorageIds === 'object')
       ? storeObj.deletedStorageIds
       : {};
+
+    // 若存在完整快照列表 (storageSnapshot)，优先以快照列表为基准并过滤已删除墓碑、应用最新自定义属性
+    if (storeObj && Array.isArray(storeObj.storageSnapshot) && storeObj.storageSnapshot.length > 0) {
+      const snapList = [];
+      const seenIds = new Set();
+      storeObj.storageSnapshot.forEach((rawLoc) => {
+        if (!rawLoc || !rawLoc.id || seenIds.has(rawLoc.id)) return;
+        if (deletedSet.has(rawLoc.id)) return;
+        if (delStorages[rawLoc.id] && delStorages[rawLoc.id] >= (Number(rawLoc.updatedAt) || 0)) return;
+        seenIds.add(rawLoc.id);
+        snapList.push(applyPresetOverrides(rawLoc, storeObj));
+      });
+      // 同时合并可能由另一端新增的 customStorages
+      const extraCustom = ((storeObj && Array.isArray(storeObj.customStorages)) ? storeObj.customStorages : [])
+        .filter((c) => c && c.id && !seenIds.has(c.id) && !(delStorages[c.id] && delStorages[c.id] >= (Number(c.updatedAt) || 0)));
+      const mergedSnap = snapList.concat(extraCustom);
+      if (mergedSnap.length > 0) return mergedSnap;
+    }
+
     const activePresets = STORAGE_LOCATIONS
       .filter((loc) => !deletedSet.has(loc.id))
       .map((loc) => applyPresetOverrides(loc, storeObj));
@@ -798,8 +817,8 @@ window.ShelfLifeStore = (function () {
     const all = getAllStorageLocations(storeObj);
     const found = all.find((s) => s.id === storageId);
     if (found) return found;
-    const fallback = STORAGE_LOCATIONS.find((s) => s.id === storageId) || all[0] || STORAGE_LOCATIONS[0];
-    return applyPresetOverrides(fallback, storeObj);
+    // 若该储物位置已被删除，直接归入当前第一个有效储物位置，绝不从预设表里把已删除的位置复活显示出来
+    return all[0] || applyPresetOverrides(STORAGE_LOCATIONS[0], storeObj);
   }
 
   function computeItemStatus(item, storeObj) {
@@ -1338,8 +1357,12 @@ window.ShelfLifeStore = (function () {
             Object.keys(parsed.presetCustomIcons).length > 0 ||
             Object.keys(parsed.presetCustomMeta).length > 0 ||
             Number(parsed.presetRestoredAt) > 0;
-          if (!hasAnyStorageCustomization) {
+          if (!hasAnyStorageCustomization && (!Array.isArray(parsed.storageSnapshot) || parsed.storageSnapshot.length === 0)) {
             parsed.storageConfigUpdatedAt = 0;
+          } else if (hasAnyStorageCustomization && (!Array.isArray(parsed.storageSnapshot) || parsed.storageSnapshot.length === 0)) {
+            // 将本机已修改过的储物位置列表生成完整权威快照，并提升时间戳以同步到云端与其它手机
+            parsed.storageSnapshot = getEnabledStorageLocations(parsed);
+            if (!parsed.storageConfigUpdatedAt) parsed.storageConfigUpdatedAt = Date.now();
           }
           return parsed;
         }
