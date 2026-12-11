@@ -1221,6 +1221,15 @@ body.kb-open .capture-entry-sheet {
   margin-bottom: 10px;
 }
 
+.sheet-grab-bar {
+  width: 40px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: rgba(90, 118, 142, 0.28);
+  margin: -6px auto 10px;
+  cursor: pointer;
+}
+
 .close-btn {
   border: 1px solid var(--paper-border);
   background: var(--paper-card);

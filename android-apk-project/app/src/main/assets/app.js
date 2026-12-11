@@ -2886,6 +2886,167 @@ window.ShelfLifeApp = (function () {
   }
 
   //自动修复早期因 R=254+3=257 位溢出变成青色边 (R=0, G>=232, B>=232) 的历史贴纸，还原为纯净白边
+  // ==================== 全局返回栈 & 边缘右滑返回 & 弹窗下滑收起手势 ====================
+  function handleBackGesture() {
+    // 1. 优先关闭最顶层的编辑储物位置弹窗
+    const storageModal = document.getElementById('storageEditModal');
+    if (storageModal && storageModal.classList.contains('open')) {
+      closeStorageEditModal();
+      return 'closed';
+    }
+    // 2. 关闭物品详情弹窗
+    const itemModal = document.getElementById('itemDetailModal');
+    if (itemModal && itemModal.classList.contains('open')) {
+      closeDetailModal();
+      return 'closed';
+    }
+    // 3. 若处于拍后抠图结果页，退回取景器或保鲜库
+    const capOverlay = document.getElementById('captureResultOverlay');
+    if (capOverlay && !capOverlay.classList.contains('hidden')) {
+      retakePhoto();
+      return 'closed';
+    }
+    // 4. 若处于保鲜库的具体储物位置或正在搜索，退回保鲜库一级宫格总览
+    const placeDetail = document.getElementById('boardPlaceDetailView');
+    const searchInput = document.getElementById('boardSearchInput');
+    if (
+      currentTab === 'board' &&
+      ((placeDetail && !placeDetail.classList.contains('hidden')) ||
+        selectedPlaceId ||
+        (searchInput && searchInput.value.trim()))
+    ) {
+      exitStorageLocation();
+      return 'closed';
+    }
+    // 5. 若处于「设置」页，退回「保鲜库」主页
+    if (currentTab === 'settings') {
+      switchTab('board');
+      return 'closed';
+    }
+    return 'exit';
+  }
+
+  function bindGlobalSwipeBackAndPullDismiss() {
+    // A. 屏幕左右边缘向内划动返回（兼容 Android WebView / iOS Safari / 桌面触摸）
+    let edgeActive = false;
+    let edgeStartX = 0;
+    let edgeStartY = 0;
+    let edgeDirection = 0; // 1: 左边缘向右划, -1: 右边缘向左划
+
+    document.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) {
+        edgeActive = false;
+        return;
+      }
+      const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'RANGE') {
+        edgeActive = false;
+        return;
+      }
+      const t = e.touches[0];
+      const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+      if (t.clientX <= 34) {
+        edgeActive = true;
+        edgeDirection = 1;
+        edgeStartX = t.clientX;
+        edgeStartY = t.clientY;
+      } else if (t.clientX >= vw - 28) {
+        edgeActive = true;
+        edgeDirection = -1;
+        edgeStartX = t.clientX;
+        edgeStartY = t.clientY;
+      } else {
+        edgeActive = false;
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (!edgeActive || !e.changedTouches || !e.changedTouches.length) return;
+      const t = e.changedTouches[0];
+      const dx = (t.clientX - edgeStartX) * edgeDirection;
+      const dy = Math.abs(t.clientY - edgeStartY);
+      edgeActive = false;
+      if (dx >= 52 && dx > dy * 1.35) {
+        handleBackGesture();
+      }
+    }, { passive: true });
+
+    // B. 弹窗顶部 / 滚动到顶时向下拖拽丝滑收起弹窗
+    const modalConfigs = [
+      { id: 'itemDetailModal', closeFn: closeDetailModal },
+      { id: 'storageEditModal', closeFn: closeStorageEditModal }
+    ];
+    modalConfigs.forEach(({ id, closeFn }) => {
+      const backdrop = document.getElementById(id);
+      if (!backdrop) return;
+      const sheet = backdrop.querySelector('.modal-sheet');
+      if (!sheet) return;
+
+      let pullActive = false;
+      let startY = 0;
+      let startX = 0;
+      let currentDY = 0;
+
+      sheet.addEventListener('touchstart', (e) => {
+        if (!backdrop.classList.contains('open') || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+        const isHeaderOrGrab = Boolean(
+          e.target.closest('.sheet-grab-bar') ||
+          e.target.closest('.modal-header')
+        );
+        if (!isHeaderOrGrab && (sheet.scrollTop > 2 || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA')) {
+          pullActive = false;
+          return;
+        }
+        pullActive = true;
+        startY = t.clientY;
+        startX = t.clientX;
+        currentDY = 0;
+        sheet.style.transition = 'none';
+      }, { passive: true });
+
+      sheet.addEventListener('touchmove', (e) => {
+        if (!pullActive || !e.touches.length) return;
+        const t = e.touches[0];
+        const dy = t.clientY - startY;
+        const dx = Math.abs(t.clientX - startX);
+        if (dy < 0 || dx > dy * 1.2) {
+          if (currentDY === 0) {
+            pullActive = false;
+            sheet.style.transform = '';
+            return;
+          }
+        }
+        if (dy > 6) {
+          currentDY = dy;
+          if (e.cancelable) e.preventDefault();
+          sheet.style.transform = `translateY(${Math.min(260, dy * 0.78)}px)`;
+        }
+      }, { passive: false });
+
+      const finishPull = () => {
+        if (!pullActive) return;
+        pullActive = false;
+        sheet.style.transition = 'transform 0.18s ease';
+        if (currentDY > 68) {
+          sheet.style.transform = '';
+          sheet.style.transition = '';
+          closeFn();
+        } else {
+          sheet.style.transform = '';
+          setTimeout(() => {
+            sheet.style.transition = '';
+          }, 190);
+        }
+        currentDY = 0;
+      };
+
+      sheet.addEventListener('touchend', finishPull, { passive: true });
+      sheet.addEventListener('touchcancel', finishPull, { passive: true });
+    });
+  }
+
   function setupKeyboardAutoLift() {
     // 仅在软键盘真正升起后由原生层注入 --kb-height，不在点击瞬间改动 body class 或触发重排，确保输入框点击 100% 稳定聚焦
   }
@@ -2894,6 +3055,7 @@ window.ShelfLifeApp = (function () {
     initNewItemForm();
     bindStickerStageDrag();
     bindSpatialPlacesGridLongPress();
+    bindGlobalSwipeBackAndPullDismiss();
     setupKeyboardAutoLift();
     repairCyanBorderStickers();
     initSettingsView();
@@ -2980,6 +3142,7 @@ window.ShelfLifeApp = (function () {
     deleteStorageLocation,
     restoreDeletedPresets,
     onModalLocIconFile,
+    handleBackGesture,
     openLink,
     copyText
   };

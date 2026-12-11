@@ -21,6 +21,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.view.ActionMode;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
@@ -35,6 +36,9 @@ import android.webkit.WebViewClient;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
@@ -162,6 +166,37 @@ public class MainActivity extends Activity {
 
         webView.addJavascriptInterface(new AndroidBridge(), "AndroidBridge");
         webView.loadUrl("file:///android_asset/index.html");
+        registerModernBackDispatcher();
+    }
+
+    private void registerModernBackDispatcher() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                Method getDispatcher = Activity.class.getMethod("getOnBackInvokedDispatcher");
+                Object dispatcher = getDispatcher.invoke(this);
+                Class<?> cbInterface = Class.forName("android.window.OnBackInvokedCallback");
+                Object callback = Proxy.newProxyInstance(
+                    cbInterface.getClassLoader(),
+                    new Class<?>[]{cbInterface},
+                    new InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxy, Method method, Object[] args) {
+                            if ("onBackInvoked".equals(method.getName())) {
+                                runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        handleUnifiedBack();
+                                    }
+                                });
+                            }
+                            return null;
+                        }
+                    }
+                );
+                Method registerMethod = dispatcher.getClass().getMethod("registerOnBackInvokedCallback", int.class, cbInterface);
+                registerMethod.invoke(dispatcher, 0, callback);
+            } catch ( Throwable ignored ) {}
+        }
     }
 
     @Override
@@ -243,17 +278,30 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && event.getRepeatCount() == 0) {
+            handleUnifiedBack();
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
     public void onBackPressed() {
+        handleUnifiedBack();
+    }
+
+    private void handleUnifiedBack() {
         if (webView != null) {
             webView.evaluateJavascript(
-                "(function(){var s=document.getElementById('storageEditModal');if(s&&s.classList.contains('open')){window.ShelfLifeApp.closeStorageEditModal();return 'closed';}var m=document.getElementById('itemDetailModal');if(m&&m.classList.contains('open')){window.ShelfLifeApp.closeDetailModal();return 'closed';}var o=document.getElementById('captureResultOverlay');if(o&&!o.classList.contains('hidden')){window.ShelfLifeApp.retakePhoto();return 'closed';}var p=document.getElementById('boardPlaceDetailView');if(p&&!p.classList.contains('hidden')){window.ShelfLifeApp.exitStorageLocation();return 'closed';}return 'exit';})()",
+                "(function(){if(window.ShelfLifeApp&&window.ShelfLifeApp.handleBackGesture){return window.ShelfLifeApp.handleBackGesture();}return 'exit';})()",
                 new ValueCallback<String>() {
                     @Override
                     public void onReceiveValue(String value) {
                         if ("\"closed\"".equals(value)) {
                             return;
                         }
-                        MainActivity.super.onBackPressed();
+                        finish();
                     }
                 }
             );
