@@ -32,9 +32,11 @@ window.ShelfLifeApp = (function () {
   let dragStartY = 0;
 
   let newSelectedStorage = 'fridge_cold';
+  let newExpiryMode = 'calc'; // 'calc' | 'expiry_only'
 
   let editingItemId = null;
   let modalIsOpened = false;
+  let modalExpiryMode = 'calc'; // 'calc' | 'expiry_only'
   let modalInitialStorage = 'fridge_cold';
   let modalOpenedStorage = 'fridge_cold';
 
@@ -330,6 +332,7 @@ window.ShelfLifeApp = (function () {
     if (badge) {
       badge.textContent = '实物贴纸';
     }
+    setNewExpiryMode(newExpiryMode);
   }
 
   function resetManualMask() {
@@ -755,8 +758,49 @@ window.ShelfLifeApp = (function () {
     const today = Store.todayStr();
     const prodInput = document.getElementById('newProdDateInput');
     if (prodInput && !prodInput.value) prodInput.value = today;
+    setNewExpiryMode('calc');
     onNewDateOrShelfChange('prod');
     selectNewStorage(newSelectedStorage);
+  }
+
+  function setNewExpiryMode(mode) {
+    newExpiryMode = mode === 'expiry_only' ? 'expiry_only' : 'calc';
+    const btnCalc = document.getElementById('newModeBtnCalc');
+    const btnExpOnly = document.getElementById('newModeBtnExpiryOnly');
+    if (btnCalc) btnCalc.classList.toggle('active', newExpiryMode === 'calc');
+    if (btnExpOnly) btnExpOnly.classList.toggle('active', newExpiryMode === 'expiry_only');
+
+    const prodGroup = document.getElementById('newProdDateGroup');
+    const durGroup = document.getElementById('newShelfDurationGroup');
+    const expOnlyChips = document.getElementById('newExpiryOnlyQuickChips');
+    if (prodGroup) prodGroup.classList.toggle('hidden', newExpiryMode === 'expiry_only');
+    if (durGroup) durGroup.classList.toggle('hidden', newExpiryMode === 'expiry_only');
+    if (expOnlyChips) expOnlyChips.classList.toggle('hidden', newExpiryMode !== 'expiry_only');
+
+    const prodInput = document.getElementById('newProdDateInput');
+    const shelfValInput = document.getElementById('newShelfValueInput');
+    const shelfUnitSelect = document.getElementById('newShelfUnitSelect');
+    const expiryInput = document.getElementById('newExpiryDateInput');
+
+    if (newExpiryMode === 'calc') {
+      if (prodInput && !prodInput.value) prodInput.value = Store.todayStr();
+      if (shelfValInput && !(parseInt(shelfValInput.value, 10) > 0)) shelfValInput.value = 6;
+      if (shelfUnitSelect && !shelfUnitSelect.value) shelfUnitSelect.value = 'months';
+      onNewDateOrShelfChange('prod');
+    } else {
+      if (expiryInput && !expiryInput.value) {
+        expiryInput.value = Store.addDurationToDate(Store.todayStr(), 6, 'months');
+      }
+      onNewDateOrShelfChange('expiry');
+    }
+  }
+
+  function setQuickNewExpiryOffset(val, unit) {
+    const expiryInput = document.getElementById('newExpiryDateInput');
+    if (expiryInput) {
+      expiryInput.value = Store.addDurationToDate(Store.todayStr(), val, unit);
+      onNewDateOrShelfChange('expiry');
+    }
   }
 
   function selectNewStorage(locId) {
@@ -827,33 +871,33 @@ window.ShelfLifeApp = (function () {
     let shelfUnit = (shelfUnitSelect && shelfUnitSelect.value) || 'months';
     let expVal = expiryInput ? expiryInput.value : '';
 
-    if (source === 'duration') {
-      // 用户修改了【保质期数字】或【单位】：由生产日期推算到期日期（若无生产日期但有到期日，则反推生产日期）
-      if (prodVal && shelfVal > 0 && expiryInput) {
-        expiryInput.value = Store.addDurationToDate(prodVal, shelfVal, shelfUnit);
-      } else if (!prodVal && expVal && shelfVal > 0 && prodInput) {
-        prodInput.value = subtractDurationFromDate(expVal, shelfVal, shelfUnit);
-      }
-    } else if (source === 'expiry') {
-      // 用户修改了【到期日期】：由生产日期与到期日期自动反算前面的【数字】与【天/周/月/年】
-      if (prodVal && expVal) {
-        const calc = computeDurationBetweenDates(prodVal, expVal);
-        if (calc) {
-          if (shelfValInput) shelfValInput.value = calc.value;
-          if (shelfUnitSelect) shelfUnitSelect.value = calc.unit;
+    if (newExpiryMode !== 'expiry_only') {
+      if (source === 'duration') {
+        // 用户修改了【保质期数字】或【单位】：由生产日期推算到期日期（若无生产日期但有到期日，则反推生产日期）
+        if (prodVal && shelfVal > 0 && expiryInput) {
+          expiryInput.value = Store.addDurationToDate(prodVal, shelfVal, shelfUnit);
+        } else if (!prodVal && expVal && shelfVal > 0 && prodInput) {
+          prodInput.value = subtractDurationFromDate(expVal, shelfVal, shelfUnit);
         }
-      } else if (!prodVal && expVal && shelfVal > 0 && prodInput) {
-        prodInput.value = subtractDurationFromDate(expVal, shelfVal, shelfUnit);
-      }
-    } else if (source === 'prod') {
-      // 用户修改了【生产日期】：优先根据当前保质期重算到期日期；若尚无保质期但有到期日期则反算保质期
-      if (prodVal && shelfVal > 0 && expiryInput) {
-        expiryInput.value = Store.addDurationToDate(prodVal, shelfVal, shelfUnit);
-      } else if (prodVal && expVal) {
-        const calc = computeDurationBetweenDates(prodVal, expVal);
-        if (calc) {
-          if (shelfValInput) shelfValInput.value = calc.value;
-          if (shelfUnitSelect) shelfUnitSelect.value = calc.unit;
+      } else if (source === 'expiry') {
+        // 用户修改了【到期日期】：仅当已有明确生产日期时反算前面的【数字】与【天/周/月/年】，不倒推乱填生产日期
+        if (prodVal && expVal) {
+          const calc = computeDurationBetweenDates(prodVal, expVal);
+          if (calc) {
+            if (shelfValInput) shelfValInput.value = calc.value;
+            if (shelfUnitSelect) shelfUnitSelect.value = calc.unit;
+          }
+        }
+      } else if (source === 'prod') {
+        // 用户修改了【生产日期】：优先根据当前保质期重算到期日期；若尚无保质期但有到期日期则反算保质期
+        if (prodVal && shelfVal > 0 && expiryInput) {
+          expiryInput.value = Store.addDurationToDate(prodVal, shelfVal, shelfUnit);
+        } else if (prodVal && expVal) {
+          const calc = computeDurationBetweenDates(prodVal, expVal);
+          if (calc) {
+            if (shelfValInput) shelfValInput.value = calc.value;
+            if (shelfUnitSelect) shelfUnitSelect.value = calc.unit;
+          }
         }
       }
     }
@@ -864,6 +908,8 @@ window.ShelfLifeApp = (function () {
       if (dLeft !== null) {
         remainEl.textContent = dLeft >= 0 ? `剩 ${dLeft} 天` : `已过期 ${Math.abs(dLeft)} 天`;
       }
+    } else if (remainEl) {
+      remainEl.textContent = '';
     }
   }
 
@@ -874,10 +920,12 @@ window.ShelfLifeApp = (function () {
 
     const locInfo = Store.getStorageInfo(newSelectedStorage, store);
     const rawName = (document.getElementById('newNameInput').value || '').trim();
-    const prodDate = document.getElementById('newProdDateInput').value || Store.todayStr();
-    const shelfLifeValue = parseInt(document.getElementById('newShelfValueInput').value, 10) || 6;
+    const isExpiryOnly = newExpiryMode === 'expiry_only' || !document.getElementById('newProdDateInput').value;
+    const prodDate = isExpiryOnly ? '' : document.getElementById('newProdDateInput').value;
+    const shelfLifeValue = isExpiryOnly ? 0 : (parseInt(document.getElementById('newShelfValueInput').value, 10) || 6);
     const shelfLifeUnit = document.getElementById('newShelfUnitSelect').value || 'months';
-    const unopenedExpiryDate = document.getElementById('newExpiryDateInput').value || Store.addDurationToDate(prodDate, shelfLifeValue, shelfLifeUnit);
+    const unopenedExpiryDate = document.getElementById('newExpiryDateInput').value ||
+      (prodDate && shelfLifeValue > 0 ? Store.addDurationToDate(prodDate, shelfLifeValue, shelfLifeUnit) : Store.addDurationToDate(Store.todayStr(), 6, 'months'));
 
     const itemName = rawName || (locInfo.shortName + '物品');
 
@@ -1300,6 +1348,13 @@ window.ShelfLifeApp = (function () {
         ? `<button type="button" class="mini-chip" style="margin-top:6px;height:24px;padding:0 10px;font-size:11px;color:#B84A4A;border-color:rgba(184,74,74,0.28);background:#FDF4F4;" onclick="window.ShelfLifeApp.quickDeleteItem(event, '${it.id}')">✕ 删除记录</button>`
         : '';
 
+      const hideStorageNameInBadge = Boolean(
+        selectedPlaceId &&
+        selectedPlaceId !== '__all_active__' &&
+        selectedPlaceId !== '__consumed__' &&
+        !query
+      );
+
       return `
         <div class="sticker-wall-item" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
           <div class="sticker-figure-wrap">
@@ -1309,8 +1364,7 @@ window.ShelfLifeApp = (function () {
           <div class="sticker-item-title">${escapeHtml(it.name)}</div>
           <div class="sticker-item-sub ${isItemArchived(it) ? '' : ('urgency-' + st.urgency)}">
             <span class="dot"></span>
-            <span>${st.activeStorage.shortName}</span>
-            <span>·</span>
+            ${hideStorageNameInBadge ? '' : `<span>${st.activeStorage.shortName}</span><span>·</span>`}
             <span>${subText}</span>
           </div>
           ${quickDelBtnHtml}
@@ -1336,11 +1390,12 @@ window.ShelfLifeApp = (function () {
     document.getElementById('detailNameInput').value = item.name || '';
     document.getElementById('detailNoteInput').value = item.note || '';
 
-    const initProd = item.prodDate || Store.todayStr();
+    const hasProdDate = Boolean(item.prodDate && String(item.prodDate).trim());
+    const initProd = hasProdDate ? item.prodDate : '';
     const initExp = item.unopenedExpiryDate || '';
-    let initShelfVal = item.shelfLifeValue || 6;
+    let initShelfVal = Number(item.shelfLifeValue) || (hasProdDate ? 6 : 0);
     let initShelfUnit = item.shelfLifeUnit || 'months';
-    if (initProd && initExp && Store.addDurationToDate(initProd, initShelfVal, initShelfUnit) !== initExp) {
+    if (initProd && initExp && Store.addDurationToDate(initProd, initShelfVal || 6, initShelfUnit) !== initExp) {
       const recalc = computeDurationBetweenDates(initProd, initExp);
       if (recalc) {
         initShelfVal = recalc.value;
@@ -1348,10 +1403,11 @@ window.ShelfLifeApp = (function () {
       }
     }
     document.getElementById('detailProdDateInput').value = initProd;
-    document.getElementById('detailShelfValInput').value = initShelfVal;
+    document.getElementById('detailShelfValInput').value = initShelfVal > 0 ? initShelfVal : '';
     document.getElementById('detailShelfUnitSelect').value = initShelfUnit;
-    document.getElementById('detailUnopenedExpiryInput').value = initExp || Store.addDurationToDate(initProd, initShelfVal, initShelfUnit);
+    document.getElementById('detailUnopenedExpiryInput').value = initExp || (initProd && initShelfVal > 0 ? Store.addDurationToDate(initProd, initShelfVal, initShelfUnit) : '');
     modalInitialStorage = item.initialStorage || 'fridge_cold';
+    setDetailExpiryMode(hasProdDate ? 'calc' : 'expiry_only', true);
 
     modalIsOpened = autoActivateOpenStage ? true : Boolean(item.isOpened);
     const defaultOpenDate = item.openedDate || Store.todayStr();
@@ -1489,6 +1545,45 @@ window.ShelfLifeApp = (function () {
     updateDetailHeroPreview();
   }
 
+  function setDetailExpiryMode(mode, skipRecalc) {
+    modalExpiryMode = mode === 'expiry_only' ? 'expiry_only' : 'calc';
+    const btnCalc = document.getElementById('detailModeBtnCalc');
+    const btnExpOnly = document.getElementById('detailModeBtnExpiryOnly');
+    if (btnCalc) btnCalc.classList.toggle('active', modalExpiryMode === 'calc');
+    if (btnExpOnly) btnExpOnly.classList.toggle('active', modalExpiryMode === 'expiry_only');
+
+    const prodGroup = document.getElementById('detailProdDateGroup');
+    const durGroup = document.getElementById('detailShelfDurationGroup');
+    if (prodGroup) prodGroup.classList.toggle('hidden', modalExpiryMode === 'expiry_only');
+    if (durGroup) durGroup.classList.toggle('hidden', modalExpiryMode === 'expiry_only');
+
+    if (!skipRecalc) {
+      const pDateInput = document.getElementById('detailProdDateInput');
+      const sValInput = document.getElementById('detailShelfValInput');
+      const sUnitSelect = document.getElementById('detailShelfUnitSelect');
+      const uExpInput = document.getElementById('detailUnopenedExpiryInput');
+      if (modalExpiryMode === 'calc') {
+        if (pDateInput && !pDateInput.value) pDateInput.value = Store.todayStr();
+        if (sValInput && !(parseInt(sValInput.value, 10) > 0)) {
+          if (pDateInput && pDateInput.value && uExpInput && uExpInput.value) {
+            const calc = computeDurationBetweenDates(pDateInput.value, uExpInput.value);
+            if (calc) {
+              sValInput.value = calc.value;
+              if (sUnitSelect) sUnitSelect.value = calc.unit;
+            } else {
+              sValInput.value = 6;
+            }
+          } else {
+            sValInput.value = 6;
+          }
+        }
+        onDetailBaseChange('prod');
+      } else {
+        updateDetailHeroPreview();
+      }
+    }
+  }
+
   function onDetailBaseChange(source) {
     const pDateInput = document.getElementById('detailProdDateInput');
     const sValInput = document.getElementById('detailShelfValInput');
@@ -1500,30 +1595,30 @@ window.ShelfLifeApp = (function () {
     const sUnit = (sUnitSelect && sUnitSelect.value) || 'months';
     const uExp = (uExpInput && uExpInput.value) || '';
 
-    if (source === 'duration') {
-      if (pDate && sVal > 0 && uExpInput) {
-        uExpInput.value = Store.addDurationToDate(pDate, sVal, sUnit);
-      } else if (!pDate && uExp && sVal > 0 && pDateInput) {
-        pDateInput.value = subtractDurationFromDate(uExp, sVal, sUnit);
-      }
-    } else if (source === 'expiry') {
-      if (pDate && uExp) {
-        const calc = computeDurationBetweenDates(pDate, uExp);
-        if (calc) {
-          if (sValInput) sValInput.value = calc.value;
-          if (sUnitSelect) sUnitSelect.value = calc.unit;
+    if (modalExpiryMode !== 'expiry_only') {
+      if (source === 'duration') {
+        if (pDate && sVal > 0 && uExpInput) {
+          uExpInput.value = Store.addDurationToDate(pDate, sVal, sUnit);
+        } else if (!pDate && uExp && sVal > 0 && pDateInput) {
+          pDateInput.value = subtractDurationFromDate(uExp, sVal, sUnit);
         }
-      } else if (!pDate && uExp && sVal > 0 && pDateInput) {
-        pDateInput.value = subtractDurationFromDate(uExp, sVal, sUnit);
-      }
-    } else if (source === 'prod') {
-      if (pDate && sVal > 0 && uExpInput) {
-        uExpInput.value = Store.addDurationToDate(pDate, sVal, sUnit);
-      } else if (pDate && uExp) {
-        const calc = computeDurationBetweenDates(pDate, uExp);
-        if (calc) {
-          if (sValInput) sValInput.value = calc.value;
-          if (sUnitSelect) sUnitSelect.value = calc.unit;
+      } else if (source === 'expiry') {
+        if (pDate && uExp) {
+          const calc = computeDurationBetweenDates(pDate, uExp);
+          if (calc) {
+            if (sValInput) sValInput.value = calc.value;
+            if (sUnitSelect) sUnitSelect.value = calc.unit;
+          }
+        }
+      } else if (source === 'prod') {
+        if (pDate && sVal > 0 && uExpInput) {
+          uExpInput.value = Store.addDurationToDate(pDate, sVal, sUnit);
+        } else if (pDate && uExp) {
+          const calc = computeDurationBetweenDates(pDate, uExp);
+          if (calc) {
+            if (sValInput) sValInput.value = calc.value;
+            if (sUnitSelect) sUnitSelect.value = calc.unit;
+          }
         }
       }
     }
@@ -1531,9 +1626,10 @@ window.ShelfLifeApp = (function () {
   }
 
   function updateDetailHeroPreview() {
+    const isExpiryOnly = modalExpiryMode === 'expiry_only' || !document.getElementById('detailProdDateInput').value;
     const tempItem = {
-      prodDate: document.getElementById('detailProdDateInput').value,
-      shelfLifeValue: parseInt(document.getElementById('detailShelfValInput').value, 10) || 6,
+      prodDate: isExpiryOnly ? '' : document.getElementById('detailProdDateInput').value,
+      shelfLifeValue: isExpiryOnly ? 0 : (parseInt(document.getElementById('detailShelfValInput').value, 10) || 6),
       shelfLifeUnit: document.getElementById('detailShelfUnitSelect').value,
       unopenedExpiryDate: document.getElementById('detailUnopenedExpiryInput').value,
       initialStorage: modalInitialStorage,
@@ -1580,10 +1676,11 @@ window.ShelfLifeApp = (function () {
     if (idx === -1) return;
 
     const item = store.items[idx];
+    const isExpiryOnly = modalExpiryMode === 'expiry_only' || !document.getElementById('detailProdDateInput').value;
     item.name = (document.getElementById('detailNameInput').value || '').trim() || item.name;
     item.note = (document.getElementById('detailNoteInput').value || '').trim();
-    item.prodDate = document.getElementById('detailProdDateInput').value;
-    item.shelfLifeValue = parseInt(document.getElementById('detailShelfValInput').value, 10) || 6;
+    item.prodDate = isExpiryOnly ? '' : document.getElementById('detailProdDateInput').value;
+    item.shelfLifeValue = isExpiryOnly ? 0 : (parseInt(document.getElementById('detailShelfValInput').value, 10) || 6);
     item.shelfLifeUnit = document.getElementById('detailShelfUnitSelect').value || 'months';
     item.unopenedExpiryDate = document.getElementById('detailUnopenedExpiryInput').value;
     item.initialStorage = modalInitialStorage;
@@ -2837,6 +2934,8 @@ window.ShelfLifeApp = (function () {
     setBrushMode,
     onTuneChange,
     _onStorageGridClick,
+    setNewExpiryMode,
+    setQuickNewExpiryOffset,
     setQuickProdDate,
     setQuickShelfLife,
     onNewDateOrShelfChange,
@@ -2845,6 +2944,7 @@ window.ShelfLifeApp = (function () {
     renderBoard,
     openDetailModal,
     closeDetailModal,
+    setDetailExpiryMode,
     setModalOpenState,
     toggleModalOpenState,
     setDetailOpenedQuickDate,

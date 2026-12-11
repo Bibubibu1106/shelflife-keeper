@@ -838,7 +838,59 @@ input[type="date"].date-input {
   border-color: var(--text-main);
 }
 
-/* 保质期单行紧凑结构：[数字] [天/周/月/年] 到期日期 [日期选择] */
+/* 保质期模式分段切换器：[按生产期推算] | [仅记到期日 (无生产期)] */
+.expiry-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--paper-subtle);
+  border: 1px solid var(--paper-border);
+  border-radius: 10px;
+  padding: 3px;
+  margin-bottom: 12px;
+}
+
+.expiry-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 600;
+  height: 31px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.expiry-mode-btn.active {
+  background: var(--paper-card);
+  color: var(--primary-dark);
+  box-shadow: 0 1px 4px rgba(26, 48, 72, 0.08);
+}
+
+/* 保质期双栏宽裕结构：[数字] [天/周/月/年]（到期日期独立整行展示，彻底告别截断） */
+.shelf-duration-row {
+  display: grid;
+  grid-template-columns: 1fr 110px;
+  gap: 8px;
+  width: 100%;
+  align-items: center;
+}
+
+.shelf-duration-row .num-input {
+  width: 100%;
+  padding: 0 12px;
+  text-align: center;
+}
+
+.shelf-duration-row .select-input {
+  width: 100%;
+  padding: 0 10px;
+  text-align: center;
+}
+
+/* 兼容旧式单行结构 */
 .shelf-inline-row {
   display: flex;
   align-items: center;
