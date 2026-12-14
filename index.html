@@ -1603,10 +1603,34 @@ body.kb-open .capture-entry-sheet {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   font-size: 13px;
   font-weight: 700;
   color: var(--text-main);
+}
+
+.expiring-legend-tip {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-sub);
+  margin-bottom: 7px;
+  padding-right: 2px;
+}
+
+.expiring-legend-tip .legend-use-up {
+  color: #059669;
+}
+
+.expiring-legend-tip .legend-discard {
+  color: #DC2626;
+}
+
+.expiring-legend-tip .legend-sep {
+  opacity: 0.45;
 }
 
 .expiring-direct-list {
@@ -1619,7 +1643,7 @@ body.kb-open .capture-entry-sheet {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   padding: 7px 10px;
   border-radius: 12px;
   background: var(--paper-bg);
@@ -1638,6 +1662,13 @@ body.kb-open .capture-entry-sheet {
   gap: 9px;
   min-width: 0;
   flex: 1;
+  overflow: hidden;
+}
+
+.expiring-row-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .expiring-row-thumb {
@@ -1661,6 +1692,48 @@ body.kb-open .capture-entry-sheet {
   font-size: 11px;
   color: var(--text-sub);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.expiring-act-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.expiring-circle-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.expiring-circle-btn:active {
+  transform: scale(0.9);
+}
+
+.expiring-circle-btn.use-up {
+  background: #D1FAE5;
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #065F46;
+}
+
+.expiring-circle-btn.discard {
+  background: #FEE2E2;
+  border-color: rgba(239, 68, 68, 0.42);
+  color: #B91C1C;
 }
 
 /* 大图标储物位置双列宫格 */
@@ -2101,6 +2174,9 @@ body.is-dragging-lock {
         <div class="expiring-direct-head">
           <span>近期快要过期</span>
           <span id="expiringCountBadge" style="font-size:11.5px;color:var(--primary);font-weight:600;"></span>
+        </div>
+        <div id="expiringLegendTip" class="expiring-legend-tip hidden">
+          <span class="legend-use-up">✓ 已用完</span><span class="legend-sep">/</span><span class="legend-discard">✕ 已丢弃</span>
         </div>
         <div id="expiringDirectList" class="expiring-direct-list"></div>
       </section>
@@ -5413,9 +5489,13 @@ window.ShelfLifeApp = (function () {
       expiringSoon.sort((a, b) => (a.st.daysLeft || 0) - (b.st.daysLeft || 0));
 
       const expBadge = document.getElementById('expiringCountBadge');
+      const expLegend = document.getElementById('expiringLegendTip');
       const expList = document.getElementById('expiringDirectList');
       if (expBadge) {
         expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件` : '暂无临期';
+      }
+      if (expLegend) {
+        expLegend.classList.toggle('hidden', expiringSoon.length === 0);
       }
       if (expList) {
         if (expiringSoon.length === 0) {
@@ -5430,14 +5510,14 @@ window.ShelfLifeApp = (function () {
               <div class="expiring-direct-row" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
                 <div class="expiring-row-left">
                   <img class="expiring-row-thumb" src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
-                  <div style="min-width:0;">
+                  <div class="expiring-row-text">
                     <div class="expiring-row-name">${escapeHtml(it.name)}</div>
                     <div class="expiring-row-loc">${escapeHtml(st.activeStorage.name)} · ${st.statusText}</div>
                   </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-                  <button type="button" class="toggle-pill-btn on" style="height:26px;padding:0 8px;font-size:11px;" onclick="event.stopPropagation();window.ShelfLifeApp.quickFinishItem('${it.id}', 'consumed')">✓ 已用完</button>
-                  <button type="button" class="toggle-pill-btn" style="height:26px;padding:0 8px;font-size:11px;color:#C94A4A;" onclick="event.stopPropagation();window.ShelfLifeApp.quickFinishItem('${it.id}', 'discarded')">✕ 已丢弃</button>
+                <div class="expiring-act-group">
+                  <button type="button" class="expiring-circle-btn use-up" title="已用完" aria-label="已用完" onclick="event.stopPropagation();window.ShelfLifeApp.quickFinishItem('${it.id}', 'consumed')">✓</button>
+                  <button type="button" class="expiring-circle-btn discard" title="已丢弃" aria-label="已丢弃" onclick="event.stopPropagation();window.ShelfLifeApp.quickFinishItem('${it.id}', 'discarded')">✕</button>
                 </div>
               </div>
             `;

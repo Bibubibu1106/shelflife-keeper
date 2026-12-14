@@ -1100,9 +1100,13 @@ window.ShelfLifeApp = (function () {
       expiringSoon.sort((a, b) => (a.st.daysLeft || 0) - (b.st.daysLeft || 0));
 
       const expBadge = document.getElementById('expiringCountBadge');
+      const expLegend = document.getElementById('expiringLegendTip');
       const expList = document.getElementById('expiringDirectList');
       if (expBadge) {
         expBadge.textContent = expiringSoon.length > 0 ? `${expiringSoon.length} 件` : '暂无临期';
+      }
+      if (expLegend) {
+        expLegend.classList.toggle('hidden', expiringSoon.length === 0);
       }
       if (expList) {
         if (expiringSoon.length === 0) {
@@ -1117,14 +1121,14 @@ window.ShelfLifeApp = (function () {
               <div class="expiring-direct-row" onclick="window.ShelfLifeApp.openDetailModal('${it.id}', false)">
                 <div class="expiring-row-left">
                   <img class="expiring-row-thumb" src="${it.stickerDataUrl}" alt="${escapeHtml(it.name)}" />
-                  <div style="min-width:0;">
+                  <div class="expiring-row-text">
                     <div class="expiring-row-name">${escapeHtml(it.name)}</div>
                     <div class="expiring-row-loc">${escapeHtml(st.activeStorage.name)} · ${st.statusText}</div>
                   </div>
                 </div>
-                <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-                  <button type="button" class="toggle-pill-btn on" style="height:26px;padding:0 8px;font-size:11px;" onclick="event.stopPropagation();window.ShelfLifeApp.quickFinishItem('${it.id}', 'consumed')">✓ 已用完</button>
-                  <button type="button" class="toggle-pill-btn" style="height:26px;padding:0 8px;font-size:11px;color:#C94A4A;" onclick="event.stopPropagation();window.ShelfLifeApp.quickFinishItem('${it.id}', 'discarded')">✕ 已丢弃</button>
+                <div class="expiring-act-group">
+                  <button type="button" class="expiring-circle-btn use-up" title="已用完" aria-label="已用完" onclick="event.stopPropagation();window.ShelfLifeApp.quickFinishItem('${it.id}', 'consumed')">✓</button>
+                  <button type="button" class="expiring-circle-btn discard" title="已丢弃" aria-label="已丢弃" onclick="event.stopPropagation();window.ShelfLifeApp.quickFinishItem('${it.id}', 'discarded')">✕</button>
                 </div>
               </div>
             `;

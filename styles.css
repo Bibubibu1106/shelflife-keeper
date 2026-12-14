@@ -1589,10 +1589,34 @@ body.kb-open .capture-entry-sheet {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   font-size: 13px;
   font-weight: 700;
   color: var(--text-main);
+}
+
+.expiring-legend-tip {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-sub);
+  margin-bottom: 7px;
+  padding-right: 2px;
+}
+
+.expiring-legend-tip .legend-use-up {
+  color: #059669;
+}
+
+.expiring-legend-tip .legend-discard {
+  color: #DC2626;
+}
+
+.expiring-legend-tip .legend-sep {
+  opacity: 0.45;
 }
 
 .expiring-direct-list {
@@ -1605,7 +1629,7 @@ body.kb-open .capture-entry-sheet {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   padding: 7px 10px;
   border-radius: 12px;
   background: var(--paper-bg);
@@ -1624,6 +1648,13 @@ body.kb-open .capture-entry-sheet {
   gap: 9px;
   min-width: 0;
   flex: 1;
+  overflow: hidden;
+}
+
+.expiring-row-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .expiring-row-thumb {
@@ -1647,6 +1678,48 @@ body.kb-open .capture-entry-sheet {
   font-size: 11px;
   color: var(--text-sub);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.expiring-act-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.expiring-circle-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.expiring-circle-btn:active {
+  transform: scale(0.9);
+}
+
+.expiring-circle-btn.use-up {
+  background: #D1FAE5;
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #065F46;
+}
+
+.expiring-circle-btn.discard {
+  background: #FEE2E2;
+  border-color: rgba(239, 68, 68, 0.42);
+  color: #B91C1C;
 }
 
 /* 大图标储物位置双列宫格 */
